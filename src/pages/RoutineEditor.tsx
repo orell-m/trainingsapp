@@ -1,0 +1,97 @@
+import { useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { ExerciseList } from '../components/ExerciseList'
+import { ExercisePicker } from '../components/ExercisePicker'
+import { newExercise, usePrevious, useStore } from '../store'
+import type { Template } from '../types'
+import { uid } from '../utils'
+
+export function RoutineEditor() {
+  const { id } = useParams()
+  const existing = useStore((s) => (id ? s.templates.find((t) => t.id === id) : undefined))
+  const saveTemplate = useStore((s) => s.saveTemplate)
+  const deleteTemplate = useStore((s) => s.deleteTemplate)
+  const previous = usePrevious()
+  const nav = useNavigate()
+
+  const [initial] = useState<Template>(
+    () =>
+      existing ?? { id: uid(), name: '', exercises: [], createdAt: Date.now(), updatedAt: Date.now() },
+  )
+  const [draft, setDraft] = useState(initial)
+  const [picker, setPicker] = useState(false)
+
+  if (id && !existing) return <Navigate to="/" replace />
+
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial)
+
+  const close = () => {
+    if (dirty && !confirm('Änderungen verwerfen?')) return
+    nav('/')
+  }
+
+  const save = () => {
+    saveTemplate({ ...draft, name: draft.name.trim() || 'Neue Routine', updatedAt: Date.now() })
+    nav('/')
+  }
+
+  return (
+    <div className="page full">
+      <header className="topbar">
+        <button className="icon-btn close" aria-label="Schliessen" onClick={close}>
+          ✕
+        </button>
+        <div className="topbar-title">{existing ? 'Routine bearbeiten' : 'Neue Routine'}</div>
+        <button className="btn-primary" onClick={save}>
+          Speichern
+        </button>
+      </header>
+
+      <input
+        className="title-input"
+        placeholder="Name der Routine"
+        value={draft.name}
+        autoFocus={!existing}
+        onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+      />
+
+      {draft.exercises.length === 0 && (
+        <p className="empty">Füge Übungen hinzu, um die Routine aufzubauen.</p>
+      )}
+
+      <ExerciseList
+        mode="template"
+        exercises={draft.exercises}
+        onChange={(exercises) => setDraft((d) => ({ ...d, exercises }))}
+        previous={previous}
+      />
+
+      <button className="btn-accent-soft wide" onClick={() => setPicker(true)}>
+        + Übung hinzufügen
+      </button>
+
+      {existing && (
+        <button
+          className="btn-danger-soft wide"
+          onClick={() => {
+            if (!confirm(`Routine „${existing.name}“ löschen?`)) return
+            deleteTemplate(existing.id)
+            nav('/')
+          }}
+        >
+          Routine löschen
+        </button>
+      )}
+
+      {picker && (
+        <ExercisePicker
+          onClose={() => setPicker(false)}
+          onAdd={(ids) => {
+            setDraft((d) => ({ ...d, exercises: [...d.exercises, ...ids.map(newExercise)] }))
+            setPicker(false)
+          }}
+        />
+      )}
+    </div>
+  )
+}

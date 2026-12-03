@@ -1,0 +1,100 @@
+import type { BarId, Exercise, ExercisePrefs, SetEntry, WeightUnit } from './types'
+import { uid } from './utils'
+
+// Gewichte werden immer in kg gespeichert; die Einheit betrifft nur Anzeige und Eingabe.
+export const LBS_PER_KG = 2.20462
+
+export const toUnit = (kg: number | null | undefined, unit: WeightUnit) =>
+  kg == null ? null : unit === 'lbs' ? kg * LBS_PER_KG : kg
+
+export const fromUnit = (value: number | null, unit: WeightUnit) =>
+  value == null ? null : unit === 'lbs' ? value / LBS_PER_KG : value
+
+export interface BarType {
+  id: BarId
+  label: string
+  kg: number
+  lbs: number
+}
+
+export const BAR_TYPES: BarType[] = [
+  { id: 'olympic', label: 'Olympische Bar', kg: 20, lbs: 45 },
+  { id: 'women', label: 'Damen-Bar', kg: 15, lbs: 35 },
+  { id: 'ez', label: 'SZ-Stange', kg: 10, lbs: 25 },
+  { id: 'trap', label: 'Trap Bar', kg: 25, lbs: 55 },
+  { id: 'none', label: 'Keine Stange', kg: 0, lbs: 0 },
+]
+
+const defaultBar = (equipment: string | null | undefined): BarId =>
+  equipment === 'barbell' ? 'olympic' : equipment === 'e-z curl bar' ? 'ez' : 'none'
+
+export interface ResolvedPrefs {
+  unit: WeightUnit
+  bar: BarType
+  stickyNote: string
+}
+
+/** Präferenzen einer Übung mit Defaults (kg, Stange je nach Equipment). */
+export function resolvePrefs(exercise: Exercise | undefined, prefs: ExercisePrefs | undefined): ResolvedPrefs {
+  const barId = prefs?.bar ?? defaultBar(exercise?.equipment)
+  return {
+    unit: prefs?.unit ?? 'kg',
+    bar: BAR_TYPES.find((b) => b.id === barId) ?? BAR_TYPES[BAR_TYPES.length - 1],
+    stickyNote: prefs?.stickyNote ?? '',
+  }
+}
+
+export const barWeight = (bar: BarType, unit: WeightUnit) => (unit === 'kg' ? bar.kg : bar.lbs)
+
+export const PLATES: Record<WeightUnit, number[]> = {
+  kg: [25, 20, 15, 10, 5, 2.5, 1.25],
+  lbs: [45, 35, 25, 10, 5, 2.5],
+}
+
+export interface PlateResult {
+  /** Scheiben pro Seite, schwerste zuerst. */
+  perSide: number[]
+  /** Gewicht (gesamt), das sich mit den Scheiben nicht abbilden lässt. */
+  remainder: number
+}
+
+/** Berechnet die Scheiben pro Seite (Gewicht in der Anzeigeeinheit). null, wenn leichter als die Stange. */
+export function calcPlates(total: number, bar: BarType, unit: WeightUnit): PlateResult | null {
+  const barW = barWeight(bar, unit)
+  if (total < barW) return null
+  let side = (total - barW) / 2
+  const perSide: number[] = []
+  for (const p of PLATES[unit]) {
+    while (side >= p - 1e-6) {
+      perSide.push(p)
+      side -= p
+    }
+  }
+  return { perSide, remainder: Math.round(side * 2 * 100) / 100 }
+}
+
+const WARMUP_SCHEMES: Record<1 | 2 | 3, [number, number][]> = {
+  1: [[0.6, 5]],
+  2: [
+    [0.5, 8],
+    [0.75, 4],
+  ],
+  3: [
+    [0.4, 10],
+    [0.6, 6],
+    [0.8, 3],
+  ],
+}
+
+/** Erzeugt Aufwärm-Sets relativ zum Arbeitsgewicht (kg), gerundet auf 2,5 kg bzw. 5 lbs. */
+export function warmupSets(workingKg: number | null, count: 1 | 2 | 3, unit: WeightUnit, bar: BarType): SetEntry[] {
+  const step = unit === 'kg' ? 2.5 : 5
+  return WARMUP_SCHEMES[count].map(([pct, reps]) => {
+    let weight: number | null = null
+    if (workingKg) {
+      const rounded = Math.max(Math.round(toUnit(workingKg * pct, unit)! / step) * step, barWeight(bar, unit))
+      weight = rounded > 0 ? fromUnit(rounded, unit) : null
+    }
+    return { id: uid(), type: 'warmup', weight, reps, done: false }
+  })
+}

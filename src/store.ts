@@ -1,0 +1,226 @@
+import { useCallback, useMemo } from 'react'
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import { EXERCISES, LEGACY_IDS } from './data/exercises'
+import type { Exercise, ExerciseEntry, ExercisePrefs, RestTimer, SetEntry, Template, Workout } from './types'
+import { uid } from './utils'
+
+export type CustomExerciseInput = Pick<Exercise, 'name' | 'muscle' | 'equipment' | 'description' | 'photoId'>
+
+const customExercise = (id: string, data: CustomExerciseInput): Exercise => ({
+  ...data,
+  id,
+  custom: true,
+  category: null,
+  level: null,
+  primary: [],
+  secondary: [],
+  images: [],
+})
+
+/** Prüft, ob eine Übung in einer Routine, im Verlauf oder im laufenden Training vorkommt. */
+export const isExerciseUsed = (s: Pick<State, 'templates' | 'workouts' | 'active'>, exerciseId: string) =>
+  [...s.templates, ...s.workouts, ...(s.active ? [s.active] : [])].some((x) =>
+    x.exercises.some((e) => e.exerciseId === exerciseId),
+  )
+
+interface State {
+  customExercises: Exercise[]
+  templates: Template[]
+  /** Abgeschlossene Trainings, neuestes zuerst. */
+  workouts: Workout[]
+  active: Workout | null
+  rest: RestTimer | null
+  /** Haftnotiz, Einheit und Bar-Typ pro Übung. */
+  exercisePrefs: Record<string, ExercisePrefs>
+
+  setExercisePref: (exerciseId: string, patch: ExercisePrefs) => void
+  addCustomExercise: (data: CustomExerciseInput) => Exercise
+  updateCustomExercise: (id: string, data: CustomExerciseInput) => void
+  deleteCustomExercise: (id: string) => void
+  saveTemplate: (t: Template) => void
+  deleteTemplate: (id: string) => void
+  startWorkout: (templateId: string | null) => void
+  updateActive: (fn: (w: Workout) => Workout) => void
+  finishWorkout: (updateTemplate: boolean) => void
+  discardWorkout: () => void
+  deleteWorkout: (id: string) => void
+  startRest: (setId: string, seconds: number) => void
+  adjustRest: (deltaSeconds: number) => void
+  stopRest: () => void
+}
+
+/** Tiefe Kopie mit neuen IDs; done wird zurückgesetzt. */
+export const cloneExercises = (exercises: ExerciseEntry[]): ExerciseEntry[] =>
+  exercises.map((e) => ({
+    ...e,
+    id: uid(),
+    sets: e.sets.map((s) => ({ ...s, id: uid(), done: false })),
+  }))
+
+export const newExercise = (exerciseId: string): ExerciseEntry => ({
+  id: uid(),
+  exerciseId,
+  restSeconds: 120,
+  sets: [{ id: uid(), type: 'normal', weight: null, reps: null, done: false }],
+})
+
+const signature = (exercises: ExerciseEntry[]) =>
+  JSON.stringify(
+    exercises.map((e) => [
+      e.exerciseId,
+      e.restSeconds,
+      e.note?.trim() ?? '',
+      e.supersetId ?? null,
+      e.sets.map((s) => [s.type, s.weight, s.reps]),
+    ]),
+  )
+
+export const templateDiffers = (t: Template, w: Workout) => signature(t.exercises) !== signature(w.exercises)
+
+export const useStore = create<State>()(
+  persist(
+    (set, get) => ({
+      customExercises: [],
+      templates: [],
+      workouts: [],
+      active: null,
+      rest: null,
+      exercisePrefs: {},
+
+      setExercisePref: (exerciseId, patch) =>
+        set((s) => {
+          const merged: ExercisePrefs = { ...s.exercisePrefs[exerciseId], ...patch }
+          if (!merged.stickyNote?.trim()) delete merged.stickyNote
+          const next = { ...s.exercisePrefs }
+          if (Object.keys(merged).length) next[exerciseId] = merged
+          else delete next[exerciseId]
+          return { exercisePrefs: next }
+        }),
+
+      addCustomExercise: (data) => {
+        const ex = customExercise('custom-' + uid(), data)
+        set((s) => ({ customExercises: [...s.customExercises, ex] }))
+        return ex
+      },
+
+      updateCustomExercise: (id, data) =>
+        set((s) => ({
+          customExercises: s.customExercises.map((e) => (e.id === id ? customExercise(id, data) : e)),
+        })),
+
+      deleteCustomExercise: (id) =>
+        set((s) => ({ customExercises: s.customExercises.filter((e) => e.id !== id) })),
+
+      saveTemplate: (t) =>
+        set((s) => ({
+          templates: s.templates.some((x) => x.id === t.id)
+            ? s.templates.map((x) => (x.id === t.id ? t : x))
+            : [...s.templates, t],
+        })),
+
+      deleteTemplate: (id) => set((s) => ({ templates: s.templates.filter((t) => t.id !== id) })),
+
+      startWorkout: (templateId) => {
+        const tpl = get().templates.find((t) => t.id === templateId)
+        set({
+          rest: null,
+          active: {
+            id: uid(),
+            templateId: tpl?.id ?? null,
+            name: tpl?.name ?? 'Training',
+            startedAt: Date.now(),
+            finishedAt: null,
+            exercises: tpl ? cloneExercises(tpl.exercises) : [],
+          },
+        })
+      },
+
+      updateActive: (fn) => set((s) => (s.active ? { active: fn(s.active) } : {})),
+
+      finishWorkout: (updateTemplate) => {
+        const w = get().active
+        if (!w) return
+        const finished: Workout = {
+          ...w,
+          finishedAt: Date.now(),
+          exercises: w.exercises
+            .map((e) => ({ ...e, sets: e.sets.filter((x) => x.done) }))
+            .filter((e) => e.sets.length > 0),
+        }
+        set((s) => ({
+          active: null,
+          rest: null,
+          workouts: [finished, ...s.workouts],
+          templates:
+            updateTemplate && w.templateId
+              ? s.templates.map((t) =>
+                  t.id === w.templateId
+                    ? { ...t, exercises: cloneExercises(w.exercises), updatedAt: Date.now() }
+                    : t,
+                )
+              : s.templates,
+        }))
+      },
+
+      discardWorkout: () => set({ active: null, rest: null }),
+
+      deleteWorkout: (id) => set((s) => ({ workouts: s.workouts.filter((w) => w.id !== id) })),
+
+      startRest: (setId, seconds) =>
+        set({ rest: { setId, endsAt: Date.now() + seconds * 1000, duration: seconds } }),
+
+      adjustRest: (delta) =>
+        set((s) => {
+          if (!s.rest) return {}
+          const endsAt = s.rest.endsAt + delta * 1000
+          if (endsAt <= Date.now()) return { rest: null }
+          return { rest: { ...s.rest, endsAt, duration: Math.max(1, s.rest.duration + delta) } }
+        }),
+
+      stopRest: () => set({ rest: null }),
+    }),
+    {
+      name: 'trainingsapp',
+      version: 2,
+      migrate: (persisted, version) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const s = persisted as any
+        if (version < 2) {
+          // v1 → v2: Übungs-IDs auf die neue Datenbank umstellen, eigene Übungen erweitern.
+          const fix = (w: { exercises: ExerciseEntry[] }) => ({
+            ...w,
+            exercises: w.exercises.map((e) => ({ ...e, exerciseId: LEGACY_IDS[e.exerciseId] ?? e.exerciseId })),
+          })
+          s.templates = (s.templates ?? []).map(fix)
+          s.workouts = (s.workouts ?? []).map(fix)
+          s.active = s.active ? fix(s.active) : null
+          s.customExercises = (s.customExercises ?? []).map((e: Exercise) =>
+            customExercise(e.id, { name: e.name, muscle: e.muscle, equipment: null, description: '', photoId: null }),
+          )
+        }
+        return s as State
+      },
+    },
+  ),
+)
+
+export function useExerciseMap() {
+  const custom = useStore((s) => s.customExercises)
+  return useMemo(() => new Map([...EXERCISES, ...custom].map((e) => [e.id, e])), [custom])
+}
+
+/** Liefert die Sets der zuletzt gespeicherten Ausführung einer Übung. */
+export function usePrevious() {
+  const workouts = useStore((s) => s.workouts)
+  return useCallback(
+    (exerciseId: string): SetEntry[] | null => {
+      for (const w of workouts) {
+        const e = w.exercises.find((x) => x.exerciseId === exerciseId)
+        if (e) return e.sets
+      }
+      return null
+    },
+    [workouts],
+  )
+}

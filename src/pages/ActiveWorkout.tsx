@@ -1,0 +1,120 @@
+import { useState } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { ExerciseList } from '../components/ExerciseList'
+import { ExercisePicker } from '../components/ExercisePicker'
+import { RestTimerBar } from '../components/Rest'
+import { newExercise, templateDiffers, usePrevious, useStore } from '../store'
+import { fmtDuration, fmtNum, useNow, volume } from '../utils'
+
+export function ActiveWorkout() {
+  const active = useStore((s) => s.active)
+  const rest = useStore((s) => s.rest)
+  const templates = useStore((s) => s.templates)
+  const updateActive = useStore((s) => s.updateActive)
+  const finishWorkout = useStore((s) => s.finishWorkout)
+  const discardWorkout = useStore((s) => s.discardWorkout)
+  const startRest = useStore((s) => s.startRest)
+  const stopRest = useStore((s) => s.stopRest)
+  const previous = usePrevious()
+  const nav = useNavigate()
+  const now = useNow(1000)
+  const [picker, setPicker] = useState(false)
+
+  if (!active) return <Navigate to="/" replace />
+
+  const allSets = active.exercises.flatMap((e) => e.sets)
+  const doneSets = allSets.filter((s) => s.done)
+  const doneVolume = volume(active.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })))
+
+  const discard = () => {
+    if (!confirm('Training verwerfen? Alle Eingaben gehen verloren.')) return
+    discardWorkout()
+    nav('/')
+  }
+
+  const finish = () => {
+    if (doneSets.length === 0) {
+      if (confirm('Noch kein Set abgehakt. Training verwerfen?')) {
+        discardWorkout()
+        nav('/')
+      }
+      return
+    }
+    const open = allSets.length - doneSets.length
+    if (open > 0 && !confirm(`${open} Set(s) sind nicht abgehakt und werden nicht gespeichert. Training beenden?`))
+      return
+    const tpl = templates.find((t) => t.id === active.templateId)
+    const update =
+      !!tpl &&
+      templateDiffers(tpl, active) &&
+      confirm(`Routine „${tpl.name}“ mit den Werten dieses Trainings aktualisieren?`)
+    finishWorkout(update)
+    nav('/verlauf')
+  }
+
+  return (
+    <div className={`page full${rest ? ' with-rest-bar' : ''}`}>
+      <header className="topbar">
+        <button className="icon-btn close" aria-label="Minimieren" onClick={() => nav('/')}>
+          ⌄
+        </button>
+        <div className="topbar-title">Training läuft</div>
+        <button className="btn-primary" onClick={finish}>
+          Beenden
+        </button>
+      </header>
+
+      <input
+        className="title-input"
+        value={active.name}
+        onChange={(e) => updateActive((w) => ({ ...w, name: e.target.value }))}
+      />
+
+      <div className="stats">
+        <div>
+          <small>Dauer</small>
+          {fmtDuration((now - active.startedAt) / 1000)}
+        </div>
+        <div>
+          <small>Volumen</small>
+          {fmtNum(doneVolume)} kg
+        </div>
+        <div>
+          <small>Sets</small>
+          {doneSets.length}/{allSets.length}
+        </div>
+      </div>
+
+      <ExerciseList
+        mode="workout"
+        exercises={active.exercises}
+        onChange={(exercises) => updateActive((w) => ({ ...w, exercises }))}
+        previous={previous}
+        rest={rest}
+        onSetDone={(set, restSeconds, done) => {
+          if (done && restSeconds > 0) startRest(set.id, restSeconds)
+          else if (!done && rest?.setId === set.id) stopRest()
+        }}
+      />
+
+      <button className="btn-accent-soft wide" onClick={() => setPicker(true)}>
+        + Übung hinzufügen
+      </button>
+      <button className="btn-danger-soft wide" onClick={discard}>
+        Training verwerfen
+      </button>
+
+      <RestTimerBar />
+
+      {picker && (
+        <ExercisePicker
+          onClose={() => setPicker(false)}
+          onAdd={(ids) => {
+            updateActive((w) => ({ ...w, exercises: [...w.exercises, ...ids.map(newExercise)] }))
+            setPicker(false)
+          }}
+        />
+      )}
+    </div>
+  )
+}

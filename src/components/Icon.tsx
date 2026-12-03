@@ -1,0 +1,37 @@
+const PATHS = {
+  note: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4',
+  pin: 'M12 14a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 14v7',
+  warmup: 'M3 12h4M5 10v4M14 12h7',
+  timer: 'M12 8v5l3 2M9 2h6M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16z',
+  replace: 'M4 7h12a4 4 0 0 1 0 8H8M4 7l4-4M4 7l4 4',
+  superset: 'M5 4v16M10 6h10M10 12h10M10 18h10',
+  sliders: 'M7 4v6M7 14v6M17 4v2M17 10v10M4 12h6M14 8h6',
+  close: 'M6 6l12 12M18 6L6 18',
+  info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-5M12 8h.01',
+  up: 'M12 19V5M5 12l7-7 7 7',
+  down: 'M12 5v14M5 12l7 7 7-7',
+  scale: 'M6 9h12l2 11H4zM9 9a3 3 0 1 1 6 0',
+  bar: 'M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8',
+  plates: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+} as const
+
+export type IconName = keyof typeof PATHS
+
+/** Kleine Linien-Icons (24×24) in der aktuellen Textfarbe. */
+export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  )
+}

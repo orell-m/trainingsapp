@@ -1,0 +1,85 @@
+import { useEffect, useState } from 'react'
+import type { ExerciseEntry, SetEntry, WeightUnit } from './types'
+
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+export const fmtNum = (n: number | null | undefined) =>
+  n == null ? '' : String(Math.round(n * 100) / 100)
+
+export function fmtDuration(totalSeconds: number) {
+  const s = Math.max(0, Math.round(totalSeconds))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const r = s % 60
+  return h ? `${h}:${pad(m)}:${pad(r)}` : `${m}:${pad(r)}`
+}
+
+export const fmtRest = (sec: number) => (sec <= 0 ? 'Aus' : `${Math.floor(sec / 60)}:${pad(sec % 60)}`)
+
+export const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300]
+
+const TYPE_SUFFIX = { normal: '', warmup: ' (W)', failure: ' (F)', drop: ' (D)' } as const
+
+/** Formatiert ein Set, z. B. "13.5 kg × 10 (F)". Gewicht wird von kg in die gewünschte Einheit umgerechnet. */
+export function fmtSet(s: SetEntry, unit: WeightUnit = 'kg') {
+  const w = s.weight != null ? `${fmtNum(unit === 'lbs' ? s.weight * 2.20462 : s.weight)} ${unit} × ` : ''
+  return `${w}${s.reps ?? '–'}${TYPE_SUFFIX[s.type]}`
+}
+
+/** Beschriftung des Set-Badges: Normale Sets werden durchnummeriert, Spezial-Sets mit Buchstabe. */
+export function setBadge(sets: SetEntry[], index: number) {
+  const s = sets[index]
+  if (s.type === 'warmup') return { label: 'W', cls: 'warmup' }
+  if (s.type === 'failure') return { label: 'F', cls: 'failure' }
+  if (s.type === 'drop') return { label: 'D', cls: 'drop' }
+  const n = sets.slice(0, index + 1).filter((x) => x.type === 'normal').length
+  return { label: String(n), cls: '' }
+}
+
+export const volume = (exercises: ExerciseEntry[]) =>
+  exercises.reduce(
+    (sum, e) => sum + e.sets.reduce((s, x) => s + (x.weight ?? 0) * (x.reps ?? 0), 0),
+    0,
+  )
+
+export function useNow(intervalMs: number | null) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (intervalMs == null) return
+    const id = setInterval(() => setNow(Date.now()), intervalMs)
+    return () => clearInterval(id)
+  }, [intervalMs])
+  return now
+}
+
+// --- Ton am Ende der Pause -------------------------------------------------
+// iOS erlaubt Audio nur nach einer Nutzeraktion, daher wird der AudioContext
+// beim Abhaken eines Sets "entsperrt".
+let audioCtx: AudioContext | null = null
+
+export function unlockAudio() {
+  try {
+    audioCtx ??= new AudioContext()
+    if (audioCtx.state === 'suspended') void audioCtx.resume()
+  } catch {
+    /* kein Audio verfügbar */
+  }
+}
+
+export function beep() {
+  if (!audioCtx) return
+  const ctx = audioCtx
+  ;[0, 0.25, 0.5].forEach((offset) => {
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.frequency.value = 880
+    gain.gain.setValueAtTime(0.25, ctx.currentTime + offset)
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.18)
+    osc.connect(gain).connect(ctx.destination)
+    osc.start(ctx.currentTime + offset)
+    osc.stop(ctx.currentTime + offset + 0.2)
+  })
+  navigator.vibrate?.([200, 100, 200])
+}

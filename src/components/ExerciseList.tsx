@@ -1,0 +1,502 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import { useExerciseMap, useStore } from '../store'
+import type { ExerciseEntry, RestTimer, SetEntry, SetType, WeightUnit } from '../types'
+import { REST_OPTIONS, fmtNum, fmtRest, fmtSet, setBadge, uid, unlockAudio } from '../utils'
+import { BAR_TYPES, barWeight, calcPlates, fromUnit, resolvePrefs, toUnit, warmupSets } from '../weights'
+import { ExerciseDetail } from './ExerciseDetail'
+import { ExercisePicker } from './ExercisePicker'
+import { ExerciseThumb } from './ExerciseThumb'
+import { Icon } from './Icon'
+import { NumInput } from './NumInput'
+import { PlateCalculator } from './PlateCalculator'
+import { RestSeparator } from './Rest'
+import { Sheet, type SheetAction } from './Sheet'
+
+type SheetState =
+  | { kind: 'set'; ei: number; si: number }
+  | { kind: 'rest' | 'exercise' | 'warmup' | 'superset' | 'prefs' | 'unit' | 'bar'; ei: number }
+  | null
+
+interface Props {
+  exercises: ExerciseEntry[]
+  onChange: (next: ExerciseEntry[]) => void
+  /** template: Routine bearbeiten; workout: laufendes Training mit Abhaken. */
+  mode: 'template' | 'workout'
+  previous: (exerciseId: string) => SetEntry[] | null
+  rest?: RestTimer | null
+  /** restSeconds ist 0, wenn innerhalb eines Supersatzes direkt die nächste Übung folgt. */
+  onSetDone?: (set: SetEntry, restSeconds: number, done: boolean) => void
+}
+
+const SET_TYPES: { type: SetType; label: string }[] = [
+  { type: 'normal', label: 'Normales Set' },
+  { type: 'warmup', label: 'Aufwärm-Set (W)' },
+  { type: 'failure', label: 'Bis zum Versagen (F)' },
+  { type: 'drop', label: 'Dropset (D)' },
+]
+
+const SUPERSET_COLORS = ['#8b5cf6', '#f59e0b', '#10b981', '#ec4899', '#06b6d4']
+
+// --- Supersatz-Hilfen --------------------------------------------------------
+
+/** Hebt Gruppen mit weniger als zwei Übungen auf. */
+function normalizeSupersets(list: ExerciseEntry[]) {
+  const counts = new Map<string, number>()
+  for (const e of list) if (e.supersetId) counts.set(e.supersetId, (counts.get(e.supersetId) ?? 0) + 1)
+  return list.map((e) => (e.supersetId && counts.get(e.supersetId)! < 2 ? { ...e, supersetId: null } : e))
+}
+
+/** Fügt Übung j der Gruppe von Übung ei hinzu (oder umgekehrt) und stellt sie direkt dahinter. */
+function joinSuperset(list: ExerciseEntry[], ei: number, j: number) {
+  const a = list[ei]
+  const b = list[j]
+  const gid = a.supersetId ?? b.supersetId ?? uid()
+  const merged = new Set([a.supersetId, b.supersetId].filter(Boolean))
+  const tagged = list.map((e, i) =>
+    i === ei || i === j || (e.supersetId && merged.has(e.supersetId)) ? { ...e, supersetId: gid } : e,
+  )
+  const members = tagged.filter((e) => e.supersetId === gid && e.id !== b.id)
+  members.splice(members.findIndex((e) => e.id === a.id) + 1, 0, tagged[j])
+  const firstIdx = tagged.findIndex((e) => e.supersetId === gid)
+  const others = tagged.filter((e) => e.supersetId !== gid)
+  const insertAt = tagged.slice(0, firstIdx).filter((e) => e.supersetId !== gid).length
+  others.splice(insertAt, 0, ...members)
+  return others
+}
+
+/** Mitwachsendes, mehrzeiliges Textfeld. */
+function NoteField({
+  value,
+  placeholder,
+  autoFocus,
+  className,
+  onChange,
+  onBlur,
+}: {
+  value: string
+  placeholder: string
+  autoFocus?: boolean
+  className: string
+  onChange: (v: string) => void
+  onBlur: () => void
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [value])
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      className={className}
+      value={value}
+      placeholder={placeholder}
+      autoFocus={autoFocus}
+      onChange={(e) => onChange(e.target.value)}
+      onBlur={onBlur}
+    />
+  )
+}
+
+export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetDone }: Props) {
+  const exMap = useExerciseMap()
+  const allPrefs = useStore((s) => s.exercisePrefs)
+  const setPref = useStore((s) => s.setExercisePref)
+  const [sheet, setSheet] = useState<SheetState>(null)
+  const [shake, setShake] = useState<string | null>(null)
+  const [detail, setDetail] = useState<string | null>(null)
+  const [replaceFor, setReplaceFor] = useState<number | null>(null)
+  const [plateFor, setPlateFor] = useState<{ ei: number; si: number } | null>(null)
+  const [noteOpen, setNoteOpen] = useState<string | null>(null)
+  const [stickyOpen, setStickyOpen] = useState<string | null>(null)
+  const [focusedWeight, setFocusedWeight] = useState<string | null>(null)
+
+  const prefsOf = (exerciseId: string) => resolvePrefs(exMap.get(exerciseId), allPrefs[exerciseId])
+  const nameOf = (exerciseId: string) => exMap.get(exerciseId)?.name ?? 'Unbekannte Übung'
+
+  const updateEx = (ei: number, fn: (e: ExerciseEntry) => ExerciseEntry) =>
+    onChange(exercises.map((e, i) => (i === ei ? fn(e) : e)))
+
+  const updateSet = (ei: number, si: number, patch: Partial<SetEntry>) =>
+    updateEx(ei, (e) => ({ ...e, sets: e.sets.map((s, j) => (j === si ? { ...s, ...patch } : s)) }))
+
+  const addSet = (ei: number) =>
+    updateEx(ei, (e) => {
+      const last = e.sets.at(-1)
+      const s: SetEntry = {
+        id: uid(),
+        type: 'normal',
+        weight: last?.weight ?? null,
+        reps: last?.reps ?? null,
+        done: false,
+      }
+      return { ...e, sets: [...e.sets, s] }
+    })
+
+  const removeSet = (ei: number, si: number) =>
+    updateEx(ei, (e) => ({ ...e, sets: e.sets.filter((_, j) => j !== si) }))
+
+  const moveEx = (ei: number, dir: -1 | 1) => {
+    const j = ei + dir
+    if (j < 0 || j >= exercises.length) return
+    const next = [...exercises]
+    ;[next[ei], next[j]] = [next[j], next[ei]]
+    onChange(next)
+  }
+
+  const removeEx = (ei: number) => onChange(normalizeSupersets(exercises.filter((_, i) => i !== ei)))
+
+  const leaveSuperset = (ei: number) =>
+    onChange(normalizeSupersets(exercises.map((e, i) => (i === ei ? { ...e, supersetId: null } : e))))
+
+  const addWarmups = (ei: number, count: 1 | 2 | 3) => {
+    const ex = exercises[ei]
+    const { unit, bar } = prefsOf(ex.exerciseId)
+    const working =
+      ex.sets.find((s) => s.type !== 'warmup')?.weight ??
+      previous(ex.exerciseId)?.find((s) => s.type !== 'warmup')?.weight ??
+      null
+    updateEx(ei, (e) => ({
+      ...e,
+      sets: [...warmupSets(working, count, unit, bar), ...e.sets.filter((s) => s.type !== 'warmup')],
+    }))
+  }
+
+  const replaceExercise = (ei: number, exerciseId: string) =>
+    updateEx(ei, (e) => ({
+      ...e,
+      exerciseId,
+      sets: e.sets.map((s) => ({ ...s, weight: null, reps: null, done: false })),
+    }))
+
+  const toggleDone = (ei: number, si: number) => {
+    const ex = exercises[ei]
+    const s = ex.sets[si]
+    const prev = previous(ex.exerciseId)?.[si]
+    const done = !s.done
+    const patch: Partial<SetEntry> = { done }
+    if (done) {
+      patch.weight = s.weight ?? prev?.weight ?? null
+      patch.reps = s.reps ?? prev?.reps ?? null
+      if (patch.reps == null) {
+        setShake(s.id)
+        setTimeout(() => setShake(null), 400)
+        return
+      }
+      unlockAudio()
+    }
+    updateSet(ei, si, patch)
+    // Im Supersatz geht es ohne Pause direkt zur nächsten Übung der Gruppe.
+    const nextInGroup = !!ex.supersetId && exercises[ei + 1]?.supersetId === ex.supersetId
+    onSetDone?.({ ...s, ...patch }, nextInGroup ? 0 : ex.restSeconds, done)
+  }
+
+  // Supersatz-Beschriftung: Buchstabe und Farbe in Reihenfolge des ersten Auftretens.
+  const groups = new Map<string, { letter: string; color: string }>()
+  for (const e of exercises) {
+    if (e.supersetId && !groups.has(e.supersetId)) {
+      const n = groups.size
+      groups.set(e.supersetId, {
+        letter: String.fromCharCode(65 + (n % 26)),
+        color: SUPERSET_COLORS[n % SUPERSET_COLORS.length],
+      })
+    }
+  }
+
+  // --- Sheets ----------------------------------------------------------------
+  let sheetProps: { title?: string; actions: SheetAction[] } | null = null
+  const ex = sheet ? exercises[sheet.ei] : undefined
+  if (sheet && ex) {
+    const { ei } = sheet
+    const prefs = prefsOf(ex.exerciseId)
+    switch (sheet.kind) {
+      case 'set': {
+        const { si } = sheet
+        const current = ex.sets[si]
+        if (!current) break
+        sheetProps = {
+          title: `Set ${si + 1}`,
+          actions: [
+            ...SET_TYPES.map((t) => ({
+              label: t.label,
+              selected: current.type === t.type,
+              onClick: () => updateSet(ei, si, { type: t.type }),
+            })),
+            ...(prefs.bar.id !== 'none'
+              ? [{ label: 'Scheibenrechner', onClick: () => setPlateFor({ ei, si }) }]
+              : []),
+            { label: 'Set löschen', danger: true, onClick: () => removeSet(ei, si) },
+          ],
+        }
+        break
+      }
+      case 'rest':
+        sheetProps = {
+          title: 'Ruhezeit',
+          actions: REST_OPTIONS.map((sec) => ({
+            label: sec === 0 ? 'Keine Pause' : fmtRest(sec),
+            selected: ex.restSeconds === sec,
+            onClick: () => updateEx(ei, (e) => ({ ...e, restSeconds: sec })),
+          })),
+        }
+        break
+      case 'warmup':
+        sheetProps = {
+          title: 'Warm-up-Sets (ersetzt bestehende W-Sets)',
+          actions: [
+            { label: '1 Set · 60 % × 5', onClick: () => addWarmups(ei, 1) },
+            { label: '2 Sets · 50 % × 8, 75 % × 4', onClick: () => addWarmups(ei, 2) },
+            { label: '3 Sets · 40 % × 10, 60 % × 6, 80 % × 3', onClick: () => addWarmups(ei, 3) },
+          ],
+        }
+        break
+      case 'superset': {
+        const candidates = exercises.map((e, i) => ({ e, i })).filter(({ i }) => i !== ei)
+        sheetProps = {
+          title: 'Supersatz mit …',
+          actions: candidates.map(({ e, i }) => ({
+            label: `${nameOf(e.exerciseId)}${e.supersetId ? ` (Supersatz ${groups.get(e.supersetId)?.letter})` : ''}`,
+            onClick: () => onChange(joinSuperset(exercises, ei, i)),
+          })),
+        }
+        break
+      }
+      case 'prefs':
+        sheetProps = {
+          title: 'Präferenzen',
+          actions: [
+            { label: 'Gewichtseinheit', icon: 'scale', detail: prefs.unit, onClick: () => setSheet({ kind: 'unit', ei }) },
+            { label: 'Bar-Typ', icon: 'bar', detail: prefs.bar.label, onClick: () => setSheet({ kind: 'bar', ei }) },
+          ],
+        }
+        break
+      case 'unit':
+        sheetProps = {
+          title: 'Gewichtseinheit',
+          actions: (['kg', 'lbs'] as WeightUnit[]).map((u) => ({
+            label: u,
+            selected: prefs.unit === u,
+            onClick: () => setPref(ex.exerciseId, { unit: u }),
+          })),
+        }
+        break
+      case 'bar':
+        sheetProps = {
+          title: 'Bar-Typ (für den Scheibenrechner)',
+          actions: BAR_TYPES.map((b) => ({
+            label: b.id === 'none' ? b.label : `${b.label} (${barWeight(b, prefs.unit)} ${prefs.unit})`,
+            selected: prefs.bar.id === b.id,
+            onClick: () => setPref(ex.exerciseId, { bar: b.id }),
+          })),
+        }
+        break
+      case 'exercise':
+        sheetProps = {
+          title: nameOf(ex.exerciseId),
+          actions: [
+            {
+              label: ex.note?.trim() ? 'Notiz bearbeiten' : 'Notiz hinzufügen',
+              icon: 'note',
+              onClick: () => setNoteOpen(ex.id),
+            },
+            {
+              label: prefs.stickyNote ? 'Haftnotiz bearbeiten' : 'Haftnotiz hinzufügen',
+              icon: 'pin',
+              onClick: () => setStickyOpen(ex.id),
+            },
+            { label: 'Warm-up-Sets hinzufügen', icon: 'warmup', onClick: () => setSheet({ kind: 'warmup', ei }) },
+            {
+              label: 'Ruhezeiten aktualisieren',
+              icon: 'timer',
+              detail: fmtRest(ex.restSeconds),
+              onClick: () => setSheet({ kind: 'rest', ei }),
+            },
+            { label: 'Übung ersetzen', icon: 'replace', onClick: () => setReplaceFor(ei) },
+            ex.supersetId
+              ? { label: 'Supersatz auflösen', icon: 'superset', onClick: () => leaveSuperset(ei) }
+              : {
+                  label: 'Supersatz erstellen',
+                  icon: 'superset',
+                  onClick: () => (exercises.length > 1 ? setSheet({ kind: 'superset', ei }) : alert('Füge zuerst eine weitere Übung hinzu.')),
+                },
+            { label: 'Präferenzen', icon: 'sliders', detail: '', onClick: () => setSheet({ kind: 'prefs', ei }) },
+            { label: 'Ausführung anzeigen', icon: 'info', onClick: () => setDetail(ex.exerciseId) },
+            ...(ei > 0 ? [{ label: 'Nach oben verschieben', icon: 'up' as const, onClick: () => moveEx(ei, -1) }] : []),
+            ...(ei < exercises.length - 1
+              ? [{ label: 'Nach unten verschieben', icon: 'down' as const, onClick: () => moveEx(ei, 1) }]
+              : []),
+            { label: 'Übung löschen', icon: 'close', danger: true, onClick: () => removeEx(ei) },
+          ],
+        }
+        break
+    }
+  }
+
+  // --- Darstellung -------------------------------------------------------------
+  return (
+    <>
+      {exercises.map((ex, ei) => {
+        const prev = previous(ex.exerciseId)
+        const prefs = prefsOf(ex.exerciseId)
+        const { unit, bar } = prefs
+        const group = ex.supersetId ? groups.get(ex.supersetId) : undefined
+        const showNote = !!ex.note?.trim() || noteOpen === ex.id
+        const showSticky = !!prefs.stickyNote || stickyOpen === ex.id
+
+        return (
+          <section
+            className={`exercise${group ? ' in-superset' : ''}`}
+            key={ex.id}
+            style={group ? ({ '--group-color': group.color } as React.CSSProperties) : undefined}
+          >
+            {group && <div className="superset-label">Supersatz {group.letter}</div>}
+            <div className="exercise-head">
+              <button className="exercise-title" onClick={() => setDetail(ex.exerciseId)}>
+                <ExerciseThumb exercise={exMap.get(ex.exerciseId)} />
+                <h3>{nameOf(ex.exerciseId)}</h3>
+              </button>
+              <button className="icon-btn" aria-label="Übungsoptionen" onClick={() => setSheet({ kind: 'exercise', ei })}>
+                •••
+              </button>
+            </div>
+
+            {showSticky && (
+              <div className="sticky-note">
+                <Icon name="pin" size={16} />
+                <NoteField
+                  className="sticky-input"
+                  value={prefs.stickyNote}
+                  placeholder="Haftnotiz – erscheint überall bei dieser Übung"
+                  autoFocus={stickyOpen === ex.id}
+                  onChange={(v) => setPref(ex.exerciseId, { stickyNote: v })}
+                  onBlur={() => setStickyOpen(null)}
+                />
+              </div>
+            )}
+
+            {showNote && (
+              <NoteField
+                className="note-input"
+                value={ex.note ?? ''}
+                placeholder="Notiz hinzufügen …"
+                autoFocus={noteOpen === ex.id}
+                onChange={(v) => updateEx(ei, (e) => ({ ...e, note: v }))}
+                onBlur={() => {
+                  setNoteOpen(null)
+                  if (ex.note !== undefined && !ex.note.trim()) updateEx(ei, (e) => ({ ...e, note: undefined }))
+                }}
+              />
+            )}
+
+            <div className="set-row header">
+              <span>Set</span>
+              <span>Vorherige</span>
+              <span>{unit}</span>
+              <span>Wiederh.</span>
+              <span>{mode === 'workout' ? '✓' : ''}</span>
+            </div>
+
+            {ex.sets.map((s, si) => {
+              const badge = setBadge(ex.sets, si)
+              const p = prev?.[si]
+              const shownWeight = toUnit(s.weight ?? (mode === 'workout' ? p?.weight : null), unit)
+              const plates =
+                focusedWeight === s.id && bar.id !== 'none' && shownWeight != null
+                  ? calcPlates(shownWeight, bar, unit)
+                  : null
+              return (
+                <div key={s.id}>
+                  <div className={`set-row${s.done ? ' done' : ''}`}>
+                    <button className={`badge ${badge.cls}`} onClick={() => setSheet({ kind: 'set', ei, si })}>
+                      {badge.label}
+                    </button>
+                    <button
+                      className="prev"
+                      disabled={!p}
+                      onClick={() => p && updateSet(ei, si, { weight: p.weight, reps: p.reps })}
+                    >
+                      {p ? fmtSet(p, unit) : '—'}
+                    </button>
+                    <NumInput
+                      className="cell"
+                      decimal
+                      value={toUnit(s.weight, unit)}
+                      placeholder={mode === 'workout' ? toUnit(p?.weight, unit) : null}
+                      onChange={(v) => updateSet(ei, si, { weight: fromUnit(v, unit) })}
+                      onFocus={() => setFocusedWeight(s.id)}
+                      onBlur={() => setFocusedWeight((f) => (f === s.id ? null : f))}
+                    />
+                    <NumInput
+                      className="cell"
+                      value={s.reps}
+                      placeholder={mode === 'workout' ? p?.reps : null}
+                      onChange={(v) => updateSet(ei, si, { reps: v })}
+                    />
+                    {mode === 'workout' ? (
+                      <button
+                        className={`check${s.done ? ' on' : ''}${shake === s.id ? ' shake' : ''}`}
+                        aria-label="Set abhaken"
+                        onClick={() => toggleDone(ei, si)}
+                      >
+                        ✓
+                      </button>
+                    ) : (
+                      <button className="remove" aria-label="Set löschen" onClick={() => removeSet(ei, si)}>
+                        —
+                      </button>
+                    )}
+                  </div>
+                  {plates && (
+                    <div className="plate-hint">
+                      {plates.perSide.length
+                        ? `Pro Seite: ${plates.perSide.map(fmtNum).join(' + ')}`
+                        : 'Nur die Stange'}{' '}
+                      ({bar.label} {fmtNum(barWeight(bar, unit))} {unit})
+                      {plates.remainder > 0 && ` · ${fmtNum(plates.remainder)} ${unit} nicht ladbar`}
+                    </div>
+                  )}
+                  {ex.restSeconds > 0 && (
+                    <RestSeparator
+                      seconds={ex.restSeconds}
+                      rest={rest?.setId === s.id ? rest : null}
+                      onClick={() => setSheet({ kind: 'rest', ei })}
+                    />
+                  )}
+                </div>
+              )
+            })}
+
+            <button className="add-set" onClick={() => addSet(ei)}>
+              + Set ({fmtRest(ex.restSeconds)})
+            </button>
+          </section>
+        )
+      })}
+
+      {sheetProps && <Sheet {...sheetProps} onClose={() => setSheet(null)} />}
+      {detail && <ExerciseDetail exerciseId={detail} onClose={() => setDetail(null)} />}
+      {replaceFor !== null && (
+        <ExercisePicker
+          single
+          onClose={() => setReplaceFor(null)}
+          onAdd={([id]) => {
+            if (id) replaceExercise(replaceFor, id)
+            setReplaceFor(null)
+          }}
+        />
+      )}
+      {plateFor &&
+        (() => {
+          const e = exercises[plateFor.ei]
+          const s = e?.sets[plateFor.si]
+          if (!e || !s) return null
+          const { unit, bar } = prefsOf(e.exerciseId)
+          const kg = s.weight ?? previous(e.exerciseId)?.[plateFor.si]?.weight ?? null
+          return <PlateCalculator total={toUnit(kg, unit)} unit={unit} bar={bar} onClose={() => setPlateFor(null)} />
+        })()}
+    </>
+  )
+}
