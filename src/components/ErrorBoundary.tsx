@@ -1,18 +1,53 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { useNavigate, useRouteError } from 'react-router-dom'
 import { exportAll } from '../backup'
 
-interface State {
-  error: Error | null
+const exportData = () => {
+  try {
+    exportAll()
+  } catch (e) {
+    console.error(e)
+  }
 }
 
-/**
- * Fängt Fehler beim Anzeigen ab. Statt einer weissen Seite erscheint ein Hinweis, und die Daten
- * lassen sich trotzdem noch exportieren.
- */
-export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
-  state: State = { error: null }
+/** Hinweis statt weisser Seite; die Daten lassen sich trotzdem noch exportieren. */
+function ErrorScreen({ message, onHome }: { message: string; onHome: () => void }) {
+  return (
+    <div className="page error-page">
+      <h1>Etwas ist schiefgelaufen</h1>
+      <p className="muted">
+        Diese Ansicht konnte nicht angezeigt werden. Deine Daten sind weiterhin gespeichert. Exportiere sie zur
+        Sicherheit, bevor du weitermachst.
+      </p>
+      <button className="btn-primary wide" onClick={exportData}>
+        Daten exportieren
+      </button>
+      <button className="btn-secondary wide" onClick={onHome}>
+        Zur Startseite
+      </button>
+      <button className="btn-secondary wide" onClick={() => window.location.reload()}>
+        Neu laden
+      </button>
+      <pre className="error-detail">{message}</pre>
+    </div>
+  )
+}
 
-  static getDerivedStateFromError(error: Error): State {
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+/** Fehleransicht für Fehler innerhalb der Seiten (errorElement des Routers). */
+export function RouteError() {
+  const error = useRouteError()
+  const nav = useNavigate()
+  console.error(error)
+  return <ErrorScreen message={messageOf(error)} onHome={() => nav('/')} />
+}
+
+/** Äusserste Fehlergrenze für alles, was ausserhalb des Routers schiefgeht. */
+export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null }
+
+  static getDerivedStateFromError(error: Error) {
     return { error }
   }
 
@@ -20,40 +55,17 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     console.error(error, info.componentStack)
   }
 
-  private exportData = () => {
-    try {
-      exportAll()
-    } catch (e) {
-      console.error(e)
-    }
-  }
-
-  private goHome = () => {
-    window.location.hash = '#/'
-    this.setState({ error: null })
-  }
-
   render() {
     const { error } = this.state
     if (!error) return this.props.children
     return (
-      <div className="page error-page">
-        <h1>Etwas ist schiefgelaufen</h1>
-        <p className="muted">
-          Diese Ansicht konnte nicht angezeigt werden. Deine Daten sind weiterhin gespeichert. Exportiere sie zur
-          Sicherheit, bevor du weitermachst.
-        </p>
-        <button className="btn-primary wide" onClick={this.exportData}>
-          Daten exportieren
-        </button>
-        <button className="btn-secondary wide" onClick={this.goHome}>
-          Zur Startseite
-        </button>
-        <button className="btn-secondary wide" onClick={() => window.location.reload()}>
-          Neu laden
-        </button>
-        <pre className="error-detail">{error.message}</pre>
-      </div>
+      <ErrorScreen
+        message={messageOf(error)}
+        onHome={() => {
+          window.location.hash = '#/'
+          this.setState({ error: null })
+        }}
+      />
     )
   }
 }

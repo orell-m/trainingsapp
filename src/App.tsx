@@ -1,5 +1,6 @@
 import { Navigate, NavLink, Outlet, RouterProvider, createHashRouter, useNavigate } from 'react-router-dom'
 import { DialogHost } from './components/DialogHost'
+import { RouteError } from './components/ErrorBoundary'
 import { RestWatcher } from './components/Rest'
 import { ActiveWorkout } from './pages/ActiveWorkout'
 import { Exercises } from './pages/Exercises'
@@ -35,17 +36,17 @@ function TabLayout() {
       <div className="bottom-dock">
         <ActiveBanner />
         <nav className="tabbar">
-          <NavLink to="/" end>
-            <span className="tab-icon">🏋️</span>Training
+          <NavLink to="/profil">
+            <span className="tab-icon">👤</span>Profil
           </NavLink>
           <NavLink to="/verlauf">
             <span className="tab-icon">🕘</span>Verlauf
           </NavLink>
+          <NavLink to="/" end>
+            <span className="tab-icon">🏋️</span>Training
+          </NavLink>
           <NavLink to="/uebungen">
             <span className="tab-icon">📖</span>Übungen
-          </NavLink>
-          <NavLink to="/profil">
-            <span className="tab-icon">👤</span>Profil
           </NavLink>
         </nav>
       </div>
@@ -69,6 +70,7 @@ function Root() {
 const router = createHashRouter([
   {
     element: <Root />,
+    errorElement: <RouteError />,
     children: [
       {
         element: <TabLayout />,
