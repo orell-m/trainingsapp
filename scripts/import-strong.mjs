@@ -332,11 +332,14 @@ for (const [date, rows] of byWorkout) {
   }
   const list = [...entries.values()]
   const parsed = parseWorkoutNote(workoutNote)
+  // USA-Reise im Sommer 2026: in Pfund erfasst (Strong hat schon in kg umgerechnet, z. B. 15 lb = 6.8 kg).
+  const inUsa = startedAt >= new Date(2026, 6, 21).getTime() && startedAt < new Date(2026, 7, 16).getTime()
   workouts.push({
     id: `strong-${date.replace(/\D/g, '')}`,
     templateId: null,
     name,
     ...(parsed.location ? { location: parsed.location } : {}),
+    ...(inUsa ? { unit: 'lbs' } : {}),
     ...(parsed.note ? { note: parsed.note } : {}),
     ...(parsed.feedback ? { review: { rpe: null, rating: null, energy: null, note: parsed.feedback } } : {}),
     startedAt,

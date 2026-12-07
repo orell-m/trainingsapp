@@ -110,6 +110,7 @@ function parseWorkout(w: Record<string, unknown> & { id: string }): Workout | nu
     name: str(w.name)?.trim() || 'Training',
     note: str(w.note),
     location: str(w.location),
+    unit: w.unit === 'kg' || w.unit === 'lbs' ? w.unit : undefined,
     startedAt,
     finishedAt: num(w.finishedAt),
     // Abgeschlossene Trainings enthalten nur Übungen mit mindestens einem Set.

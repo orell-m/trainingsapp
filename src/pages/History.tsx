@@ -6,6 +6,7 @@ import { PrList } from '../components/PrList'
 import { computePrs } from '../prs'
 import { useExerciseMap, useStore } from '../store'
 import { fmtDuration, fmtNum, trainingLoad, volume } from '../utils'
+import { toUnit } from '../weights'
 
 const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
 
@@ -86,7 +87,7 @@ export function History() {
             {prs.get(w.id) && (
               <div className="pr-box">
                 <p className="pr-title">🏆 {prs.get(w.id)!.length} {prs.get(w.id)!.length === 1 ? 'Bestleistung' : 'Bestleistungen'}</p>
-                <PrList prs={prs.get(w.id)!} />
+                <PrList prs={prs.get(w.id)!} unit={w.unit} />
               </div>
             )}
             <div className="stats compact">
@@ -96,7 +97,7 @@ export function History() {
               </div>
               <div>
                 <small>Volumen</small>
-                {fmtNum(volume(w.exercises))} kg
+                {fmtNum(Math.round((toUnit(volume(w.exercises), w.unit ?? 'kg') ?? 0) * 10) / 10)} {w.unit ?? 'kg'}
               </div>
               <div>
                 <small>Sets</small>

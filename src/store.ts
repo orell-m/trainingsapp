@@ -296,7 +296,7 @@ export const useStore = create<State>()(
     }),
     {
       name: 'trainingsapp',
-      version: 3,
+      version: 4,
       migrate: (persisted, version) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const s = persisted as any
@@ -315,6 +315,10 @@ export const useStore = create<State>()(
         }
         if (version < 3) {
           // v2 → v3: wörtliche "\n" in Notizen bereinigen, Strong-Notizen in Ort/Rückmeldung zerlegen.
+          s.workouts = (s.workouts ?? []).map(cleanWorkoutText)
+        }
+        if (version < 4) {
+          // v3 → v4: Einheit pro Training; die Strong-Trainings der USA-Reise sind in Pfund.
           s.workouts = (s.workouts ?? []).map(cleanWorkoutText)
         }
         return s as State

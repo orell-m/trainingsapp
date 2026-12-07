@@ -25,6 +25,8 @@ interface Props {
   mode: 'template' | 'workout'
   previous: (exerciseId: string) => SetEntry[] | null
   rest?: RestTimer | null
+  /** Einheit des ganzen Trainings; überschreibt die Einstellung der einzelnen Übung. */
+  unit?: WeightUnit
   /** restSeconds ist 0, wenn innerhalb eines Supersatzes direkt die nächste Übung folgt. */
   onSetDone?: (set: SetEntry, restSeconds: number, done: boolean) => void
 }
@@ -132,7 +134,7 @@ export function NoteField({
   )
 }
 
-export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetDone }: Props) {
+export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: unitOverride, onSetDone }: Props) {
   const exMap = useExerciseMap()
   const allPrefs = useStore((s) => s.exercisePrefs)
   const setPref = useStore((s) => s.setExercisePref)
@@ -145,7 +147,10 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetD
   const [stickyOpen, setStickyOpen] = useState<string | null>(null)
   const [focusedWeight, setFocusedWeight] = useState<string | null>(null)
 
-  const prefsOf = (exerciseId: string) => resolvePrefs(exMap.get(exerciseId), allPrefs[exerciseId])
+  const prefsOf = (exerciseId: string) => {
+    const p = resolvePrefs(exMap.get(exerciseId), allPrefs[exerciseId])
+    return unitOverride ? { ...p, unit: unitOverride } : p
+  }
   const nameOf = (exerciseId: string) => exMap.get(exerciseId)?.name ?? 'Unbekannte Übung'
 
   const updateEx = (ei: number, fn: (e: ExerciseEntry) => ExerciseEntry) =>
@@ -302,7 +307,9 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetD
         sheetProps = {
           title: 'Präferenzen',
           actions: [
-            { label: 'Gewichtseinheit', icon: 'scale', detail: prefs.unit, onClick: () => setSheet({ kind: 'unit', ei }) },
+            ...(unitOverride
+              ? []
+              : [{ label: 'Gewichtseinheit', icon: 'scale' as const, detail: prefs.unit, onClick: () => setSheet({ kind: 'unit', ei }) }]),
             { label: 'Bar-Typ', icon: 'bar', detail: prefs.bar.label, onClick: () => setSheet({ kind: 'bar', ei }) },
           ],
         }

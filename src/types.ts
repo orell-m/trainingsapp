@@ -84,6 +84,8 @@ export interface Workout {
   name: string
   note?: string
   location?: string
+  /** Einheit, in der dieses Training erfasst und angezeigt wird (gespeichert wird immer in kg). Fehlt: Einstellung der Übung. */
+  unit?: WeightUnit
   startedAt: number
   finishedAt: number | null
   exercises: ExerciseEntry[]

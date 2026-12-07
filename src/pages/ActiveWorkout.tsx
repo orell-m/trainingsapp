@@ -6,9 +6,10 @@ import { ExercisePicker } from '../components/ExercisePicker'
 import { PrList } from '../components/PrList'
 import { ReviewDialog } from '../components/ReviewDialog'
 import { RoutineMeta } from '../components/RoutineMeta'
+import { UnitSelect } from '../components/UnitSelect'
 import { RestTimerBar } from '../components/Rest'
 import { computePrs, type Pr } from '../prs'
-import type { WorkoutReview } from '../types'
+import type { WeightUnit, WorkoutReview } from '../types'
 import { newExercise, templateDiffers, usePrevious, useStore } from '../store'
 import { fmtDuration, fmtNum, useNow, volume } from '../utils'
 
@@ -29,6 +30,7 @@ export function ActiveWorkout() {
   /** Gesetzt, sobald die Review-Abfrage offen ist; enthält die Wahl zum Routine-Update. */
   /** Neue PRs des gerade beendeten Trainings; offen, bis der Dialog geschlossen wird. */
   const [newPrs, setNewPrs] = useState<Pr[] | null>(null)
+  const [newPrsUnit, setNewPrsUnit] = useState<WeightUnit | undefined>()
   const [reviewFor, setReviewFor] = useState<{ update: boolean } | null>(null)
 
   // Beim Beenden sorgt die Seite selbst für das Ziel (Verlauf); nur sonst zurück zur Startseite.
@@ -43,7 +45,7 @@ export function ActiveWorkout() {
               <span />
             </div>
             <div className="preview-list">
-              <PrList prs={newPrs} />
+              <PrList prs={newPrs} unit={newPrsUnit} />
             </div>
             <button className="btn-primary wide" onClick={() => nav('/verlauf')}>
               Weiter
@@ -102,7 +104,10 @@ export function ActiveWorkout() {
     }
     const prs = computePrs([...useStore.getState().workouts, done]).get(active.id) ?? []
     finishWorkout(reviewFor?.update ?? false, review)
-    if (prs.length) setNewPrs(prs)
+    if (prs.length) {
+      setNewPrsUnit(active.unit)
+      setNewPrs(prs)
+    }
     else nav('/verlauf')
   }
 
@@ -130,6 +135,8 @@ export function ActiveWorkout() {
         onChange={(patch) => updateActive((w) => ({ ...w, ...patch }))}
       />
 
+      <UnitSelect value={active.unit} onChange={(unit) => updateActive((w) => ({ ...w, unit }))} />
+
       <div className="stats">
         <div>
           <small>Dauer</small>
@@ -147,6 +154,7 @@ export function ActiveWorkout() {
 
       <ExerciseList
         mode="workout"
+        unit={active.unit}
         exercises={active.exercises}
         onChange={(exercises) => updateActive((w) => ({ ...w, exercises }))}
         previous={previous}

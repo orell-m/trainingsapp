@@ -5,6 +5,8 @@ import { ExerciseList } from '../components/ExerciseList'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { ReviewDialog } from '../components/ReviewDialog'
 import { RoutineMeta } from '../components/RoutineMeta'
+import { UnitSelect } from '../components/UnitSelect'
+import { toUnit } from '../weights'
 import { newExercise, useStore } from '../store'
 import type { Workout, WorkoutReview } from '../types'
 import { useLeaveGuard } from '../useLeaveGuard'
@@ -113,10 +115,12 @@ export function WorkoutEditor() {
         </label>
       </div>
 
+      <UnitSelect value={draft.unit} onChange={(unit) => patch({ unit })} />
+
       <div className="stats">
         <div>
           <small>Volumen</small>
-          {fmtNum(volume(draft.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))))} kg
+          {fmtNum(Math.round((toUnit(volume(draft.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))), draft.unit ?? 'kg') ?? 0) * 10) / 10)} {draft.unit ?? 'kg'}
         </div>
         <div>
           <small>Sets</small>
@@ -138,6 +142,7 @@ export function WorkoutEditor() {
 
       <ExerciseList
         mode="workout"
+        unit={draft.unit}
         exercises={draft.exercises}
         onChange={(exercises) => patch({ exercises })}
         previous={noPrevious}
