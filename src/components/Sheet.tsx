@@ -24,9 +24,9 @@ export function Sheet({ title, actions, onClose }: Props) {
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-group">
           {title && <div className="sheet-title">{title}</div>}
-          {actions.map((a) => (
+          {actions.map((a, i) => (
             <button
-              key={a.label}
+              key={`${i}-${a.label}`}
               className={`sheet-btn${withIcons ? ' left' : ''}${a.danger ? ' danger' : ''}${a.selected ? ' selected' : ''}`}
               onClick={() => {
                 onClose()

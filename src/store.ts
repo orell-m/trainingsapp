@@ -110,7 +110,11 @@ export const useStore = create<State>()(
         })),
 
       deleteCustomExercise: (id) =>
-        set((s) => ({ customExercises: s.customExercises.filter((e) => e.id !== id) })),
+        set((s) => {
+          // Haftnotiz, Einheit und Bar-Typ der gelöschten Übung nicht als Leiche liegen lassen.
+          const { [id]: _removed, ...exercisePrefs } = s.exercisePrefs
+          return { customExercises: s.customExercises.filter((e) => e.id !== id), exercisePrefs }
+        }),
 
       saveTemplate: (t) =>
         set((s) => ({

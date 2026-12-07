@@ -64,6 +64,36 @@ function joinSuperset(list: ExerciseEntry[], ei: number, j: number) {
   return others
 }
 
+/**
+ * Verschiebt Übung ei um eine Position, ohne Supersätze auseinanderzureissen:
+ * Innerhalb eines Supersatzes wird mit dem Nachbarn getauscht. Sonst wandert der ganze
+ * Block (Supersatz bzw. Einzelübung) am benachbarten Block vorbei. null, wenn nicht möglich.
+ */
+function moveExercise(list: ExerciseEntry[], ei: number, dir: -1 | 1): ExerciseEntry[] | null {
+  const ex = list[ei]
+  const neighbor = list[ei + dir]
+  if (!ex || !neighbor) return null
+
+  if (ex.supersetId && neighbor.supersetId === ex.supersetId) {
+    const next = [...list]
+    ;[next[ei], next[ei + dir]] = [next[ei + dir], next[ei]]
+    return next
+  }
+
+  // In Blöcke aufteilen: zusammenhängende Übungen derselben Gruppe bilden einen Block.
+  const blocks: ExerciseEntry[][] = []
+  for (const e of list) {
+    const last = blocks.at(-1)
+    if (last && e.supersetId && last[0].supersetId === e.supersetId) last.push(e)
+    else blocks.push([e])
+  }
+  const bi = blocks.findIndex((b) => b.includes(ex))
+  const bj = bi + dir
+  if (bj < 0 || bj >= blocks.length) return null
+  ;[blocks[bi], blocks[bj]] = [blocks[bj], blocks[bi]]
+  return blocks.flat()
+}
+
 /** Mitwachsendes, mehrzeiliges Textfeld. */
 function NoteField({
   value,
@@ -140,11 +170,8 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetD
     updateEx(ei, (e) => ({ ...e, sets: e.sets.filter((_, j) => j !== si) }))
 
   const moveEx = (ei: number, dir: -1 | 1) => {
-    const j = ei + dir
-    if (j < 0 || j >= exercises.length) return
-    const next = [...exercises]
-    ;[next[ei], next[j]] = [next[j], next[ei]]
-    onChange(next)
+    const next = moveExercise(exercises, ei, dir)
+    if (next) onChange(next)
   }
 
   const removeEx = (ei: number) => onChange(normalizeSupersets(exercises.filter((_, i) => i !== ei)))

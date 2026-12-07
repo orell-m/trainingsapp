@@ -62,11 +62,15 @@ export function RestWatcher() {
   const stop = useStore((s) => s.stopRest)
   useEffect(() => {
     if (!rest) return
-    const ms = rest.endsAt - Date.now()
-    const id = setTimeout(() => {
-      if (ms > -5000) beep()
-      stop()
-    }, Math.max(0, ms))
+    const id = setTimeout(
+      () => {
+        // Erst beim Auslösen prüfen: War die App im Hintergrund, feuert der Timer verspätet,
+        // dann soll kein Ton mehr kommen.
+        if (Date.now() - rest.endsAt < 5000) beep()
+        stop()
+      },
+      Math.max(0, rest.endsAt - Date.now()),
+    )
     return () => clearTimeout(id)
   }, [rest, stop])
   return null
