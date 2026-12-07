@@ -2010,22 +2010,6 @@ main.with-tabbar {
   color: var(--muted);
 }
 
-/* Erinnerung an die Datensicherung (Startseite) */
-.backup-reminder {
-  background: var(--accent-weak);
-  border-radius: var(--r-md);
-  padding: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-4);
-}
-
-.backup-reminder p {
-  margin: 0 0 var(--space-3);
-}
-
-.backup-reminder .row-gap {
-  align-items: center;
-}
-
 /* --- PRs ------------------------------------------------------------------- */
 
 .pr-box {
@@ -2378,4 +2362,132 @@ button:active:not(:disabled) {
 .history-card .history-summary {
   margin: var(--space-2) 0 0;
   font-size: var(--fs-sm);
+}
+
+/* --- Startseite ------------------------------------------------------------- */
+
+.week-card {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
+}
+
+.week-dots {
+  display: flex;
+  justify-content: space-between;
+}
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 36px;
+}
+
+.week-day small {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.week-day.today small {
+  color: var(--accent);
+  font-weight: var(--fw-bold);
+}
+
+.week-day .dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--pill);
+}
+
+.week-day .dot.on {
+  background: var(--done-strong);
+}
+
+.week-day.today .dot {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+}
+
+.week-day.future .dot {
+  background: var(--pill-light);
+}
+
+.week-text {
+  margin: var(--space-2) 0 0;
+  text-align: center;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+
+.backup-reminder {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin: 0 0 var(--space-4);
+  padding: 0 var(--space-3);
+  border-radius: var(--r-md);
+  background: var(--pill-light);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.backup-reminder .backup-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.backup-reminder .text-btn {
+  font-size: var(--fs-sm);
+}
+
+.backup-reminder .text-btn.muted {
+  color: var(--muted);
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.play-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+}
+
+.play-btn:active {
+  transform: scale(0.94);
+}
+
+.routine-card .routine-last {
+  margin: 0;
+  font-size: var(--fs-xs);
+}
+
+.routine-list {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  font-size: var(--fs-sm);
+}
+
+.routine-list li {
+  padding: 2px 0;
+}
+
+.start-empty {
+  min-height: 44px;
+  margin-top: var(--space-2);
 }

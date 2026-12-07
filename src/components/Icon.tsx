@@ -13,6 +13,8 @@ const PATHS = {
   scale: 'M6 9h12l2 11H4zM9 9a3 3 0 1 1 6 0',
   bar: 'M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8',
   edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+  play: 'M7 4l13 8-13 8z',
+  save: 'M12 3v12M7 10l5 5 5-5M5 21h14',
   user: 'M20 21v-1a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v1zM12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   history: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6.5V12l3.5 2',
   dumbbell: 'M4 5h4v14H4zM16 5h4v14h-4zM8 12h8M1.5 9.5v5M22.5 9.5v5',
