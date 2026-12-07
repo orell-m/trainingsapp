@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import {
   Navigate,
   NavLink,
@@ -13,6 +14,7 @@ import { RouteError } from './components/ErrorBoundary'
 import { Icon } from './components/Icon'
 import { RestWatcher } from './components/Rest'
 import { ActiveWorkout } from './pages/ActiveWorkout'
+import { Coach } from './pages/Coach'
 import { Exercises } from './pages/Exercises'
 import { History } from './pages/History'
 import { FolderPage } from './pages/FolderPage'
@@ -40,13 +42,27 @@ function ActiveBanner() {
 
 function TabLayout() {
   // Ordner-Seiten gehören zum Tab «Training».
-  const inFolder = useLocation().pathname.startsWith('/ordner')
+  const { pathname } = useLocation()
+  const inFolder = pathname.startsWith('/ordner')
+  const dock = useRef<HTMLDivElement>(null)
+
+  // Höhe von Tab-Leiste und Banner als CSS-Variable, damit das Eingabefeld des Coachs darüber sitzt.
+  useEffect(() => {
+    const el = dock.current
+    if (!el) return
+    const set = () => document.documentElement.style.setProperty('--dock-h', `${el.offsetHeight}px`)
+    set()
+    const ro = new ResizeObserver(set)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
   return (
     <>
-      <main className="with-tabbar">
+      <main className={`with-tabbar${pathname === '/coach' ? ' no-pad' : ''}`}>
         <Outlet />
       </main>
-      <div className="bottom-dock">
+      <div className="bottom-dock" ref={dock}>
         <ActiveBanner />
         <nav className="tabbar">
           <NavLink to="/profil">
@@ -70,6 +86,14 @@ function TabLayout() {
               <>
                 <Icon name="dumbbell" size={24} filled={isActive || inFolder} />
                 Training
+              </>
+            )}
+          </NavLink>
+          <NavLink to="/coach">
+            {({ isActive }) => (
+              <>
+                <Icon name="chat" size={24} filled={isActive} />
+                Coach
               </>
             )}
           </NavLink>
@@ -115,6 +139,7 @@ const router = createHashRouter([
           { path: '/verlauf', element: <History /> },
           { path: '/uebungen', element: <Exercises /> },
           { path: '/profil', element: <Profile /> },
+          { path: '/coach', element: <Coach /> },
         ],
       },
       { path: '/routine/neu', element: <RoutineEditor key="neu" /> },
