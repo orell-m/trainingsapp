@@ -2,7 +2,17 @@ import { useCallback, useMemo } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { EXERCISES, LEGACY_IDS } from './data/exercises'
-import type { Exercise, ExerciseEntry, ExercisePrefs, RestTimer, SetEntry, Template, Workout } from './types'
+import type {
+  Exercise,
+  ExerciseEntry,
+  ExercisePrefs,
+  RestTimer,
+  SetEntry,
+  Template,
+  Workout,
+  WorkoutReview,
+} from './types'
+import type { BackupData } from './backup'
 import { uid } from './utils'
 
 export type CustomExerciseInput = Pick<Exercise, 'name' | 'muscle' | 'equipment' | 'description' | 'photoId'>
@@ -42,9 +52,15 @@ interface State {
   deleteTemplate: (id: string) => void
   startWorkout: (templateId: string | null) => void
   updateActive: (fn: (w: Workout) => Workout) => void
-  finishWorkout: (updateTemplate: boolean) => void
+  /** review: null, wenn die Review übersprungen wurde. */
+  finishWorkout: (updateTemplate: boolean, review?: WorkoutReview | null) => void
   discardWorkout: () => void
   deleteWorkout: (id: string) => void
+  /** Fügt Daten aus einer Sicherung hinzu; vorhandene IDs bleiben unverändert. */
+  importData: (data: Pick<BackupData, 'templates' | 'workouts' | 'customExercises' | 'exercisePrefs'>) => {
+    templates: number
+    workouts: number
+  }
   startRest: (setId: string, seconds: number) => void
   adjustRest: (deltaSeconds: number) => void
   stopRest: () => void
@@ -144,7 +160,7 @@ export const useStore = create<State>()(
 
       updateActive: (fn) => set((s) => (s.active ? { active: fn(s.active) } : {})),
 
-      finishWorkout: (updateTemplate) => {
+      finishWorkout: (updateTemplate, review) => {
         const w = get().active
         if (!w) return
         const finished: Workout = {
@@ -152,6 +168,7 @@ export const useStore = create<State>()(
           note: w.note?.trim() || undefined,
           location: w.location?.trim() || undefined,
           finishedAt: Date.now(),
+          review: review ? { ...review, note: review.note?.trim() || null } : undefined,
           exercises: w.exercises
             .map((e) => ({ ...e, sets: e.sets.filter((x) => x.done) }))
             .filter((e) => e.sets.length > 0),
@@ -180,6 +197,23 @@ export const useStore = create<State>()(
       discardWorkout: () => set({ active: null, rest: null }),
 
       deleteWorkout: (id) => set((s) => ({ workouts: s.workouts.filter((w) => w.id !== id) })),
+
+      importData: (data) => {
+        const s = get()
+        const fresh = <T extends { id: string }>(existing: T[], incoming: T[]) => {
+          const ids = new Set(existing.map((x) => x.id))
+          return incoming.filter((x) => !ids.has(x.id))
+        }
+        const templates = fresh(s.templates, data.templates)
+        const workouts = fresh(s.workouts, data.workouts)
+        set({
+          templates: [...s.templates, ...templates],
+          workouts: [...s.workouts, ...workouts].sort((a, b) => b.startedAt - a.startedAt),
+          customExercises: [...s.customExercises, ...fresh(s.customExercises, data.customExercises)],
+          exercisePrefs: { ...data.exercisePrefs, ...s.exercisePrefs },
+        })
+        return { templates: templates.length, workouts: workouts.length }
+      },
 
       startRest: (setId, seconds) =>
         set({ rest: { setId, endsAt: Date.now() + seconds * 1000, duration: seconds } }),

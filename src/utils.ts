@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { ExerciseEntry, SetEntry, WeightUnit } from './types'
+import type { ExerciseEntry, SetEntry, Workout, WeightUnit } from './types'
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
 
@@ -43,6 +43,13 @@ export const volume = (exercises: ExerciseEntry[]) =>
     (sum, e) => sum + e.sets.reduce((s, x) => s + (x.weight ?? 0) * (x.reps ?? 0), 0),
     0,
   )
+
+/** Trainingslast = RPE × Dauer in Minuten. Wird nicht gespeichert, sondern bei Bedarf berechnet. */
+export function trainingLoad(w: Pick<Workout, 'startedAt' | 'finishedAt' | 'review'>): number | null {
+  const rpe = w.review?.rpe
+  if (rpe == null || w.finishedAt == null) return null
+  return Math.round(rpe * ((w.finishedAt - w.startedAt) / 60000))
+}
 
 export function useNow(intervalMs: number | null) {
   const [now, setNow] = useState(() => Date.now())

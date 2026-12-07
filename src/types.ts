@@ -63,6 +63,17 @@ export interface Template {
   updatedAt: number
 }
 
+/** Rückmeldung am Ende eines Trainings. Fehlende Angaben sind null. */
+export interface WorkoutReview {
+  /** Session-RPE, 0–10: wie hart das Training insgesamt war. */
+  rpe: number | null
+  /** 1–5 Sterne: wie gut das Training lief. */
+  rating: number | null
+  /** 1–5: wie fit man sich vor dem Training gefühlt hat. */
+  energy: number | null
+  note: string | null
+}
+
 export interface Workout {
   id: string
   templateId: string | null
@@ -72,6 +83,8 @@ export interface Workout {
   startedAt: number
   finishedAt: number | null
   exercises: ExerciseEntry[]
+  /** Fehlt bei älteren Trainings und wenn die Review übersprungen wurde. */
+  review?: WorkoutReview
 }
 
 export interface RestTimer {

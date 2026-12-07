@@ -1256,3 +1256,72 @@ main.with-tabbar {
   background: var(--pill-light);
   font-size: 16px;
 }
+
+/* --- Review nach dem Training ------------------------------------------------ */
+
+.preview.review {
+  max-width: 520px;
+}
+
+.review-field {
+  margin: 14px 0;
+}
+
+.review-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.review-label small {
+  color: var(--muted);
+}
+
+.review-choices {
+  display: grid;
+  gap: 8px;
+}
+
+.review-btn {
+  height: 52px;
+  border-radius: var(--radius);
+  background: var(--pill);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.review-btn.on {
+  background: var(--accent);
+  color: #fff;
+}
+
+.review-btn.star {
+  font-size: 28px;
+  color: #c4c4c8;
+}
+
+.review-btn.star.on {
+  background: var(--pill);
+  color: #f5b301;
+}
+
+.review-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 4px 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.review-stars {
+  color: #f5b301;
+  letter-spacing: 1px;
+}
+
+.review-detail p {
+  margin: 4px 0;
+}

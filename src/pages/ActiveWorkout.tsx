@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { ExerciseList } from '../components/ExerciseList'
 import { ExercisePicker } from '../components/ExercisePicker'
+import { ReviewDialog } from '../components/ReviewDialog'
 import { RoutineMeta } from '../components/RoutineMeta'
 import { RestTimerBar } from '../components/Rest'
+import type { WorkoutReview } from '../types'
 import { newExercise, templateDiffers, usePrevious, useStore } from '../store'
 import { fmtDuration, fmtNum, useNow, volume } from '../utils'
 
@@ -20,6 +22,8 @@ export function ActiveWorkout() {
   const nav = useNavigate()
   const now = useNow(1000)
   const [picker, setPicker] = useState(false)
+  /** Gesetzt, sobald die Review-Abfrage offen ist; enthält die Wahl zum Routine-Update. */
+  const [reviewFor, setReviewFor] = useState<{ update: boolean } | null>(null)
 
   if (!active) return <Navigate to="/" replace />
 
@@ -49,8 +53,13 @@ export function ActiveWorkout() {
       !!tpl &&
       templateDiffers(tpl, active) &&
       confirm(`Routine „${tpl.name}“ mit den Werten dieses Trainings aktualisieren?`)
-    finishWorkout(update)
+    setReviewFor({ update })
+  }
+
+  const saveWorkout = (review: WorkoutReview | null) => {
+    // Erst navigieren: Sonst leitet die Seite beim Wegfall des Trainings auf die Startseite um.
     nav('/verlauf')
+    finishWorkout(reviewFor?.update ?? false, review)
   }
 
   return (
@@ -112,6 +121,8 @@ export function ActiveWorkout() {
       </button>
 
       <RestTimerBar />
+
+      {reviewFor && <ReviewDialog onDone={saveWorkout} onBack={() => setReviewFor(null)} />}
 
       {picker && (
         <ExercisePicker

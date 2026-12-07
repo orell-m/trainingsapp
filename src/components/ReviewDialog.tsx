@@ -1,0 +1,114 @@
+import { useState } from 'react'
+import type { WorkoutReview } from '../types'
+import { NoteField } from './ExerciseList'
+
+interface Props {
+  /** review: null, wenn übersprungen. */
+  onDone: (review: WorkoutReview | null) => void
+  onBack: () => void
+}
+
+/** Reihe grosser Tipp-Felder; nochmaliges Antippen nimmt die Auswahl zurück. */
+function Choice({
+  label,
+  hint,
+  values,
+  value,
+  onChange,
+  stars,
+}: {
+  label: string
+  hint?: string
+  values: number[]
+  value: number | null
+  onChange: (v: number | null) => void
+  stars?: boolean
+}) {
+  return (
+    <div className="review-field">
+      <div className="review-label">
+        <strong>{label}</strong>
+        {hint && <small>{hint}</small>}
+      </div>
+      <div
+        className="review-choices"
+        role="group"
+        aria-label={label}
+        style={{ gridTemplateColumns: `repeat(${values.length > 5 ? 6 : values.length}, 1fr)` }}
+      >
+        {values.map((v) => {
+          const on = stars ? value != null && v <= value : value === v
+          return (
+            <button
+              key={v}
+              className={`review-btn${on ? ' on' : ''}${stars ? ' star' : ''}`}
+              aria-pressed={value === v}
+              aria-label={stars ? `${v} Sterne` : String(v)}
+              onClick={() => onChange(value === v ? null : v)}
+            >
+              {stars ? '★' : v}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/** Kurze Rückmeldung nach dem Training: Anstrengung, Bewertung, Energie, Notiz. */
+export function ReviewDialog({ onDone, onBack }: Props) {
+  const [rpe, setRpe] = useState<number | null>(null)
+  const [rating, setRating] = useState<number | null>(null)
+  const [energy, setEnergy] = useState<number | null>(null)
+  const [note, setNote] = useState('')
+
+  const empty = rpe == null && rating == null && energy == null && !note.trim()
+
+  return (
+    <div className="overlay center">
+      <div className="preview review">
+        <div className="preview-head">
+          <button className="text-btn" onClick={onBack}>
+            Zurück
+          </button>
+          <h3>Training bewerten</h3>
+          <button className="text-btn" onClick={() => onDone(null)}>
+            Überspringen
+          </button>
+        </div>
+
+        <div className="preview-list">
+          <Choice
+            label="Anstrengung"
+            hint="0 = leicht, 10 = maximal hart"
+            values={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
+            value={rpe}
+            onChange={setRpe}
+          />
+          <Choice label="Bewertung" hint="Wie gut lief das Training?" values={[1, 2, 3, 4, 5]} value={rating} onChange={setRating} stars />
+          <Choice
+            label="Energie zu Beginn"
+            hint="1 = erschöpft, 5 = topfit"
+            values={[1, 2, 3, 4, 5]}
+            value={energy}
+            onChange={setEnergy}
+          />
+          <div className="review-field">
+            <div className="review-label">
+              <strong>Notiz</strong>
+              <small>optional</small>
+            </div>
+            <NoteField className="note-input" value={note} placeholder="Wie war’s?" onChange={setNote} onBlur={() => {}} />
+          </div>
+        </div>
+
+        <button
+          className="btn-primary wide"
+          onClick={() => onDone(empty ? null : { rpe, rating, energy, note: note.trim() || null })}
+        >
+          Speichern
+        </button>
+      </div>
+    </div>
+  )
+}

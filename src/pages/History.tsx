@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { buildBackup, downloadBackup, parseBackup } from '../backup'
 import { useExerciseMap, useStore } from '../store'
-import { fmtDuration, fmtNum, fmtSet, volume } from '../utils'
+import { fmtDuration, fmtNum, fmtSet, trainingLoad, volume } from '../utils'
+
+const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
 
 const dateFmt = new Intl.DateTimeFormat('de-CH', {
   weekday: 'long',
@@ -17,10 +20,45 @@ export function History() {
   const exMap = useExerciseMap()
   const prefs = useStore((s) => s.exercisePrefs)
   const [open, setOpen] = useState<string | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  const exportData = () => downloadBackup(buildBackup(useStore.getState()))
+
+  const importFile = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      const data = parseBackup(await file.text())
+      const n = data.workouts.length
+      if (!confirm(`${n} Training(s) und ${data.templates.length} Routine(n) gefunden. Zu deinen Daten hinzufügen? Vorhandene bleiben unverändert.`))
+        return
+      const added = useStore.getState().importData(data)
+      alert(`${added.workouts} Training(s) und ${added.templates} Routine(n) hinzugefügt.`)
+    } catch (e) {
+      alert(e instanceof Error ? e.message : 'Import fehlgeschlagen.')
+    }
+  }
 
   return (
     <div className="page">
       <h1>Verlauf</h1>
+      <div className="row-gap">
+        <button className="btn-secondary" onClick={exportData}>
+          Exportieren
+        </button>
+        <button className="btn-secondary" onClick={() => fileInput.current?.click()}>
+          Importieren
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={(e) => {
+            void importFile(e.target.files?.[0])
+            e.target.value = ''
+          }}
+        />
+      </div>
       {workouts.length === 0 && <p className="empty">Noch keine abgeschlossenen Trainings.</p>}
 
       {workouts.map((w) => {
@@ -33,6 +71,13 @@ export function History() {
               {dateFmt.format(w.startedAt)}
               {w.location ? ` · ${w.location}` : ''}
             </p>
+            {w.review && (w.review.rating != null || w.review.rpe != null) && (
+              <p className="review-line">
+                {w.review.rating != null && <span className="review-stars">{stars(w.review.rating)}</span>}
+                {w.review.rpe != null && <span>RPE {w.review.rpe}</span>}
+                {trainingLoad(w) != null && <span>Last {trainingLoad(w)}</span>}
+              </p>
+            )}
             {w.note && <p className="history-note">{w.note}</p>}
             <div className="stats compact">
               <div>
@@ -51,6 +96,12 @@ export function History() {
 
             {expanded ? (
               <div className="history-detail">
+                {w.review && (
+                  <div className="review-detail">
+                    {w.review.energy != null && <p>Energie zu Beginn: {w.review.energy} von 5</p>}
+                    {w.review.note && <p className="history-note">{w.review.note}</p>}
+                  </div>
+                )}
                 {w.exercises.map((e) => (
                   <div key={e.id}>
                     <h4>{exMap.get(e.exerciseId)?.name}</h4>
