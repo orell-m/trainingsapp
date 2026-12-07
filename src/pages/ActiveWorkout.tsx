@@ -27,6 +27,7 @@ export function ActiveWorkout() {
   const now = useNow(1000)
   const [picker, setPicker] = useState(false)
   const [leaving, setLeaving] = useState(false)
+  const [details, setDetails] = useState(false)
   /** Gesetzt, sobald die Review-Abfrage offen ist; enthält die Wahl zum Routine-Update. */
   /** Neue PRs des gerade beendeten Trainings; offen, bis der Dialog geschlossen wird. */
   const [newPrs, setNewPrs] = useState<Pr[] | null>(null)
@@ -117,10 +118,22 @@ export function ActiveWorkout() {
         <button className="icon-btn close" aria-label="Minimieren" onClick={() => nav('/')}>
           ⌄
         </button>
-        <div className="topbar-title">Training läuft</div>
+        <div className="topbar-title" aria-label="Laufende Dauer">
+          {fmtDuration((now - active.startedAt) / 1000)}
+        </div>
         <button className="btn-primary" onClick={finish}>
           Beenden
         </button>
+        <div
+          className="progress"
+          role="progressbar"
+          aria-label="Abgehakte Sets"
+          aria-valuemin={0}
+          aria-valuemax={allSets.length}
+          aria-valuenow={doneSets.length}
+        >
+          <span style={{ width: `${allSets.length ? (doneSets.length / allSets.length) * 100 : 0}%` }} />
+        </div>
       </header>
 
       <input
@@ -129,28 +142,30 @@ export function ActiveWorkout() {
         onChange={(e) => updateActive((w) => ({ ...w, name: e.target.value }))}
       />
 
-      <RoutineMeta
-        location={active.location ?? ''}
-        note={active.note ?? ''}
-        onChange={(patch) => updateActive((w) => ({ ...w, ...patch }))}
-      />
-
-      <UnitSelect value={active.unit} onChange={(unit) => updateActive((w) => ({ ...w, unit }))} />
-
-      <div className="stats">
-        <div>
-          <small>Dauer</small>
-          {fmtDuration((now - active.startedAt) / 1000)}
-        </div>
-        <div>
-          <small>Volumen</small>
-          {fmtNum(doneVolume)} kg
-        </div>
-        <div>
-          <small>Sets</small>
-          {doneSets.length}/{allSets.length}
-        </div>
+      <div className="summary-line">
+        {fmtDuration((now - active.startedAt) / 1000)} · {fmtNum(doneVolume)} kg · {doneSets.length}/{allSets.length} Sets
       </div>
+
+      <button className="details-toggle" aria-expanded={details} onClick={() => setDetails((v) => !v)}>
+        <span>Details</span>
+        <span className="muted">
+          {active.location?.trim() || 'Kein Ort'} · {active.unit ?? 'Standard'}
+          {active.note?.trim() ? ' · Notiz' : ''}
+        </span>
+        <span className={`chev${details ? ' open' : ''}`} aria-hidden="true">
+          ›
+        </span>
+      </button>
+      {details && (
+        <>
+          <RoutineMeta
+            location={active.location ?? ''}
+            note={active.note ?? ''}
+            onChange={(patch) => updateActive((w) => ({ ...w, ...patch }))}
+          />
+          <UnitSelect value={active.unit} onChange={(unit) => updateActive((w) => ({ ...w, unit }))} />
+        </>
+      )}
 
       <ExerciseList
         mode="workout"

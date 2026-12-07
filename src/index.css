@@ -428,7 +428,7 @@ main.with-tabbar {
 
 .set-row {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 72px 72px 44px;
+  grid-template-columns: 40px minmax(0, 1fr) 64px 64px 44px;
   gap: var(--space-2);
   align-items: center;
   padding: 3px var(--space-1);
@@ -489,8 +489,6 @@ main.with-tabbar {
   color: #b3b3b8;
   font-size: var(--fs-sm);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   text-align: left;
   height: 40px;
 }
@@ -536,6 +534,22 @@ main.with-tabbar {
   color: #fff;
 }
 
+.check.on {
+  animation: pop 0.2s ease-out;
+}
+
+@keyframes pop {
+  0% { transform: scale(0.6); }
+  70% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .check.on {
+    animation: none;
+  }
+}
+
 .check.shake {
   animation: shake 0.35s;
   background: var(--red-weak);
@@ -552,31 +566,31 @@ main.with-tabbar {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  justify-content: center;
   width: 100%;
-  height: 30px;
-  margin: 2px 0;
+  height: 22px;
+  margin: 0;
   overflow: hidden;
-}
-
-.rest-sep .line {
-  flex: 1;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--accent-weak);
 }
 
 .rest-sep .t {
   position: relative;
-  color: var(--accent);
-  font-weight: var(--fw-semibold);
-  font-size: var(--fs-md);
+  color: #b3b3b8;
+  font-weight: var(--fw-medium, 500);
+  font-size: var(--fs-xs);
 }
 
 .rest-sep.running {
-  justify-content: center;
+  height: 30px;
+  margin: 2px 0;
   background: var(--accent-weak);
   border-radius: var(--r-sm);
+}
+
+.rest-sep.running .t {
+  color: var(--accent);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-md);
 }
 
 .rest-sep.running .rest-progress {
@@ -948,7 +962,9 @@ main.with-tabbar {
 .thumb.placeholder {
   display: grid;
   place-items: center;
-  color: var(--muted);
+  border: 0;
+  background: hsl(var(--hue, 210) 70% 90%);
+  color: hsl(var(--hue, 210) 55% 32%);
   font-weight: var(--fw-bold);
   font-size: var(--fs-lg);
 }
@@ -2207,4 +2223,94 @@ button:active:not(:disabled) {
 .preview .chip.on {
   background: var(--accent);
   color: #fff;
+}
+
+/* --- Training läuft: Kopf, Fortschritt, fertige Übungen ---------------------- */
+
+.topbar .progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: var(--pill);
+}
+
+.topbar .progress span {
+  display: block;
+  height: 100%;
+  background: var(--done-strong);
+  transition: width 0.3s ease;
+}
+
+.page.full .topbar-title {
+  font-variant-numeric: tabular-nums;
+}
+
+.page.full .title-input {
+  margin-bottom: 0;
+}
+
+.summary-line {
+  margin: 0 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.details-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  margin: 0 0 var(--space-2);
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
+  color: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+}
+
+.details-toggle > span:first-child {
+  font-weight: var(--fw-semibold);
+}
+
+.details-toggle .muted {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.details-toggle .chev {
+  color: var(--muted);
+  font-size: var(--fs-lg);
+  transition: transform 0.15s;
+}
+
+.details-toggle .chev.open {
+  transform: rotate(90deg);
+}
+
+.done-mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--done-strong);
+  color: #fff;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+}
+
+.exercise.all-done {
+  opacity: 0.6;
 }

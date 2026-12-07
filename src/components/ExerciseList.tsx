@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { ask, notice } from '../dialogs'
 import { useExerciseMap, useStore } from '../store'
 import type { ExerciseEntry, RestTimer, SetEntry, SetType, WeightUnit } from '../types'
-import { REST_OPTIONS, fmtNum, fmtRest, fmtSet, matchPrevious, setBadge, uid, unlockAudio } from '../utils'
+import { REST_OPTIONS, fmtNum, fmtRest, fmtSetShort, matchPrevious, setBadge, uid, unlockAudio } from '../utils'
 import { BAR_TYPES, barWeight, calcPlates, fromUnit, resolvePrefs, toUnit, warmupSets } from '../weights'
 import { ExerciseDetail } from './ExerciseDetail'
 import { ExercisePicker } from './ExercisePicker'
@@ -389,10 +389,11 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
         const showNote = !!ex.note?.trim() || noteOpen === ex.id
         const showSticky = !!prefs.stickyNote || stickyOpen === ex.id
         const time = exMap.get(ex.exerciseId)?.tracking === 'time'
+        const allDone = ex.sets.length > 0 && ex.sets.every((s) => s.done)
 
         return (
           <section
-            className={`exercise${group ? ' in-superset' : ''}`}
+            className={`exercise${group ? ' in-superset' : ''}${mode === 'workout' && allDone ? ' all-done' : ''}`}
             key={ex.id}
             style={group ? ({ '--group-color': group.color } as React.CSSProperties) : undefined}
           >
@@ -401,6 +402,11 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
               <button className="exercise-title" onClick={() => setDetail(ex.exerciseId)}>
                 <ExerciseThumb exercise={exMap.get(ex.exerciseId)} />
                 <h3>{nameOf(ex.exerciseId)}</h3>
+                {mode === 'workout' && allDone && (
+                  <span className="done-mark" role="img" aria-label="Übung fertig">
+                    ✓
+                  </span>
+                )}
               </button>
               <button className="icon-btn" aria-label="Übungsoptionen" onClick={() => setSheet({ kind: 'exercise', ei })}>
                 •••
@@ -468,7 +474,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                       disabled={!p}
                       onClick={() => p && updateSet(ei, si, { weight: p.weight, reps: p.reps, seconds: p.seconds ?? null })}
                     >
-                      {p ? fmtSet(p, unit) : '—'}
+                      {p ? fmtSetShort(p, unit) : '—'}
                     </button>
                     {time ? (
                       <NumInput

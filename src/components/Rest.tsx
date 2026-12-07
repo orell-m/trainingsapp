@@ -25,10 +25,8 @@ export function RestSeparator({
     )
   }
   return (
-    <button className="rest-sep" onClick={onClick}>
-      <span className="line" />
+    <button className="rest-sep" aria-label={`Ruhezeit ${fmtRest(seconds)} ändern`} onClick={onClick}>
       <span className="t">{fmtRest(seconds)}</span>
-      <span className="line" />
     </button>
   )
 }

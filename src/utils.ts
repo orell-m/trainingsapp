@@ -29,10 +29,10 @@ export const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300
 
 const TYPE_SUFFIX = { normal: '', warmup: ' (W)', failure: ' (F)', drop: ' (D)' } as const
 
-/** Formatiert ein Set, z. B. "13.5 kg × 10 (F)". Gewicht wird von kg in die gewünschte Einheit umgerechnet. */
-export function fmtSet(s: SetEntry, unit: WeightUnit = 'kg') {
+/** Kurzform für die Spalte «Vorherige»: «76.5×10», ohne Einheit (steht in der Spaltenüberschrift). */
+export function fmtSetShort(s: SetEntry, unit: WeightUnit = 'kg') {
   if (s.seconds != null) return `${fmtSeconds(s.seconds)}${TYPE_SUFFIX[s.type]}`
-  const w = s.weight != null ? `${fmtNum(unit === 'lbs' ? s.weight * LBS_PER_KG : s.weight)} ${unit} × ` : ''
+  const w = s.weight != null ? `${fmtNum(unit === 'lbs' ? s.weight * LBS_PER_KG : s.weight)}×` : ''
   return `${w}${s.reps ?? '–'}${TYPE_SUFFIX[s.type]}`
 }
 
