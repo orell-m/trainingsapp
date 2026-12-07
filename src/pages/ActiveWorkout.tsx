@@ -3,9 +3,11 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { ask } from '../dialogs'
 import { ExerciseList } from '../components/ExerciseList'
 import { ExercisePicker } from '../components/ExercisePicker'
+import { PrList } from '../components/PrList'
 import { ReviewDialog } from '../components/ReviewDialog'
 import { RoutineMeta } from '../components/RoutineMeta'
 import { RestTimerBar } from '../components/Rest'
+import { computePrs, type Pr } from '../prs'
 import type { WorkoutReview } from '../types'
 import { newExercise, templateDiffers, usePrevious, useStore } from '../store'
 import { fmtDuration, fmtNum, useNow, volume } from '../utils'
@@ -25,10 +27,33 @@ export function ActiveWorkout() {
   const [picker, setPicker] = useState(false)
   const [leaving, setLeaving] = useState(false)
   /** Gesetzt, sobald die Review-Abfrage offen ist; enthält die Wahl zum Routine-Update. */
+  /** Neue PRs des gerade beendeten Trainings; offen, bis der Dialog geschlossen wird. */
+  const [newPrs, setNewPrs] = useState<Pr[] | null>(null)
   const [reviewFor, setReviewFor] = useState<{ update: boolean } | null>(null)
 
   // Beim Beenden sorgt die Seite selbst für das Ziel (Verlauf); nur sonst zurück zur Startseite.
-  if (!active) return leaving ? null : <Navigate to="/" replace />
+  if (!active) {
+    if (newPrs?.length) {
+      return (
+        <div className="overlay center">
+          <div className="preview review">
+            <div className="preview-head">
+              <span />
+              <h3>🏆 Neue Bestleistungen</h3>
+              <span />
+            </div>
+            <div className="preview-list">
+              <PrList prs={newPrs} />
+            </div>
+            <button className="btn-primary wide" onClick={() => nav('/verlauf')}>
+              Weiter
+            </button>
+          </div>
+        </div>
+      )
+    }
+    return leaving ? null : <Navigate to="/" replace />
+  }
 
   const allSets = active.exercises.flatMap((e) => e.sets)
   const doneSets = allSets.filter((s) => s.done)
@@ -70,8 +95,15 @@ export function ActiveWorkout() {
 
   const saveWorkout = (review: WorkoutReview | null) => {
     setLeaving(true)
+    // PRs mit den abgehakten Sets dieses Trainings gegen den bisherigen Verlauf prüfen.
+    const done = {
+      ...active,
+      exercises: active.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })),
+    }
+    const prs = computePrs([...useStore.getState().workouts, done]).get(active.id) ?? []
     finishWorkout(reviewFor?.update ?? false, review)
-    nav('/verlauf')
+    if (prs.length) setNewPrs(prs)
+    else nav('/verlauf')
   }
 
   return (

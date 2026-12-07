@@ -1,7 +1,9 @@
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ask, notice } from '../dialogs'
 import { exportAll, parseBackup } from '../backup'
+import { PrList } from '../components/PrList'
+import { computePrs } from '../prs'
 import { useExerciseMap, useStore } from '../store'
 import { fmtDuration, fmtNum, trainingLoad, volume } from '../utils'
 
@@ -20,6 +22,7 @@ export function History() {
   const workouts = useStore((s) => s.workouts)
   const exMap = useExerciseMap()
   const nav = useNavigate()
+  const prs = useMemo(() => computePrs(workouts), [workouts])
   const fileInput = useRef<HTMLInputElement>(null)
 
 
@@ -80,6 +83,12 @@ export function History() {
               </p>
             )}
             {w.note && <p className="history-note">{w.note}</p>}
+            {prs.get(w.id) && (
+              <div className="pr-box">
+                <p className="pr-title">🏆 {prs.get(w.id)!.length} {prs.get(w.id)!.length === 1 ? 'Bestleistung' : 'Bestleistungen'}</p>
+                <PrList prs={prs.get(w.id)!} />
+              </div>
+            )}
             <div className="stats compact">
               <div>
                 <small>Dauer</small>
