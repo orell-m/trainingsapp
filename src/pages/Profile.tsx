@@ -89,7 +89,7 @@ export function Profile() {
 
       <h3 className="detail-section">Sätze pro Muskelgruppe</h3>
       <p className="muted small">
-        Hauptmuskel zählt pro Satz voll, Nebenmuskel halb. Aufwärm-Sätze zählen nicht.
+        Pro Satz zählt der Hauptmuskel voll, ein Nebenmuskel halb und ein nur leicht beteiligter Muskel ein Viertel. Aufwärm-Sätze zählen nicht.
       </p>
 
       <div className="form-body profile-name">

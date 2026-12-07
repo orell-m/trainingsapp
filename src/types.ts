@@ -12,6 +12,8 @@ export interface Exercise {
   /** Muskeln als englische Schlüssel der Datenbank, z. B. "quadriceps". */
   primary: string[]
   secondary: string[]
+  /** Nur leicht beteiligte Muskeln (zählen in der Statistik ¼). Fehlt bei eigenen Übungen. */
+  tertiary?: string[]
   /** Relative Bildpfade der Datenbank, siehe imageUrl(). */
   images: string[]
   /** Fest hinterlegte Anleitung (nur Zusatz-Übungen); sonst lazy aus instructions.de.json. */

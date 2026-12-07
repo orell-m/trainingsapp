@@ -1,9 +1,10 @@
 import { MUSCLES, MUSCLE_GROUP } from './data/exercises'
 import type { Exercise, Workout } from './types'
 
-/** Gewicht eines Satzes pro Muskel: Hauptmuskel zählt voll, Nebenmuskel halb. */
+/** Gewicht eines Satzes pro Muskel: Hauptmuskel voll, Nebenmuskel halb, leicht beteiligter Muskel ein Viertel. */
 export const WEIGHT_PRIMARY = 1
 export const WEIGHT_SECONDARY = 0.5
+export const WEIGHT_TERTIARY = 0.25
 
 /** Montag 00:00 (Ortszeit) der Woche, in die der Zeitpunkt fällt. */
 export function weekStart(t: number): number {
@@ -45,6 +46,7 @@ export function groupWeights(ex: Exercise | undefined): Map<string, number> {
   if (!ex) return m
   for (const k of ex.primary) add(MUSCLE_GROUP[k], WEIGHT_PRIMARY)
   for (const k of ex.secondary) add(MUSCLE_GROUP[k], WEIGHT_SECONDARY)
+  for (const k of ex.tertiary ?? []) add(MUSCLE_GROUP[k], WEIGHT_TERTIARY)
   // Eigene Übungen und solche ohne Muskelangaben: Muskelgruppe der Übung als Hauptmuskel.
   if (!m.size) add(ex.muscle, WEIGHT_PRIMARY)
   return m

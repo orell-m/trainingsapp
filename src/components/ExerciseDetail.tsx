@@ -119,7 +119,15 @@ export function ExerciseDetail({ exerciseId, onClose }: Props) {
               {MUSCLE_LABELS[m] ?? m}
             </span>
           ))}
+          {(ex.tertiary ?? []).map((m) => (
+            <span key={m} className="tag light">
+              {MUSCLE_LABELS[m] ?? m}
+            </span>
+          ))}
         </div>
+        {(ex.secondary.length > 0 || !!ex.tertiary?.length) && (
+          <p className="muted small tag-legend">Dunkel: Hauptmuskel · Blau: stark beteiligt · Grau: leicht beteiligt</p>
+        )}
         <div className="tag-row">
           {ex.equipment && <span className="tag neutral">{EQUIPMENT_LABELS[ex.equipment] ?? ex.equipment}</span>}
           {ex.level && <span className="tag neutral">{LEVEL_LABELS[ex.level] ?? ex.level}</span>}

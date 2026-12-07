@@ -1,5 +1,6 @@
 import type { Exercise } from '../types'
 import { EXTRA_EXERCISES } from './exercises.extra'
+import { splitSecondary } from './muscleTiers'
 import generated from './exercises.generated.json'
 
 /** Commit der free-exercise-db (Unlicense), siehe scripts/build-exercises.mjs. */
@@ -105,9 +106,10 @@ interface GeneratedExercise {
 export const EXERCISES: Exercise[] = [
   ...(generated as GeneratedExercise[]).map((e) => ({
     ...e,
+    ...splitSecondary(e.id, e.primary, e.secondary),
     muscle: MUSCLE_GROUP[e.primary[0]] ?? 'Sonstige',
   })),
-  ...EXTRA_EXERCISES,
+  ...EXTRA_EXERCISES.map((e) => ({ ...e, ...splitSecondary(e.id, e.primary, e.secondary) })),
 ]
 
 let instructionsPromise: Promise<Record<string, string[]>> | null = null

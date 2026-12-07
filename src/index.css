@@ -1762,3 +1762,14 @@ main.with-tabbar {
   color: var(--muted);
   font-size: 14px;
 }
+
+/* --- Dritte Muskelstufe -------------------------------------------------- */
+
+.tag.light {
+  background: var(--pill);
+  color: var(--muted);
+}
+
+.tag-legend {
+  margin: 2px 0 10px;
+}
