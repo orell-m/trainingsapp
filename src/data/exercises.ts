@@ -12,7 +12,8 @@ export const imageUrl = (path: string) =>
 
 export const MUSCLES = ['Brust', 'Rücken', 'Schultern', 'Bizeps', 'Trizeps', 'Unterarme', 'Beine', 'Core', 'Nacken'] as const
 
-const MUSCLE_GROUP: Record<string, string> = {
+/** Muskel der Datenbank (englischer Schlüssel) → Muskelgruppe. */
+export const MUSCLE_GROUP: Record<string, string> = {
   chest: 'Brust',
   lats: 'Rücken',
   'middle back': 'Rücken',

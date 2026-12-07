@@ -5,6 +5,7 @@ import { ActiveWorkout } from './pages/ActiveWorkout'
 import { Exercises } from './pages/Exercises'
 import { History } from './pages/History'
 import { Home } from './pages/Home'
+import { Profile } from './pages/Profile'
 import { RoutineEditor } from './pages/RoutineEditor'
 import { useStore } from './store'
 import { fmtDuration, useNow } from './utils'
@@ -42,6 +43,9 @@ function TabLayout() {
           <NavLink to="/uebungen">
             <span className="tab-icon">📖</span>Übungen
           </NavLink>
+          <NavLink to="/profil">
+            <span className="tab-icon">👤</span>Profil
+          </NavLink>
         </nav>
       </div>
     </>
@@ -58,6 +62,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/verlauf" element={<History />} />
           <Route path="/uebungen" element={<Exercises />} />
+          <Route path="/profil" element={<Profile />} />
         </Route>
         <Route path="/routine/neu" element={<RoutineEditor key="neu" />} />
         <Route path="/routine/:id" element={<RoutineEditor />} />

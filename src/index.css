@@ -1631,3 +1631,60 @@ main.with-tabbar {
 .filter-form + .btn-primary {
   margin-top: 16px;
 }
+
+/* --- Profil ------------------------------------------------------------------ */
+
+.profile-name {
+  padding: 0;
+  overflow: visible;
+}
+
+.profile-name label {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+
+.profile-tiles {
+  margin: 8px 0;
+}
+
+.bar {
+  fill: var(--accent);
+  opacity: 0.45;
+}
+
+.bar.sel {
+  opacity: 1;
+}
+
+.group-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.group-row {
+  display: grid;
+  grid-template-columns: 86px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.group-row strong {
+  text-align: right;
+}
+
+.group-track {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--pill);
+  overflow: hidden;
+}
+
+.group-fill {
+  height: 100%;
+  border-radius: 6px;
+  background: var(--accent);
+}

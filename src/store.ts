@@ -43,7 +43,10 @@ interface State {
   rest: RestTimer | null
   /** Haftnotiz, Einheit und Bar-Typ pro Übung. */
   exercisePrefs: Record<string, ExercisePrefs>
+  /** Name im Profil (leer, wenn nicht gesetzt). */
+  profileName: string
 
+  setProfileName: (name: string) => void
   setExercisePref: (exerciseId: string, patch: ExercisePrefs) => void
   addCustomExercise: (data: CustomExerciseInput) => Exercise
   updateCustomExercise: (id: string, data: CustomExerciseInput) => void
@@ -103,6 +106,9 @@ export const useStore = create<State>()(
       active: null,
       rest: null,
       exercisePrefs: {},
+      profileName: '',
+
+      setProfileName: (profileName) => set({ profileName }),
 
       setExercisePref: (exerciseId, patch) =>
         set((s) => {
