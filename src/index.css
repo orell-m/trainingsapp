@@ -2491,3 +2491,26 @@ button:active:not(:disabled) {
   min-height: 44px;
   margin-top: var(--space-2);
 }
+
+/* Trendlinie in Liniendiagrammen */
+.chart-trend {
+  stroke: var(--orange);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  stroke-linecap: round;
+}
+
+.chart .chart-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.chart-trend-swatch {
+  display: inline-block;
+  width: 18px;
+  border-top: 2px dashed var(--orange);
+}
