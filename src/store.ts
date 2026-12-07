@@ -46,6 +46,13 @@ interface State {
   exercisePrefs: Record<string, ExercisePrefs>
   /** Name im Profil (leer, wenn nicht gesetzt). */
   profileName: string
+  /** Zeitpunkt des letzten Exports (null: noch nie). */
+  lastBackupAt: number | null
+  /** Zeitpunkt, an dem die Sicherungs-Erinnerung zuletzt auf später verschoben wurde. */
+  backupSnoozedAt: number | null
+
+  markBackup: () => void
+  snoozeBackupReminder: () => void
 
   setProfileName: (name: string) => void
   setExercisePref: (exerciseId: string, patch: ExercisePrefs) => void
@@ -110,6 +117,11 @@ export const useStore = create<State>()(
       rest: null,
       exercisePrefs: {},
       profileName: '',
+      lastBackupAt: null,
+      backupSnoozedAt: null,
+
+      markBackup: () => set({ lastBackupAt: Date.now() }),
+      snoozeBackupReminder: () => set({ backupSnoozedAt: Date.now() }),
 
       setProfileName: (profileName) => set({ profileName }),
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { backupDue, exportAll } from '../backup'
 import { ask } from '../dialogs'
 import { RoutinePreview } from '../components/RoutinePreview'
 import { Sheet } from '../components/Sheet'
@@ -14,6 +15,10 @@ export function Home() {
   const saveTemplate = useStore((s) => s.saveTemplate)
   const deleteTemplate = useStore((s) => s.deleteTemplate)
   const exMap = useExerciseMap()
+  const lastBackupAt = useStore((s) => s.lastBackupAt)
+  const snooze = useStore((s) => s.snoozeBackupReminder)
+  const [now] = useState(() => Date.now())
+  const remindBackup = useStore((s) => backupDue(s, now))
   const nav = useNavigate()
   const [menuFor, setMenuFor] = useState<Template | null>(null)
   const [previewFor, setPreviewFor] = useState<Template | null>(null)
@@ -44,6 +49,26 @@ export function Home() {
   return (
     <div className="page">
       <h1>Training</h1>
+
+      {remindBackup && (
+        <div className="backup-reminder">
+          <p>
+            <strong>Daten sichern</strong>
+            {lastBackupAt
+              ? ` Letzter Export vor ${Math.floor((now - lastBackupAt) / 86_400_000)} Tagen.`
+              : ' Noch nie exportiert.'}{' '}
+            Deine Trainings liegen nur in diesem Browser.
+          </p>
+          <div className="row-gap">
+            <button className="btn-primary" onClick={exportAll}>
+              Jetzt exportieren
+            </button>
+            <button className="text-btn" onClick={snooze}>
+              Später
+            </button>
+          </div>
+        </div>
+      )}
 
       <button className="btn-secondary wide" onClick={() => start(null)}>
         + Leeres Training starten

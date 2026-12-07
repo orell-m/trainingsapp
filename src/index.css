@@ -1708,3 +1708,19 @@ main.with-tabbar {
   font-size: 12px;
   color: var(--muted);
 }
+
+/* Erinnerung an die Datensicherung (Startseite) */
+.backup-reminder {
+  background: var(--accent-weak);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+
+.backup-reminder p {
+  margin: 0 0 10px;
+}
+
+.backup-reminder .row-gap {
+  align-items: center;
+}

@@ -1,5 +1,6 @@
 import { cleanWorkoutText } from './legacyNotes'
 import { MUSCLES } from './data/exercises'
+import { useStore } from './store'
 import type {
   BarId,
   Exercise,
@@ -197,4 +198,26 @@ export function downloadBackup(data: BackupData) {
   a.download = `trainingsapp-export-${new Date().toISOString().slice(0, 10)}.json`
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** Exportiert alle Daten als Datei und merkt sich den Zeitpunkt für die Sicherungs-Erinnerung. */
+export function exportAll() {
+  const s = useStore.getState()
+  downloadBackup(buildBackup(s))
+  s.markBackup()
+}
+
+const DAY = 86_400_000
+/** Ab so vielen Tagen ohne Export erscheint die Erinnerung; «Später» blendet sie so lange aus. */
+export const BACKUP_REMIND_DAYS = 14
+export const BACKUP_SNOOZE_DAYS = 7
+
+/** true, wenn an eine Sicherung erinnert werden soll. */
+export function backupDue(
+  s: { workouts: unknown[]; lastBackupAt: number | null; backupSnoozedAt: number | null },
+  now: number,
+) {
+  if (!s.workouts.length) return false
+  if (s.backupSnoozedAt != null && now - s.backupSnoozedAt < BACKUP_SNOOZE_DAYS * DAY) return false
+  return s.lastBackupAt == null || now - s.lastBackupAt >= BACKUP_REMIND_DAYS * DAY
 }

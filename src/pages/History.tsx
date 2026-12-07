@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ask, notice } from '../dialogs'
-import { buildBackup, downloadBackup, parseBackup } from '../backup'
+import { exportAll, parseBackup } from '../backup'
 import { useExerciseMap, useStore } from '../store'
 import { fmtDuration, fmtNum, trainingLoad, volume } from '../utils'
 
@@ -22,7 +22,6 @@ export function History() {
   const nav = useNavigate()
   const fileInput = useRef<HTMLInputElement>(null)
 
-  const exportData = () => downloadBackup(buildBackup(useStore.getState()))
 
   const importFile = async (file: File | undefined) => {
     if (!file) return
@@ -45,7 +44,7 @@ export function History() {
     <div className="page">
       <h1>Verlauf</h1>
       <div className="row-gap">
-        <button className="btn-secondary" onClick={exportData}>
+        <button className="btn-secondary" onClick={exportAll}>
           Exportieren
         </button>
         <button className="btn-secondary" onClick={() => fileInput.current?.click()}>

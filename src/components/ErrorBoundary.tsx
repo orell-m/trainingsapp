@@ -1,6 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import { buildBackup, downloadBackup } from '../backup'
-import { useStore } from '../store'
+import { exportAll } from '../backup'
 
 interface State {
   error: Error | null
@@ -23,7 +22,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   private exportData = () => {
     try {
-      downloadBackup(buildBackup(useStore.getState()))
+      exportAll()
     } catch (e) {
       console.error(e)
     }
