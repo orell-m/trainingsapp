@@ -10,6 +10,14 @@ import {
 import { usePhoto } from '../photos'
 import { useExerciseMap } from '../store'
 import { CustomExerciseForm } from './CustomExerciseForm'
+import { ExerciseStats, type StatsTab } from './ExerciseStats'
+
+const TABS: { id: 'info' | StatsTab; label: string }[] = [
+  { id: 'info', label: 'Ausführung' },
+  { id: 'history', label: 'Verlauf' },
+  { id: 'records', label: 'Rekorde' },
+  { id: 'charts', label: 'Diagramme' },
+]
 
 interface Props {
   exerciseId: string
@@ -24,6 +32,7 @@ export function ExerciseDetail({ exerciseId, onClose }: Props) {
   const [frame, setFrame] = useState(0)
   const [paused, setPaused] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [tab, setTab] = useState<'info' | StatsTab>('info')
 
   const needsLoad = !!ex && !ex.custom && !ex.instructions
   useEffect(() => {
@@ -66,7 +75,22 @@ export function ExerciseDetail({ exerciseId, onClose }: Props) {
         )}
       </header>
 
+      <div className="detail-tabs" role="tablist">
+        {TABS.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
       <div className="detail-body">
+        {tab !== 'info' ? (
+          <>
+            <h2 className="detail-name">{ex.name}</h2>
+            <ExerciseStats exerciseId={exerciseId} tab={tab} />
+          </>
+        ) : (
+          <>
         {imageCount > 0 && (
           <div
             className="detail-media"
@@ -124,6 +148,8 @@ export function ExerciseDetail({ exerciseId, onClose }: Props) {
 
         {!ex.custom && ex.images.length > 0 && (
           <p className="source">Bilder und Anleitung: free-exercise-db (Public Domain)</p>
+        )}
+          </>
         )}
       </div>
     </div>

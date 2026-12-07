@@ -1,0 +1,113 @@
+import { useMemo } from 'react'
+import { e1rm, exerciseRecords, exerciseSessions, type StatSet } from '../stats'
+import { useExerciseMap, useStore } from '../store'
+import { fmtNum } from '../utils'
+import { resolvePrefs, toUnit } from '../weights'
+import { LineChart } from './LineChart'
+
+export type StatsTab = 'history' | 'records' | 'charts'
+
+const dateFmt = new Intl.DateTimeFormat('de-CH', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
+const shortDate = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'short', year: 'numeric' })
+
+/** Verlauf, Rekorde und Diagramme einer Übung, berechnet aus den abgeschlossenen Trainings. */
+export function ExerciseStats({ exerciseId, tab }: { exerciseId: string; tab: StatsTab }) {
+  const workouts = useStore((s) => s.workouts)
+  const prefs = useStore((s) => s.exercisePrefs[exerciseId])
+  const ex = useExerciseMap().get(exerciseId)
+  const { unit } = resolvePrefs(ex, prefs)
+
+  const sessions = useMemo(() => exerciseSessions(workouts, exerciseId), [workouts, exerciseId])
+  const records = useMemo(() => exerciseRecords(sessions), [sessions])
+
+  const w = (kg: number) => `${fmtNum(toUnit(kg, unit))} ${unit}`
+  const setText = (s: StatSet) => `${w(s.weight)} × ${s.reps}`
+
+  if (!sessions.length) {
+    return <p className="muted">Noch keine abgeschlossenen Trainings mit dieser Übung. Aufwärm-Sets zählen nicht.</p>
+  }
+
+  if (tab === 'history') {
+    const recordIds = new Set([records.bestE1rm?.id, records.maxWeight?.id])
+    return (
+      <div className="stats-history">
+        {sessions.map((s) => (
+          <article key={s.workoutId} className="card">
+            <h4>{dateFmt.format(s.date)}</h4>
+            {s.location && <p className="muted">{s.location}</p>}
+            <ol>
+              {s.sets.map((x) => (
+                <li key={x.id}>
+                  {setText(x)}
+                  {x.type === 'failure' && ' (F)'}
+                  {x.type === 'drop' && ' (D)'}
+                  {recordIds.has(x.id) && <span className="pr-badge">Rekord</span>}
+                </li>
+              ))}
+            </ol>
+            <p className="muted">Volumen: {w(s.volume)}</p>
+          </article>
+        ))}
+      </div>
+    )
+  }
+
+  if (tab === 'records') {
+    const best = records.bestE1rm!
+    const max = records.maxWeight!
+    return (
+      <div>
+        <div className="record-grid">
+          <div className="record">
+            <small>Geschätztes 1RM</small>
+            <strong>{w(e1rm(best.weight, best.reps))}</strong>
+            <span>
+              aus {setText(best)} · {shortDate.format(best.date)}
+            </span>
+          </div>
+          <div className="record">
+            <small>Höchstes Gewicht</small>
+            <strong>{w(max.weight)}</strong>
+            <span>
+              {setText(max)} · {shortDate.format(max.date)}
+            </span>
+          </div>
+        </div>
+
+        <h3 className="detail-section">Bestes Gewicht pro Wiederholungszahl</h3>
+        <table className="record-table">
+          <thead>
+            <tr>
+              <th>Wdh.</th>
+              <th>Gewicht</th>
+              <th>Datum</th>
+            </tr>
+          </thead>
+          <tbody>
+            {records.perReps.map((s) => (
+              <tr key={s.reps}>
+                <td>{s.reps}</td>
+                <td>{w(s.weight)}</td>
+                <td>{shortDate.format(s.date)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="muted small">1RM nach Epley: Gewicht × (1 + Wiederholungen / 30). Aufwärm-Sets zählen nicht.</p>
+      </div>
+    )
+  }
+
+  // Diagramme: ein Punkt pro Training, älteste zuerst.
+  const asc = [...sessions].reverse()
+  const series = (pick: (s: (typeof asc)[number]) => number) =>
+    asc.map((s) => ({ t: s.date, v: Math.round((toUnit(pick(s), unit) ?? 0) * 10) / 10 }))
+  const fmt = (v: number) => `${fmtNum(v)} ${unit}`
+  return (
+    <div>
+      <LineChart title="Geschätztes 1RM" points={series((s) => s.bestE1rm)} format={fmt} />
+      <LineChart title="Höchstes Gewicht" points={series((s) => s.maxWeight)} format={fmt} />
+      <LineChart title="Volumen pro Training" points={series((s) => s.volume)} format={fmt} />
+    </div>
+  )
+}

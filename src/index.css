@@ -1365,3 +1365,146 @@ main.with-tabbar {
   background: var(--red);
   color: #fff;
 }
+
+/* --- Übungsstatistik ------------------------------------------------------- */
+
+.detail-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 0 16px 8px;
+  overflow-x: auto;
+}
+
+.detail-tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 8px 4px;
+  border-radius: 999px;
+  background: var(--pill);
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.detail-tabs button.on {
+  background: var(--accent);
+  color: #fff;
+}
+
+.stats-history .card h4 {
+  margin: 0 0 2px;
+}
+
+.stats-history ol {
+  margin: 6px 0;
+  padding-left: 22px;
+}
+
+.pr-badge {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--orange-weak);
+  color: var(--orange);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.record-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.record {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--accent-weak);
+}
+
+.record small,
+.record span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.record strong {
+  font-size: 22px;
+}
+
+.record-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.record-table th,
+.record-table td {
+  padding: 8px 4px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.record-table th {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chart {
+  margin: 0 0 20px;
+}
+
+.chart h4 {
+  margin: 0 0 4px;
+}
+
+.chart-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 26px;
+}
+
+.chart-readout span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.chart svg {
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+
+.chart-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.chart-axis {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+.chart-cross {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-dot {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
