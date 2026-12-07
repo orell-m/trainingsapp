@@ -7,6 +7,7 @@ import { ReviewDialog } from '../components/ReviewDialog'
 import { RoutineMeta } from '../components/RoutineMeta'
 import { newExercise, useStore } from '../store'
 import type { Workout, WorkoutReview } from '../types'
+import { useLeaveGuard } from '../useLeaveGuard'
 import { fmtNum, trainingLoad, volume } from '../utils'
 
 const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
@@ -26,22 +27,20 @@ export function WorkoutEditor() {
   const [picker, setPicker] = useState(false)
   const [reviewing, setReviewing] = useState(false)
   const [leaving, setLeaving] = useState(false)
+  const dirty = JSON.stringify(draft) !== JSON.stringify(original)
+  // Rückfrage bei ungespeicherten Änderungen, auch bei Abbrechen und der Zurück-Taste.
+  const allowLeave = useLeaveGuard(dirty && !leaving)
 
   if (!original || !draft) return leaving ? null : <Navigate to="/verlauf" replace />
 
   const patch = (p: Partial<Workout>) => setDraft((d) => (d ? { ...d, ...p } : d))
-  const dirty = JSON.stringify(draft) !== JSON.stringify(original)
   const minutes = Math.round(((draft.finishedAt ?? draft.startedAt) - draft.startedAt) / 60000)
   const allSets = draft.exercises.flatMap((e) => e.sets)
   const kept = allSets.filter((s) => s.done)
   const r = draft.review
   const hasReview = !!r && (r.rating != null || r.rpe != null || r.energy != null || r.note)
 
-  const back = async () => {
-    if (dirty && !(await ask('Änderungen verwerfen?', { confirmLabel: 'Verwerfen', danger: true }))) return
-    setLeaving(true)
-    nav('/verlauf')
-  }
+  const back = () => nav('/verlauf')
 
   const save = async () => {
     const open = allSets.length - kept.length
@@ -54,6 +53,7 @@ export function WorkoutEditor() {
       return
     if (kept.length === 0 && !(await ask('Kein Set übrig. Training trotzdem speichern?', { confirmLabel: 'Speichern' })))
       return
+    allowLeave()
     setLeaving(true)
     updateWorkout(draft)
     nav('/verlauf')
@@ -61,6 +61,7 @@ export function WorkoutEditor() {
 
   const remove = async () => {
     if (!(await ask('Training aus dem Verlauf löschen?', { confirmLabel: 'Löschen', danger: true }))) return
+    allowLeave()
     setLeaving(true)
     deleteWorkout(draft.id)
     nav('/verlauf')

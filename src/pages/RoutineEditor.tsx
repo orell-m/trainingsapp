@@ -6,6 +6,7 @@ import { ExercisePicker } from '../components/ExercisePicker'
 import { RoutineMeta } from '../components/RoutineMeta'
 import { newExercise, usePrevious, useStore } from '../store'
 import type { Template } from '../types'
+import { useLeaveGuard } from '../useLeaveGuard'
 import { uid } from '../utils'
 
 export function RoutineEditor() {
@@ -23,16 +24,16 @@ export function RoutineEditor() {
   const [draft, setDraft] = useState(initial)
   const [picker, setPicker] = useState(false)
 
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial)
+  // Rückfrage bei ungespeicherten Änderungen, auch beim Schliessen und bei der Zurück-Taste.
+  const allowLeave = useLeaveGuard(dirty)
+
   if (id && !existing) return <Navigate to="/" replace />
 
-  const dirty = JSON.stringify(draft) !== JSON.stringify(initial)
-
-  const close = async () => {
-    if (dirty && !(await ask('Änderungen verwerfen?', { confirmLabel: 'Verwerfen', danger: true }))) return
-    nav('/')
-  }
+  const close = () => nav('/')
 
   const save = () => {
+    allowLeave()
     saveTemplate({
       ...draft,
       name: draft.name.trim() || 'Neue Routine',
@@ -89,6 +90,7 @@ export function RoutineEditor() {
           className="btn-danger-soft wide"
           onClick={async () => {
             if (!(await ask(`Routine „${existing.name}“ löschen?`, { confirmLabel: 'Löschen', danger: true }))) return
+            allowLeave()
             deleteTemplate(existing.id)
             nav('/')
           }}

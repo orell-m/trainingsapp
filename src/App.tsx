@@ -1,4 +1,4 @@
-import { HashRouter, Navigate, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
+import { Navigate, NavLink, Outlet, RouterProvider, createHashRouter, useNavigate } from 'react-router-dom'
 import { DialogHost } from './components/DialogHost'
 import { RestWatcher } from './components/Rest'
 import { ActiveWorkout } from './pages/ActiveWorkout'
@@ -53,24 +53,41 @@ function TabLayout() {
   )
 }
 
-export default function App() {
+/** Gemeinsamer Rahmen aller Seiten: Pausen-Ton und Dialoge laufen überall mit. */
+function Root() {
   return (
-    <HashRouter>
+    <>
       <RestWatcher />
       <DialogHost />
-      <Routes>
-        <Route element={<TabLayout />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/verlauf" element={<History />} />
-          <Route path="/uebungen" element={<Exercises />} />
-          <Route path="/profil" element={<Profile />} />
-        </Route>
-        <Route path="/routine/neu" element={<RoutineEditor key="neu" />} />
-        <Route path="/routine/:id" element={<RoutineEditor />} />
-        <Route path="/training" element={<ActiveWorkout />} />
-        <Route path="/verlauf/:id" element={<WorkoutEditor />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </HashRouter>
+      <Outlet />
+    </>
   )
+}
+
+// Daten-Router (statt <HashRouter>), damit Editoren das Verlassen mit ungespeicherten
+// Änderungen per useBlocker abfangen können, auch über die Zurück-Taste.
+const router = createHashRouter([
+  {
+    element: <Root />,
+    children: [
+      {
+        element: <TabLayout />,
+        children: [
+          { path: '/', element: <Home /> },
+          { path: '/verlauf', element: <History /> },
+          { path: '/uebungen', element: <Exercises /> },
+          { path: '/profil', element: <Profile /> },
+        ],
+      },
+      { path: '/routine/neu', element: <RoutineEditor key="neu" /> },
+      { path: '/routine/:id', element: <RoutineEditor /> },
+      { path: '/training', element: <ActiveWorkout /> },
+      { path: '/verlauf/:id', element: <WorkoutEditor /> },
+      { path: '*', element: <Navigate to="/" replace /> },
+    ],
+  },
+])
+
+export default function App() {
+  return <RouterProvider router={router} />
 }
