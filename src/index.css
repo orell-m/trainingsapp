@@ -2552,6 +2552,7 @@ button:active:not(:disabled) {
   margin: 0 0 var(--space-3);
   border-radius: var(--r-lg);
   background: var(--bg);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 45%, transparent);
   box-shadow: var(--shadow-card);
   overflow: hidden;
 }
@@ -2564,8 +2565,8 @@ button:active:not(:disabled) {
   min-height: 48px;
   padding: 0 var(--space-4);
   border: 0;
-  border-bottom: 1px solid var(--border);
-  background: transparent;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, white);
   color: inherit;
   text-align: left;
 }
@@ -2589,7 +2590,7 @@ button:active:not(:disabled) {
 
 .folder-body {
   padding: var(--space-3);
-  background: var(--bg-page);
+  background: color-mix(in srgb, var(--accent) 7%, white);
 }
 
 .folder-body > p {
@@ -2599,8 +2600,8 @@ button:active:not(:disabled) {
 .folder-body .card {
   margin-bottom: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  box-shadow: none;
-  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  border: 0;
 }
 
 .folder-body .card:last-child {
