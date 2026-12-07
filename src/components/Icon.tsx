@@ -12,19 +12,25 @@ const PATHS = {
   down: 'M12 5v14M5 12l7 7 7-7',
   scale: 'M6 9h12l2 11H4zM9 9a3 3 0 1 1 6 0',
   bar: 'M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8',
+  user: 'M20 21v-1a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v1zM12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  history: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6.5V12l3.5 2',
+  dumbbell: 'M4 5h4v14H4zM16 5h4v14h-4zM8 12h8M1.5 9.5v5M22.5 9.5v5',
+  book: 'M4 19.5v-14A2.5 2.5 0 0 1 6.5 3H20v14H6.5A2.5 2.5 0 0 0 4 19.5zM6.5 17H20v4H6.5',
   plates: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
 } as const
 
 export type IconName = keyof typeof PATHS
 
 /** Kleine Linien-Icons (24×24) in der aktuellen Textfarbe. */
-export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+/** `filled`: Fläche leicht in der Textfarbe gefüllt (z. B. aktiver Tab). */
+export function Icon({ name, size = 20, filled = false }: { name: IconName; size?: number; filled?: boolean }) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? 'currentColor' : 'none'}
+      fillOpacity={filled ? 0.22 : undefined}
       stroke="currentColor"
       strokeWidth={2}
       strokeLinecap="round"

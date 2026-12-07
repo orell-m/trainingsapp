@@ -1,6 +1,15 @@
-import { Navigate, NavLink, Outlet, RouterProvider, createHashRouter, useNavigate } from 'react-router-dom'
+import {
+  Navigate,
+  NavLink,
+  Outlet,
+  RouterProvider,
+  ScrollRestoration,
+  createHashRouter,
+  useNavigate,
+} from 'react-router-dom'
 import { DialogHost } from './components/DialogHost'
 import { RouteError } from './components/ErrorBoundary'
+import { Icon } from './components/Icon'
 import { RestWatcher } from './components/Rest'
 import { ActiveWorkout } from './pages/ActiveWorkout'
 import { Exercises } from './pages/Exercises'
@@ -37,16 +46,36 @@ function TabLayout() {
         <ActiveBanner />
         <nav className="tabbar">
           <NavLink to="/profil">
-            <span className="tab-icon">👤</span>Profil
+            {({ isActive }) => (
+              <>
+                <Icon name="user" size={24} filled={isActive} />
+                Profil
+              </>
+            )}
           </NavLink>
           <NavLink to="/verlauf">
-            <span className="tab-icon">🕘</span>Verlauf
+            {({ isActive }) => (
+              <>
+                <Icon name="history" size={24} filled={isActive} />
+                Verlauf
+              </>
+            )}
           </NavLink>
           <NavLink to="/" end>
-            <span className="tab-icon">🏋️</span>Training
+            {({ isActive }) => (
+              <>
+                <Icon name="dumbbell" size={24} filled={isActive} />
+                Training
+              </>
+            )}
           </NavLink>
           <NavLink to="/uebungen">
-            <span className="tab-icon">📖</span>Übungen
+            {({ isActive }) => (
+              <>
+                <Icon name="book" size={24} filled={isActive} />
+                Übungen
+              </>
+            )}
           </NavLink>
         </nav>
       </div>
@@ -61,6 +90,8 @@ function Root() {
       <RestWatcher />
       <DialogHost />
       <Outlet />
+      {/* Neue Seite: nach oben scrollen; Zurück-Taste: alte Position wiederherstellen. */}
+      <ScrollRestoration />
     </>
   )
 }

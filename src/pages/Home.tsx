@@ -92,7 +92,7 @@ export function Home() {
       )}
 
       {templates.map((t) => (
-        <article key={t.id} className="card" onClick={() => setPreviewFor(t)}>
+        <article key={t.id} className="card clickable" onClick={() => setPreviewFor(t)}>
           <div className="card-head">
             <h3>{t.name}</h3>
             <button

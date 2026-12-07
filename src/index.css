@@ -649,9 +649,10 @@ main.with-tabbar {
   right: 0;
   bottom: 0;
   z-index: 20;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(10px);
-  border-top: 1px solid var(--border);
+  background: rgba(249, 249, 249, 0.72);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 1px solid rgba(60, 60, 67, 0.12);
 }
 
 .tabbar {
@@ -666,6 +667,7 @@ main.with-tabbar {
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 2px;
   padding: var(--space-2) 0 var(--space-2);
   font-size: var(--fs-xs);
   color: var(--muted);
@@ -675,15 +677,6 @@ main.with-tabbar {
 .tabbar a.active {
   color: var(--accent);
   font-weight: var(--fw-semibold);
-}
-
-.tab-icon {
-  font-size: var(--fs-xl);
-  filter: grayscale(1);
-}
-
-.tabbar a.active .tab-icon {
-  filter: none;
 }
 
 .active-banner {
@@ -1897,4 +1890,89 @@ main.with-tabbar {
 
 .filter-btn.on {
   background: var(--accent);
+}
+
+/* --- Gedrückt-Zustand: spürbares Feedback beim Antippen -------------------- */
+
+button,
+.tabbar a,
+.card.clickable {
+  transition:
+    transform 0.12s ease-out,
+    filter 0.12s ease-out,
+    opacity 0.12s ease-out;
+}
+
+button:active:not(:disabled) {
+  filter: brightness(0.9);
+}
+
+/* Reine Text-Knöpfe und Tabs: abgeblendet statt abgedunkelt. */
+.text-btn:active:not(:disabled),
+.icon-btn:active:not(:disabled),
+.tabbar a:active {
+  filter: none;
+  opacity: 0.5;
+}
+
+.btn-primary:active:not(:disabled),
+.btn-secondary:active:not(:disabled),
+.btn-accent-soft:active:not(:disabled),
+.btn-danger-soft:active:not(:disabled),
+.btn-danger:active:not(:disabled),
+.card.clickable:active:not(:has(button:active)) {
+  transform: scale(0.98);
+}
+
+.card.clickable:active:not(:has(button:active)) {
+  filter: brightness(0.96);
+}
+
+.picker-main:active,
+.db-item:active {
+  background: var(--pill-light);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .tabbar a,
+  .card.clickable {
+    transition: none;
+  }
+
+  .btn-primary:active:not(:disabled),
+  .btn-secondary:active:not(:disabled),
+  .btn-accent-soft:active:not(:disabled),
+  .btn-danger-soft:active:not(:disabled),
+  .btn-danger:active:not(:disabled),
+  .card.clickable:active:not(:has(button:active)) {
+    transform: none;
+  }
+}
+
+/* Notizfeld in Routine und Training sieht aus wie die anderen Formularfelder. */
+.routine-meta .note-input {
+  margin: 0;
+  min-height: 72px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+  color: var(--text);
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s;
+}
+
+.routine-meta .note-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-weak);
+}
+
+.modal .chip.on,
+.preview .chip.on {
+  background: var(--accent);
+  color: #fff;
 }
