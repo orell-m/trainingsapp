@@ -33,7 +33,7 @@ export function FolderPage() {
   }
 
   return (
-    <div className="page">
+    <div className="page folder-page">
       <div className="page-head">
         <button className="text-btn back-btn" onClick={() => nav('/')}>
           ‹ Training

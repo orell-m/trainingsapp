@@ -2543,30 +2543,72 @@ button:active:not(:disabled) {
   font-weight: var(--fw-bold);
 }
 
+.section-head.top h2 {
+  font-size: var(--fs-xl);
+}
+
+/* Ordner als Behälter: Kopfzeile oben, Routinen als kleinere Karten darin */
+.folder-card {
+  margin: 0 0 var(--space-3);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
 .folder-head {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  min-height: 44px;
-  margin: 0 0 var(--space-2);
-  padding: 0;
+  min-height: 48px;
+  padding: 0 var(--space-4);
   border: 0;
+  border-bottom: 1px solid var(--border);
   background: transparent;
   color: inherit;
   text-align: left;
 }
 
+.folder-head > svg {
+  color: var(--muted);
+}
+
 .folder-head .folder-name {
-  font-size: var(--fs-lg);
-  font-weight: var(--fw-bold);
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
 }
 
 .folder-head .chev,
 .folder-row .chev {
-  margin-left: auto;
   color: var(--muted);
   font-size: var(--fs-lg);
+}
+
+.folder-body {
+  padding: var(--space-3);
+  background: var(--bg-page);
+}
+
+.folder-body > p {
+  margin: var(--space-2) var(--space-1);
+}
+
+.folder-body .card {
+  margin-bottom: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  box-shadow: none;
+  border: 1px solid var(--border);
+}
+
+.folder-body .card:last-child {
+  margin-bottom: 0;
+}
+
+.folder-body .card h3 {
+  font-size: var(--fs-md);
 }
 
 .folder-list {
@@ -2647,4 +2689,11 @@ button:active:not(:disabled) {
 
 .name-dialog .row-gap {
   justify-content: flex-end;
+}
+
+/* Ordner-Seite: Name ist die Überschrift, «Routinen» nur eine Zwischenzeile */
+.folder-page .section-head h2 {
+  color: var(--muted);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
 }

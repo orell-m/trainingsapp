@@ -81,7 +81,7 @@ export function Home() {
         </div>
       )}
 
-      <div className="section-head">
+      <div className="section-head top">
         <h2>Routinen</h2>
         <button className="text-btn" onClick={() => setNewMenu(true)}>
           + Neu
@@ -99,19 +99,22 @@ export function Home() {
       )}
 
       {activeFolder && (
-        <section className="folder-active">
+        <section className="folder-card">
           <button className="folder-head" onClick={() => nav(`/ordner/${activeFolder.id}`)}>
+            <Icon name="book" size={20} />
             <span className="folder-name">{activeFolder.name}</span>
             <span className="badge-active">Aktiv</span>
             <span className="chev" aria-hidden="true">
               ›
             </span>
           </button>
-          {inFolder(activeFolder.id).length === 0 ? (
-            <p className="muted">Noch keine Routinen in diesem Ordner.</p>
-          ) : (
-            <RoutineList templates={inFolder(activeFolder.id)} />
-          )}
+          <div className="folder-body">
+            {inFolder(activeFolder.id).length === 0 ? (
+              <p className="muted">Noch keine Routinen in diesem Ordner.</p>
+            ) : (
+              <RoutineList templates={inFolder(activeFolder.id)} />
+            )}
+          </div>
         </section>
       )}
 
