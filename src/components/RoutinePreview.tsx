@@ -1,0 +1,79 @@
+import { useState } from 'react'
+import { useExerciseMap, useStore } from '../store'
+import type { Template } from '../types'
+import { ExerciseDetail } from './ExerciseDetail'
+import { ExerciseThumb } from './ExerciseThumb'
+
+interface Props {
+  template: Template
+  onClose: () => void
+  onEdit: () => void
+  onStart: () => void
+}
+
+const relFmt = new Intl.RelativeTimeFormat('de-CH', { numeric: 'always' })
+const dateFmt = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'long', year: 'numeric' })
+
+/** "vor 3 Stunden", "vor 3 Tagen", ab 30 Tagen als Datum. */
+function fmtAgo(timestamp: number) {
+  const sec = (Date.now() - timestamp) / 1000
+  if (sec < 60) return 'gerade eben'
+  if (sec < 3600) return relFmt.format(-Math.floor(sec / 60), 'minute')
+  if (sec < 86400) return relFmt.format(-Math.floor(sec / 3600), 'hour')
+  if (sec < 86400 * 30) return relFmt.format(-Math.floor(sec / 86400), 'day')
+  return dateFmt.format(timestamp)
+}
+
+/** Übersicht einer Routine vor dem Start: Übungen mit Set-Anzahl, letzte Durchführung. */
+export function RoutinePreview({ template, onClose, onEdit, onStart }: Props) {
+  const exMap = useExerciseMap()
+  const lastDone = useStore((s) => s.workouts.find((w) => w.templateId === template.id)?.finishedAt ?? null)
+  const [detail, setDetail] = useState<string | null>(null)
+
+  if (detail) return <ExerciseDetail exerciseId={detail} onClose={() => setDetail(null)} />
+
+  return (
+    <div className="overlay center" onClick={onClose}>
+      <div className="preview" onClick={(e) => e.stopPropagation()}>
+        <div className="preview-head">
+          <button className="icon-btn close" aria-label="Schliessen" onClick={onClose}>
+            ✕
+          </button>
+          <h3>{template.name}</h3>
+          <button className="text-btn" onClick={onEdit}>
+            Bearbeiten
+          </button>
+        </div>
+
+        <p className="muted preview-last">Zuletzt durchgeführt: {lastDone ? fmtAgo(lastDone) : 'noch nie'}</p>
+
+        <div className="preview-list">
+          {template.exercises.length === 0 && <p className="empty">Diese Routine hat noch keine Übungen.</p>}
+          {template.exercises.map((e) => {
+            const ex = exMap.get(e.exerciseId)
+            return (
+              <div key={e.id} className="picker-item">
+                <div className="picker-main">
+                  <ExerciseThumb exercise={ex} />
+                  <span className="picker-text">
+                    <strong>
+                      {e.sets.length} × {ex?.name ?? 'Unbekannte Übung'}
+                    </strong>
+                    <small>{ex?.muscle}</small>
+                  </span>
+                </div>
+                <button className="info-btn" aria-label="Details anzeigen" onClick={() => setDetail(e.exerciseId)}>
+                  ?
+                </button>
+              </div>
+            )
+          })}
+        </div>
+
+        <button className="btn-primary wide" onClick={onStart}>
+          Workout beginnen
+        </button>
+      </div>
+    </div>
+  )
+}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { RoutinePreview } from '../components/RoutinePreview'
 import { Sheet } from '../components/Sheet'
 import { cloneExercises, useExerciseMap, useStore } from '../store'
 import type { Template } from '../types'
@@ -14,6 +15,7 @@ export function Home() {
   const exMap = useExerciseMap()
   const nav = useNavigate()
   const [menuFor, setMenuFor] = useState<Template | null>(null)
+  const [previewFor, setPreviewFor] = useState<Template | null>(null)
 
   const start = (templateId: string | null) => {
     if (active && !confirm('Es läuft bereits ein Training. Verwerfen und neues starten?')) return
@@ -57,7 +59,7 @@ export function Home() {
       )}
 
       {templates.map((t) => (
-        <article key={t.id} className="card" onClick={() => nav(`/routine/${t.id}`)}>
+        <article key={t.id} className="card" onClick={() => setPreviewFor(t)}>
           <div className="card-head">
             <h3>{t.name}</h3>
             <button
@@ -87,6 +89,18 @@ export function Home() {
           </button>
         </article>
       ))}
+
+      {previewFor && (
+        <RoutinePreview
+          template={previewFor}
+          onClose={() => setPreviewFor(null)}
+          onEdit={() => nav(`/routine/${previewFor.id}`)}
+          onStart={() => {
+            setPreviewFor(null)
+            start(previewFor.id)
+          }}
+        />
+      )}
 
       {menuFor && (
         <Sheet
