@@ -2002,12 +2002,6 @@ main.with-tabbar {
   cursor: pointer;
 }
 
-.history-edit {
-  margin: var(--space-2) 0 0;
-  font-size: var(--fs-xs);
-  color: var(--accent);
-}
-
 /* Fehleransicht (ErrorBoundary) */
 .error-detail {
   margin-top: var(--space-4);
@@ -2313,4 +2307,75 @@ button:active:not(:disabled) {
 
 .exercise.all-done {
   opacity: 0.6;
+}
+
+/* --- Verlauf: Monatsgruppen und kompakte Karten ------------------------------- */
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.month-title {
+  margin: var(--space-5) 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+
+.history-top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.history-top h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.history-top .review-line {
+  margin: 0;
+  font-size: var(--fs-xs);
+}
+
+.history-top .chev {
+  color: var(--muted);
+  font-size: var(--fs-lg);
+}
+
+.history-meta {
+  margin: 2px 0 0;
+  font-size: var(--fs-sm);
+}
+
+.history-figures {
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-badge-small {
+  margin-left: var(--space-2);
+  padding: 1px var(--space-2);
+  border-radius: var(--r-sm);
+  background: #fff7e0;
+  font-size: var(--fs-xs);
+}
+
+.history-card .history-note {
+  margin: var(--space-1) 0 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+}
+
+.history-card .history-summary {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-sm);
 }

@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ask } from '../dialogs'
 import { ExerciseList } from '../components/ExerciseList'
 import { ExercisePicker } from '../components/ExercisePicker'
+import { PrList } from '../components/PrList'
 import { ReviewDialog } from '../components/ReviewDialog'
 import { RoutineMeta } from '../components/RoutineMeta'
 import { UnitSelect } from '../components/UnitSelect'
+import { computePrs } from '../prs'
 import { toUnit } from '../weights'
 import { newExercise, useStore } from '../store'
 import type { Workout, WorkoutReview } from '../types'
@@ -25,6 +27,8 @@ export function WorkoutEditor() {
   const updateWorkout = useStore((s) => s.updateWorkout)
   const deleteWorkout = useStore((s) => s.deleteWorkout)
   const nav = useNavigate()
+  const allWorkouts = useStore((s) => s.workouts)
+  const prs = useMemo(() => computePrs(allWorkouts), [allWorkouts])
   const [draft, setDraft] = useState<Workout | undefined>(original)
   const [picker, setPicker] = useState(false)
   const [reviewing, setReviewing] = useState(false)
@@ -42,6 +46,7 @@ export function WorkoutEditor() {
   const r = draft.review
   const hasReview = !!r && (r.rating != null || r.rpe != null || r.energy != null || r.note)
 
+  const myPrs = prs.get(draft.id)
   const back = () => nav('/verlauf')
 
   const save = async () => {
@@ -131,6 +136,15 @@ export function WorkoutEditor() {
           {trainingLoad(draft) ?? '—'}
         </div>
       </div>
+
+      {myPrs && myPrs.length > 0 && (
+        <div className="pr-box">
+          <p className="pr-title">
+            🏆 {myPrs.length} {myPrs.length === 1 ? 'Bestleistung' : 'Bestleistungen'}
+          </p>
+          <PrList prs={myPrs} unit={draft.unit} />
+        </div>
+      )}
 
       <button className="btn-accent-soft wide" onClick={() => setReviewing(true)}>
         {hasReview
