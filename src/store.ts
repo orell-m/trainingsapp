@@ -260,7 +260,11 @@ export const useStore = create<State>()(
           templates: [...s.templates, ...templates],
           workouts: [...s.workouts, ...workouts].sort((a, b) => b.startedAt - a.startedAt),
           customExercises: [...s.customExercises, ...newCustom],
-          exercisePrefs: { ...data.exercisePrefs, ...s.exercisePrefs },
+          // Einstellungen zusammengeführter Übungen gehören zur vorhandenen Übung; deren eigene haben Vorrang.
+          exercisePrefs: {
+            ...Object.fromEntries(Object.entries(data.exercisePrefs).map(([id, p]) => [remap.get(id) ?? id, p])),
+            ...s.exercisePrefs,
+          },
         })
         return { templates: templates.length, workouts: workouts.length }
       },

@@ -1,5 +1,16 @@
 import { cleanWorkoutText } from './legacyNotes'
-import type { Exercise, ExercisePrefs, Template, Workout, WorkoutReview } from './types'
+import { MUSCLES } from './data/exercises'
+import type {
+  BarId,
+  Exercise,
+  ExerciseEntry,
+  ExercisePrefs,
+  SetEntry,
+  SetType,
+  Template,
+  Workout,
+  WorkoutReview,
+} from './types'
 
 /** Inhalt einer Sicherungsdatei. Fotos eigener Übungen (IndexedDB) sind nicht enthalten. */
 export interface BackupData {
@@ -51,6 +62,112 @@ export function buildBackup(s: {
 
 const withId = (x: unknown): x is Record<string, unknown> & { id: string } => isObj(x) && typeof x.id === 'string'
 
+// Jedes Feld wird einzeln geprüft und notfalls ersetzt: Ein kaputter Eintrag soll nach dem Import
+// nicht dauerhaft gespeichert werden und die App beim Anzeigen zum Absturz bringen.
+const str = (x: unknown) => (typeof x === 'string' ? x : undefined)
+const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null)
+const strList = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : [])
+
+const SET_TYPES: readonly SetType[] = ['normal', 'warmup', 'failure', 'drop']
+const BAR_IDS: readonly BarId[] = ['olympic', 'women', 'ez', 'trap', 'none']
+
+/** done: Vorgabe, falls das Feld fehlt (Sets abgeschlossener Trainings gelten als erledigt). */
+function parseSet(x: Record<string, unknown> & { id: string }, done: boolean): SetEntry {
+  const set: SetEntry = {
+    id: x.id,
+    type: SET_TYPES.includes(x.type as SetType) ? (x.type as SetType) : 'normal',
+    weight: num(x.weight),
+    reps: num(x.reps),
+    done: typeof x.done === 'boolean' ? x.done : done,
+  }
+  const seconds = num(x.seconds)
+  if (seconds != null) set.seconds = seconds
+  return set
+}
+
+function parseExercises(raw: unknown, done: boolean): ExerciseEntry[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter(withId)
+    .filter((e) => typeof e.exerciseId === 'string')
+    .map((e) => ({
+      id: e.id,
+      exerciseId: e.exerciseId as string,
+      restSeconds: num(e.restSeconds) ?? 120,
+      sets: Array.isArray(e.sets) ? e.sets.filter(withId).map((x) => parseSet(x, done)) : [],
+      note: str(e.note),
+      supersetId: str(e.supersetId) ?? null,
+    }))
+}
+
+function parseWorkout(w: Record<string, unknown> & { id: string }): Workout | null {
+  const startedAt = num(w.startedAt)
+  if (startedAt == null || !Array.isArray(w.exercises)) return null
+  return cleanWorkoutText({
+    id: w.id,
+    templateId: str(w.templateId) ?? null,
+    name: str(w.name)?.trim() || 'Training',
+    note: str(w.note),
+    location: str(w.location),
+    startedAt,
+    finishedAt: num(w.finishedAt),
+    exercises: parseExercises(w.exercises, true),
+    review: parseReview(w.review),
+  })
+}
+
+function parseTemplate(t: Record<string, unknown> & { id: string }): Template | null {
+  if (!Array.isArray(t.exercises)) return null
+  const createdAt = num(t.createdAt) ?? Date.now()
+  return {
+    id: t.id,
+    name: str(t.name)?.trim() || 'Routine',
+    note: str(t.note),
+    location: str(t.location),
+    // In Routinen ist kein Set abgehakt.
+    exercises: parseExercises(t.exercises, false).map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, done: false })) })),
+    createdAt,
+    updatedAt: num(t.updatedAt) ?? createdAt,
+  }
+}
+
+function parseCustomExercise(e: Record<string, unknown> & { id: string }): Exercise | null {
+  const name = str(e.name)?.trim()
+  if (!name) return null
+  return {
+    id: e.id,
+    name,
+    muscle: str(e.muscle) || MUSCLES[0],
+    equipment: str(e.equipment) ?? null,
+    category: str(e.category) ?? null,
+    level: str(e.level) ?? null,
+    primary: strList(e.primary),
+    secondary: strList(e.secondary),
+    images: strList(e.images),
+    custom: true,
+    tracking: e.tracking === 'time' ? 'time' : undefined,
+    description: str(e.description) ?? '',
+    // Fotos sind nicht in der Sicherung enthalten; auf demselben Gerät liegen sie aber noch in IndexedDB.
+    photoId: str(e.photoId) ?? null,
+  }
+}
+
+function parsePrefs(raw: unknown): Record<string, ExercisePrefs> {
+  if (!isObj(raw)) return {}
+  const out: Record<string, ExercisePrefs> = {}
+  for (const [id, p] of Object.entries(raw)) {
+    if (!isObj(p)) continue
+    const prefs: ExercisePrefs = {}
+    if (p.unit === 'kg' || p.unit === 'lbs') prefs.unit = p.unit
+    if (BAR_IDS.includes(p.bar as BarId)) prefs.bar = p.bar as BarId
+    if (str(p.stickyNote)?.trim()) prefs.stickyNote = p.stickyNote as string
+    if (Object.keys(prefs).length) out[id] = prefs
+  }
+  return out
+}
+
+const isSome = <T,>(x: T | null): x is T => x != null
+
 /** Prüft eine Sicherungsdatei. Wirft einen Error mit verständlicher Meldung, wenn sie nicht passt. */
 export function parseBackup(text: string): Omit<BackupData, 'app' | 'version' | 'exportedAt'> {
   let raw: unknown
@@ -64,16 +181,11 @@ export function parseBackup(text: string): Omit<BackupData, 'app' | 'version' | 
 
   const list = (key: string) => (Array.isArray(raw[key]) ? (raw[key] as unknown[]).filter(withId) : [])
 
-  const workouts = list('workouts')
-    .filter((w) => Array.isArray(w.exercises) && typeof w.startedAt === 'number')
-    .map((w) => cleanWorkoutText({ ...w, review: parseReview(w.review) } as unknown as Workout))
-  const templates = list('templates').filter((t) => Array.isArray(t.exercises)) as unknown as Template[]
-
   return {
-    templates,
-    workouts,
-    customExercises: list('customExercises') as unknown as Exercise[],
-    exercisePrefs: isObj(raw.exercisePrefs) ? (raw.exercisePrefs as Record<string, ExercisePrefs>) : {},
+    templates: list('templates').map(parseTemplate).filter(isSome),
+    workouts: list('workouts').map(parseWorkout).filter(isSome),
+    customExercises: list('customExercises').map(parseCustomExercise).filter(isSome),
+    exercisePrefs: parsePrefs(raw.exercisePrefs),
   }
 }
 
