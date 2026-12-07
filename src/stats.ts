@@ -143,3 +143,63 @@ export function exerciseTimeRecords(sessions: TimeSession[]): TimeRecords {
   }
   return { longest, mostTotal }
 }
+
+// --- Übungen mit Körpergewicht (Sätze nur mit Wiederholungen) ------------------
+
+export interface RepSet {
+  id: string
+  reps: number
+  type: SetEntry['type']
+  workoutId: string
+  date: number
+}
+
+export interface RepSession {
+  workoutId: string
+  date: number
+  location?: string
+  sets: RepSet[]
+  /** Summe aller Wiederholungen. */
+  total: number
+  /** Meiste Wiederholungen in einem Satz. */
+  best: number
+}
+
+/** Trainings mit Sätzen ohne Gewicht (Körpergewicht), neueste zuerst. Aufwärm-Sets zählen nicht. */
+export function exerciseRepSessions(workouts: Workout[], exerciseId: string): RepSession[] {
+  const sessions: RepSession[] = []
+  for (const w of workouts) {
+    const sets: RepSet[] = w.exercises
+      .filter((e) => e.exerciseId === exerciseId)
+      .flatMap((e) => e.sets)
+      .filter((s) => s.type !== 'warmup' && !(s.weight != null && s.weight > 0) && s.reps != null && s.reps > 0)
+      .map((s) => ({ id: s.id, reps: s.reps!, type: s.type, workoutId: w.id, date: w.startedAt }))
+    if (!sets.length) continue
+    sessions.push({
+      workoutId: w.id,
+      date: w.startedAt,
+      location: w.location,
+      sets,
+      total: sets.reduce((n, s) => n + s.reps, 0),
+      best: Math.max(...sets.map((s) => s.reps)),
+    })
+  }
+  return sessions.sort((a, b) => b.date - a.date)
+}
+
+export interface RepRecords {
+  /** Meiste Wiederholungen in einem Satz (bei Gleichstand der neuere). */
+  mostReps: RepSet | null
+  /** Training mit den meisten Wiederholungen insgesamt. */
+  mostTotal: RepSession | null
+}
+
+export function exerciseRepRecords(sessions: RepSession[]): RepRecords {
+  let mostReps: RepSet | null = null
+  let mostTotal: RepSession | null = null
+  for (const s of sessions) {
+    for (const x of s.sets) if (!mostReps || x.reps > mostReps.reps || (x.reps === mostReps.reps && x.date > mostReps.date)) mostReps = x
+    if (!mostTotal || s.total > mostTotal.total) mostTotal = s
+  }
+  return { mostReps, mostTotal }
+}

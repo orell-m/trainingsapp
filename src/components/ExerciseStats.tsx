@@ -2,6 +2,8 @@ import { useMemo } from 'react'
 import {
   e1rm,
   exerciseRecords,
+  exerciseRepRecords,
+  exerciseRepSessions,
   exerciseSessions,
   exerciseTimeRecords,
   exerciseTimeSessions,
@@ -29,6 +31,8 @@ export function ExerciseStats({ exerciseId, tab }: { exerciseId: string; tab: St
   const timeSessions = useMemo(() => exerciseTimeSessions(workouts, exerciseId), [workouts, exerciseId])
   const timeRecords = useMemo(() => exerciseTimeRecords(timeSessions), [timeSessions])
   const records = useMemo(() => exerciseRecords(sessions), [sessions])
+  const repSessions = useMemo(() => exerciseRepSessions(workouts, exerciseId), [workouts, exerciseId])
+  const repRecords = useMemo(() => exerciseRepRecords(repSessions), [repSessions])
 
   const w = (kg: number) => `${fmtNum(toUnit(kg, unit))} ${unit}`
   const setText = (s: StatSet) => `${w(s.weight)} × ${s.reps}`
@@ -86,91 +90,156 @@ export function ExerciseStats({ exerciseId, tab }: { exerciseId: string; tab: St
     )
   }
 
-  if (!sessions.length) {
-    return <p className="muted">Noch keine abgeschlossenen Trainings mit dieser Übung. Aufwärm-Sets zählen nicht.</p>
-  }
-
-  if (tab === 'history') {
-    const recordIds = new Set([records.bestE1rm?.id, records.maxWeight?.id])
-    return (
-      <div className="stats-history">
-        {sessions.map((s) => (
-          <article key={s.workoutId} className="card">
-            <h4>{dateFmt.format(s.date)}</h4>
-            {s.location && <p className="muted">{s.location}</p>}
-            <ol>
-              {s.sets.map((x) => (
-                <li key={x.id}>
-                  {setText(x)}
-                  {x.type === 'failure' && ' (F)'}
-                  {x.type === 'drop' && ' (D)'}
-                  {recordIds.has(x.id) && <span className="pr-badge">Rekord</span>}
-                </li>
-              ))}
-            </ol>
-            <p className="muted">Volumen: {w(s.volume)}</p>
-          </article>
-        ))}
-      </div>
-    )
-  }
-
-  if (tab === 'records') {
-    const best = records.bestE1rm!
-    const max = records.maxWeight!
-    return (
-      <div>
+  // Sätze ohne Gewicht (z. B. Klimmzüge mit Körpergewicht): Statistik nach Wiederholungen.
+  const repView = (() => {
+    if (!repSessions.length) return null
+    if (tab === 'history') {
+      return (
+        <div className="stats-history">
+          {repSessions.map((s) => (
+            <article key={s.workoutId} className="card">
+              <h4>{dateFmt.format(s.date)}</h4>
+              {s.location && <p className="muted">{s.location}</p>}
+              <ol>
+                {s.sets.map((x) => (
+                  <li key={x.id}>
+                    {x.reps} Wdh.
+                    {x.type === 'failure' && ' (F)'}
+                    {x.type === 'drop' && ' (D)'}
+                    {repRecords.mostReps?.id === x.id && <span className="pr-badge">Rekord</span>}
+                  </li>
+                ))}
+              </ol>
+              <p className="muted">Total: {s.total} Wdh.</p>
+            </article>
+          ))}
+        </div>
+      )
+    }
+    if (tab === 'records') {
+      const { mostReps, mostTotal } = repRecords
+      return (
         <div className="record-grid">
           <div className="record">
-            <small>Geschätztes 1RM</small>
-            <strong>{w(e1rm(best.weight, best.reps))}</strong>
-            <span>
-              aus {setText(best)} · {shortDate.format(best.date)}
-            </span>
+            <small>Meiste Wdh. in einem Satz</small>
+            <strong>{mostReps!.reps}</strong>
+            <span>{shortDate.format(mostReps!.date)}</span>
           </div>
           <div className="record">
-            <small>Höchstes Gewicht</small>
-            <strong>{w(max.weight)}</strong>
-            <span>
-              {setText(max)} · {shortDate.format(max.date)}
-            </span>
+            <small>Meiste Wdh. in einem Training</small>
+            <strong>{mostTotal!.total}</strong>
+            <span>{shortDate.format(mostTotal!.date)}</span>
           </div>
         </div>
-
-        <h3 className="detail-section">Bestes Gewicht pro Wiederholungszahl</h3>
-        <table className="record-table">
-          <thead>
-            <tr>
-              <th>Wdh.</th>
-              <th>Gewicht</th>
-              <th>Datum</th>
-            </tr>
-          </thead>
-          <tbody>
-            {records.perReps.map((s) => (
-              <tr key={s.reps}>
-                <td>{s.reps}</td>
-                <td>{w(s.weight)}</td>
-                <td>{shortDate.format(s.date)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="muted small">1RM nach Epley: Gewicht × (1 + Wiederholungen / 30). Aufwärm-Sets zählen nicht.</p>
+      )
+    }
+    const asc = [...repSessions].reverse()
+    const fmtReps = (v: number) => `${fmtNum(v)} Wdh.`
+    return (
+      <div>
+        <LineChart title="Meiste Wdh. in einem Satz" points={asc.map((s) => ({ t: s.date, v: s.best }))} format={fmtReps} />
+        <LineChart title="Wdh. pro Training" points={asc.map((s) => ({ t: s.date, v: s.total }))} format={fmtReps} />
       </div>
     )
-  }
+  })()
 
-  // Diagramme: ein Punkt pro Training, älteste zuerst.
-  const asc = [...sessions].reverse()
-  const series = (pick: (s: (typeof asc)[number]) => number) =>
-    asc.map((s) => ({ t: s.date, v: Math.round((toUnit(pick(s), unit) ?? 0) * 10) / 10 }))
-  const fmt = (v: number) => `${fmtNum(v)} ${unit}`
+  if (!sessions.length && repView) return repView
+  const weighted = (() => {
+    if (!sessions.length) {
+      return <p className="muted">Noch keine abgeschlossenen Trainings mit dieser Übung. Aufwärm-Sets zählen nicht.</p>
+    }
+
+    if (tab === 'history') {
+      const recordIds = new Set([records.bestE1rm?.id, records.maxWeight?.id])
+      return (
+        <div className="stats-history">
+          {sessions.map((s) => (
+            <article key={s.workoutId} className="card">
+              <h4>{dateFmt.format(s.date)}</h4>
+              {s.location && <p className="muted">{s.location}</p>}
+              <ol>
+                {s.sets.map((x) => (
+                  <li key={x.id}>
+                    {setText(x)}
+                    {x.type === 'failure' && ' (F)'}
+                    {x.type === 'drop' && ' (D)'}
+                    {recordIds.has(x.id) && <span className="pr-badge">Rekord</span>}
+                  </li>
+                ))}
+              </ol>
+              <p className="muted">Volumen: {w(s.volume)}</p>
+            </article>
+          ))}
+        </div>
+      )
+    }
+
+    if (tab === 'records') {
+      const best = records.bestE1rm!
+      const max = records.maxWeight!
+      return (
+        <div>
+          <div className="record-grid">
+            <div className="record">
+              <small>Geschätztes 1RM</small>
+              <strong>{w(e1rm(best.weight, best.reps))}</strong>
+              <span>
+                aus {setText(best)} · {shortDate.format(best.date)}
+              </span>
+            </div>
+            <div className="record">
+              <small>Höchstes Gewicht</small>
+              <strong>{w(max.weight)}</strong>
+              <span>
+                {setText(max)} · {shortDate.format(max.date)}
+              </span>
+            </div>
+          </div>
+
+          <h3 className="detail-section">Bestes Gewicht pro Wiederholungszahl</h3>
+          <table className="record-table">
+            <thead>
+              <tr>
+                <th>Wdh.</th>
+                <th>Gewicht</th>
+                <th>Datum</th>
+              </tr>
+            </thead>
+            <tbody>
+              {records.perReps.map((s) => (
+                <tr key={s.reps}>
+                  <td>{s.reps}</td>
+                  <td>{w(s.weight)}</td>
+                  <td>{shortDate.format(s.date)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted small">1RM nach Epley: Gewicht × (1 + Wiederholungen / 30). Aufwärm-Sets zählen nicht.</p>
+        </div>
+      )
+    }
+
+    // Diagramme: ein Punkt pro Training, älteste zuerst.
+    const asc = [...sessions].reverse()
+    const series = (pick: (s: (typeof asc)[number]) => number) =>
+      asc.map((s) => ({ t: s.date, v: Math.round((toUnit(pick(s), unit) ?? 0) * 10) / 10 }))
+    const fmt = (v: number) => `${fmtNum(v)} ${unit}`
+    return (
+      <div>
+        <LineChart title="Geschätztes 1RM" points={series((s) => s.bestE1rm)} format={fmt} />
+        <LineChart title="Höchstes Gewicht" points={series((s) => s.maxWeight)} format={fmt} />
+        <LineChart title="Volumen pro Training" points={series((s) => s.volume)} format={fmt} />
+      </div>
+    )
+  })()
+
+  if (!repView || !sessions.length) return weighted
   return (
     <div>
-      <LineChart title="Geschätztes 1RM" points={series((s) => s.bestE1rm)} format={fmt} />
-      <LineChart title="Höchstes Gewicht" points={series((s) => s.maxWeight)} format={fmt} />
-      <LineChart title="Volumen pro Training" points={series((s) => s.volume)} format={fmt} />
+      {weighted}
+      <h3 className="detail-section">Ohne Zusatzgewicht</h3>
+      {repView}
     </div>
   )
 }
