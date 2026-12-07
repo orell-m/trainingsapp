@@ -11,7 +11,7 @@ export const imageUrl = (path: string) =>
 
 // --- Deutsche Bezeichnungen -------------------------------------------------
 
-export const MUSCLES = ['Brust', 'Rücken', 'Schultern', 'Bizeps', 'Trizeps', 'Unterarme', 'Beine', 'Core', 'Nacken'] as const
+export const MUSCLES = ['Brust', 'Rücken', 'Schultern', 'Bizeps', 'Trizeps', 'Unterarme', 'Quadrizeps', 'Beinbeuger', 'Gesäss', 'Waden', 'Hüfte', 'Core', 'Nacken'] as const
 
 /** Muskel der Datenbank (englischer Schlüssel) → Muskelgruppe. */
 export const MUSCLE_GROUP: Record<string, string> = {
@@ -24,14 +24,28 @@ export const MUSCLE_GROUP: Record<string, string> = {
   biceps: 'Bizeps',
   triceps: 'Trizeps',
   forearms: 'Unterarme',
-  quadriceps: 'Beine',
-  hamstrings: 'Beine',
-  glutes: 'Beine',
-  calves: 'Beine',
-  adductors: 'Beine',
-  abductors: 'Beine',
+  quadriceps: 'Quadrizeps',
+  hamstrings: 'Beinbeuger',
+  glutes: 'Gesäss',
+  calves: 'Waden',
+  adductors: 'Hüfte',
+  abductors: 'Hüfte',
   abdominals: 'Core',
   neck: 'Nacken',
+}
+
+/**
+ * Frühere Gruppe «Beine» → passende Untergruppe, geschätzt aus dem Übungsnamen
+ * (für eigene Übungen und alte Backups); sonst Quadrizeps.
+ */
+export function splitLegGroup(muscle: string, name: string): string {
+  if (muscle !== 'Beine') return muscle
+  const n = name.toLowerCase()
+  if (/calf|calves|wade|toe raise|tibialis/.test(n)) return 'Waden'
+  if (/hip thrust|glute|gesäss|gesass|kickback|bridge|\bpo\b/.test(n)) return 'Gesäss'
+  if (/leg curl|hamstring|nordic|romanian|rumänisch|good morning|beinbeuger/.test(n)) return 'Beinbeuger'
+  if (/adduct|abduct|hüfte|innenschenkel/.test(n)) return 'Hüfte'
+  return 'Quadrizeps'
 }
 
 export const MUSCLE_LABELS: Record<string, string> = {

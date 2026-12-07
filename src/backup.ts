@@ -1,5 +1,5 @@
 import { cleanWorkoutText } from './legacyNotes'
-import { MUSCLES } from './data/exercises'
+import { MUSCLES, splitLegGroup } from './data/exercises'
 import { useStore } from './store'
 import type {
   BarId,
@@ -140,7 +140,7 @@ function parseCustomExercise(e: Record<string, unknown> & { id: string }): Exerc
   return {
     id: e.id,
     name,
-    muscle: str(e.muscle) || MUSCLES[0],
+    muscle: splitLegGroup(str(e.muscle) || MUSCLES[0], name),
     equipment: str(e.equipment) ?? null,
     category: str(e.category) ?? null,
     level: str(e.level) ?? null,

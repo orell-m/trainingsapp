@@ -36,7 +36,7 @@ export function workoutsPerWeek(workouts: Workout[], weeks: number[]): number[] 
 
 /**
  * Muskelgruppe → Gewicht für eine Übung. Mehrere Muskeln derselben Gruppe (z. B. Quadrizeps
- * und Gesäss → Beine) zählen nur einmal, mit dem höchsten Gewicht.
+ * und Gesäss → Hüfte) zählen nur einmal, mit dem höchsten Gewicht.
  */
 export function groupWeights(ex: Exercise | undefined): Map<string, number> {
   const m = new Map<string, number>()

@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { EXERCISES, LEGACY_IDS } from './data/exercises'
+import { EXERCISES, LEGACY_IDS, splitLegGroup } from './data/exercises'
 import type {
   Exercise,
   ExerciseEntry,
@@ -296,7 +296,7 @@ export const useStore = create<State>()(
     }),
     {
       name: 'trainingsapp',
-      version: 4,
+      version: 5,
       migrate: (persisted, version) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const s = persisted as any
@@ -320,6 +320,13 @@ export const useStore = create<State>()(
         if (version < 4) {
           // v3 → v4: Einheit pro Training; die Strong-Trainings der USA-Reise sind in Pfund.
           s.workouts = (s.workouts ?? []).map(cleanWorkoutText)
+        }
+        if (version < 5) {
+          // v4 → v5: «Beine» ist in Quadrizeps, Beinbeuger, Gesäss, Waden und Hüfte aufgeteilt.
+          s.customExercises = (s.customExercises ?? []).map((e: Exercise) => ({
+            ...e,
+            muscle: splitLegGroup(e.muscle, e.name),
+          }))
         }
         return s as State
       },
