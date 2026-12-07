@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { ask, notice } from '../dialogs'
 import { buildBackup, downloadBackup, parseBackup } from '../backup'
 import { useExerciseMap, useStore } from '../store'
-import { fmtDuration, fmtNum, fmtSet, trainingLoad, volume } from '../utils'
+import { fmtDuration, fmtNum, trainingLoad, volume } from '../utils'
 
 const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
 
@@ -17,10 +18,8 @@ const dateFmt = new Intl.DateTimeFormat('de-CH', {
 
 export function History() {
   const workouts = useStore((s) => s.workouts)
-  const deleteWorkout = useStore((s) => s.deleteWorkout)
   const exMap = useExerciseMap()
-  const prefs = useStore((s) => s.exercisePrefs)
-  const [open, setOpen] = useState<string | null>(null)
+  const nav = useNavigate()
   const fileInput = useRef<HTMLInputElement>(null)
 
   const exportData = () => downloadBackup(buildBackup(useStore.getState()))
@@ -66,10 +65,9 @@ export function History() {
       {workouts.length === 0 && <p className="empty">Noch keine abgeschlossenen Trainings.</p>}
 
       {workouts.map((w) => {
-        const expanded = open === w.id
         const sets = w.exercises.reduce((n, e) => n + e.sets.length, 0)
         return (
-          <article key={w.id} className="card" onClick={() => setOpen(expanded ? null : w.id)}>
+          <article key={w.id} className="card clickable" onClick={() => nav(`/verlauf/${w.id}`)}>
             <h3>{w.name}</h3>
             <p className="muted">
               {dateFmt.format(w.startedAt)}
@@ -98,45 +96,14 @@ export function History() {
               </div>
             </div>
 
-            {expanded ? (
-              <div className="history-detail">
-                {w.review && (
-                  <div className="review-detail">
-                    {w.review.energy != null && <p>Energie zu Beginn: {w.review.energy} von 5</p>}
-                    {w.review.note && <p className="history-note">{w.review.note}</p>}
-                  </div>
-                )}
-                {w.exercises.map((e) => (
-                  <div key={e.id}>
-                    <h4>{exMap.get(e.exerciseId)?.name}</h4>
-                    {e.note?.trim() && <p className="history-note">{e.note}</p>}
-                    <ol>
-                      {e.sets.map((s) => (
-                        <li key={s.id}>{fmtSet(s, prefs[e.exerciseId]?.unit)}</li>
-                      ))}
-                    </ol>
-                  </div>
-                ))}
-                <button
-                  className="btn-danger-soft wide"
-                  onClick={async (ev) => {
-                    ev.stopPropagation()
-                    if (await ask('Training aus dem Verlauf löschen?', { confirmLabel: 'Löschen', danger: true }))
-                      deleteWorkout(w.id)
-                  }}
-                >
-                  Training löschen
-                </button>
-              </div>
-            ) : (
-              <ul className="history-summary">
-                {w.exercises.map((e) => (
-                  <li key={e.id}>
-                    {e.sets.length} × {exMap.get(e.exerciseId)?.name}
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ul className="history-summary">
+              {w.exercises.map((e) => (
+                <li key={e.id}>
+                  {e.sets.length} × {exMap.get(e.exerciseId)?.name}
+                </li>
+              ))}
+            </ul>
+            <p className="history-edit">Antippen zum Ansehen und Bearbeiten ›</p>
           </article>
         )
       })}

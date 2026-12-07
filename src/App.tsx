@@ -7,6 +7,7 @@ import { History } from './pages/History'
 import { Home } from './pages/Home'
 import { Profile } from './pages/Profile'
 import { RoutineEditor } from './pages/RoutineEditor'
+import { WorkoutEditor } from './pages/WorkoutEditor'
 import { useStore } from './store'
 import { fmtDuration, useNow } from './utils'
 
@@ -67,6 +68,7 @@ export default function App() {
         <Route path="/routine/neu" element={<RoutineEditor key="neu" />} />
         <Route path="/routine/:id" element={<RoutineEditor />} />
         <Route path="/training" element={<ActiveWorkout />} />
+        <Route path="/verlauf/:id" element={<WorkoutEditor />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>

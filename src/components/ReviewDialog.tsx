@@ -6,6 +6,9 @@ interface Props {
   /** review: null, wenn übersprungen. */
   onDone: (review: WorkoutReview | null) => void
   onBack: () => void
+  /** Vorbelegung beim nachträglichen Bearbeiten. */
+  initial?: WorkoutReview | null
+  skipLabel?: string
 }
 
 /** Reihe grosser Tipp-Felder; nochmaliges Antippen nimmt die Auswahl zurück. */
@@ -56,11 +59,11 @@ function Choice({
 }
 
 /** Kurze Rückmeldung nach dem Training: Anstrengung, Bewertung, Energie, Notiz. */
-export function ReviewDialog({ onDone, onBack }: Props) {
-  const [rpe, setRpe] = useState<number | null>(null)
-  const [rating, setRating] = useState<number | null>(null)
-  const [energy, setEnergy] = useState<number | null>(null)
-  const [note, setNote] = useState('')
+export function ReviewDialog({ onDone, onBack, initial, skipLabel = 'Überspringen' }: Props) {
+  const [rpe, setRpe] = useState<number | null>(initial?.rpe ?? null)
+  const [rating, setRating] = useState<number | null>(initial?.rating ?? null)
+  const [energy, setEnergy] = useState<number | null>(initial?.energy ?? null)
+  const [note, setNote] = useState(initial?.note ?? '')
 
   const empty = rpe == null && rating == null && energy == null && !note.trim()
 
@@ -73,7 +76,7 @@ export function ReviewDialog({ onDone, onBack }: Props) {
           </button>
           <h3>Training bewerten</h3>
           <button className="text-btn" onClick={() => onDone(null)}>
-            Überspringen
+            {skipLabel}
           </button>
         </div>
 

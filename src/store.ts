@@ -13,6 +13,7 @@ import type {
   WorkoutReview,
 } from './types'
 import type { BackupData } from './backup'
+import { cleanWorkoutText } from './legacyNotes'
 import { uid } from './utils'
 
 export type CustomExerciseInput = Pick<Exercise, 'name' | 'muscle' | 'equipment' | 'description' | 'photoId' | 'tracking'>
@@ -59,6 +60,8 @@ interface State {
   finishWorkout: (updateTemplate: boolean, review?: WorkoutReview | null) => void
   discardWorkout: () => void
   deleteWorkout: (id: string) => void
+  /** Ersetzt ein abgeschlossenes Training; nicht abgehakte Sets und leere Übungen fallen weg. */
+  updateWorkout: (workout: Workout) => void
   /** Fügt Daten aus einer Sicherung hinzu; vorhandene IDs bleiben unverändert. */
   importData: (data: Pick<BackupData, 'templates' | 'workouts' | 'customExercises' | 'exercisePrefs'>) => {
     templates: number
@@ -204,6 +207,22 @@ export const useStore = create<State>()(
 
       deleteWorkout: (id) => set((s) => ({ workouts: s.workouts.filter((w) => w.id !== id) })),
 
+      updateWorkout: (w) =>
+        set((s) => {
+          const cleaned: Workout = {
+            ...w,
+            note: w.note?.trim() || undefined,
+            location: w.location?.trim() || undefined,
+            review: w.review ? { ...w.review, note: w.review.note?.trim() || null } : undefined,
+            exercises: w.exercises
+              .map((e) => ({ ...e, sets: e.sets.filter((x) => x.done) }))
+              .filter((e) => e.sets.length > 0),
+          }
+          return {
+            workouts: s.workouts.map((x) => (x.id === w.id ? cleaned : x)).sort((a, b) => b.startedAt - a.startedAt),
+          }
+        }),
+
       importData: (data) => {
         const s = get()
         const fresh = <T extends { id: string }>(existing: T[], incoming: T[]) => {
@@ -261,7 +280,7 @@ export const useStore = create<State>()(
     }),
     {
       name: 'trainingsapp',
-      version: 2,
+      version: 3,
       migrate: (persisted, version) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const s = persisted as any
@@ -277,6 +296,10 @@ export const useStore = create<State>()(
           s.customExercises = (s.customExercises ?? []).map((e: Exercise) =>
             customExercise(e.id, { name: e.name, muscle: e.muscle, equipment: null, description: '', photoId: null }),
           )
+        }
+        if (version < 3) {
+          // v2 → v3: wörtliche "\n" in Notizen bereinigen, Strong-Notizen in Ort/Rückmeldung zerlegen.
+          s.workouts = (s.workouts ?? []).map(cleanWorkoutText)
         }
         return s as State
       },

@@ -1,3 +1,4 @@
+import { cleanWorkoutText } from './legacyNotes'
 import type { Exercise, ExercisePrefs, Template, Workout, WorkoutReview } from './types'
 
 /** Inhalt einer Sicherungsdatei. Fotos eigener Übungen (IndexedDB) sind nicht enthalten. */
@@ -65,7 +66,7 @@ export function parseBackup(text: string): Omit<BackupData, 'app' | 'version' | 
 
   const workouts = list('workouts')
     .filter((w) => Array.isArray(w.exercises) && typeof w.startedAt === 'number')
-    .map((w) => ({ ...w, review: parseReview(w.review) })) as unknown as Workout[]
+    .map((w) => cleanWorkoutText({ ...w, review: parseReview(w.review) } as unknown as Workout))
   const templates = list('templates').filter((t) => Array.isArray(t.exercises)) as unknown as Template[]
 
   return {
