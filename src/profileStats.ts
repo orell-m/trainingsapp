@@ -55,7 +55,7 @@ export function groupWeights(ex: Exercise | undefined): Map<string, number> {
 /** Addiert die gewichteten Sätze eines Trainings (ohne Aufwärm-Sätze) zu `acc`. */
 function addWorkoutSets(acc: Record<string, number>, w: Workout, exMap: Map<string, Exercise>) {
   for (const e of w.exercises) {
-    const n = e.sets.filter((s) => s.type !== 'warmup').length
+    const n = e.sets.filter((s) => s.type !== 'warmup' && !s.outlier).length
     if (!n) continue
     for (const [group, weight] of groupWeights(exMap.get(e.exerciseId))) acc[group] = (acc[group] ?? 0) + n * weight
   }

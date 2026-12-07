@@ -63,7 +63,7 @@ export function matchPrevious(sets: SetEntry[], previous: SetEntry[] | null): (S
 
 export const volume = (exercises: ExerciseEntry[]) =>
   exercises.reduce(
-    (sum, e) => sum + e.sets.reduce((s, x) => s + (x.weight ?? 0) * (x.reps ?? 0), 0),
+    (sum, e) => sum + e.sets.reduce((s, x) => s + (x.outlier ? 0 : (x.weight ?? 0) * (x.reps ?? 0)), 0),
     0,
   )
 

@@ -2514,3 +2514,20 @@ button:active:not(:disabled) {
   width: 18px;
   border-top: 2px dashed var(--orange);
 }
+
+/* Ausreisser: bleibt sichtbar, zählt aber nirgends */
+.set-row.outlier {
+  opacity: 0.5;
+}
+
+.set-row.outlier .cell,
+.set-row.outlier .prev {
+  text-decoration: line-through;
+}
+
+.outlier-hint {
+  margin: 0 0 var(--space-1);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  text-align: center;
+}

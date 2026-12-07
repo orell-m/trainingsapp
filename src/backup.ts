@@ -83,6 +83,7 @@ function parseSet(x: Record<string, unknown> & { id: string }, done: boolean): S
   }
   const seconds = num(x.seconds)
   if (seconds != null) set.seconds = seconds
+  if (x.outlier === true) set.outlier = true
   return set
 }
 

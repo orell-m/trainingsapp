@@ -44,7 +44,7 @@ export function computePrs(workouts: Workout[]): Map<string, Pr[]> {
     for (const e of w.exercises) {
       const g = byEx.get(e.exerciseId) ?? { weighted: [], reps: [], secs: [] }
       for (const s of e.sets) {
-        if (s.type === 'warmup') continue
+        if (s.type === 'warmup' || s.outlier) continue
         if (s.seconds != null && s.seconds > 0) g.secs.push(s.seconds)
         else if (s.reps != null && s.reps > 0) {
           if (s.weight != null && s.weight > 0) g.weighted.push({ w: s.weight, r: s.reps })

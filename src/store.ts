@@ -360,7 +360,9 @@ export function usePrevious() {
     (exerciseId: string): SetEntry[] | null => {
       for (const w of workouts) {
         const e = w.exercises.find((x) => x.exerciseId === exerciseId)
-        if (e) return e.sets
+        // Ausreisser dienen nicht als Vorgabe; Trainings, die nur daraus bestehen, werden übersprungen.
+        const sets = e?.sets.filter((s) => !s.outlier)
+        if (sets?.length) return sets
       }
       return null
     },

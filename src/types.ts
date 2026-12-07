@@ -35,6 +35,8 @@ export interface SetEntry {
   seconds?: number | null
   /** Nur im laufenden Training relevant; in Routinen immer false. */
   done: boolean
+  /** Ausreisser (z. B. falsch abgelesen): bleibt im Verlauf sichtbar, zählt aber in keiner Auswertung. */
+  outlier?: boolean
 }
 
 export interface ExerciseEntry {

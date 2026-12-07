@@ -267,6 +267,14 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
             ...(prefs.bar.id !== 'none'
               ? [{ label: 'Scheibenrechner', onClick: () => setPlateFor({ ei, si }) }]
               : []),
+            ...(mode === 'workout'
+              ? [
+                  {
+                    label: current.outlier ? 'Ausreisser-Markierung entfernen' : 'Als Ausreisser markieren',
+                    onClick: () => updateSet(ei, si, { outlier: current.outlier ? undefined : true }),
+                  },
+                ]
+              : []),
             { label: 'Set löschen', danger: true, onClick: () => removeSet(ei, si) },
           ],
         }
@@ -465,7 +473,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                   : null
               return (
                 <div key={s.id}>
-                  <div className={`set-row${s.done ? ' done' : ''}`}>
+                  <div className={`set-row${s.done ? ' done' : ''}${s.outlier ? ' outlier' : ''}`}>
                     <button className={`badge ${badge.cls}`} onClick={() => setSheet({ kind: 'set', ei, si })}>
                       {badge.label}
                     </button>
@@ -516,6 +524,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                       </button>
                     )}
                   </div>
+                  {s.outlier && <div className="outlier-hint">Ausreisser – zählt in keiner Auswertung</div>}
                   {plates && (
                     <div className="plate-hint">
                       {plates.perSide.length

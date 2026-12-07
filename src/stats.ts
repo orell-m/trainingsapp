@@ -24,9 +24,10 @@ export interface Session {
   bestE1rm: number
 }
 
-/** Ein Satz zählt, wenn Gewicht und Wiederholungen da sind; Aufwärm-Sets zählen nicht. */
+/** Ein Satz zählt, wenn Gewicht und Wiederholungen da sind; Aufwärm-Sets und Ausreisser zählen nicht. */
 const counts = (s: SetEntry) =>
-  s.type !== 'warmup' && s.weight != null && s.weight > 0 && s.reps != null && s.reps > 0
+  s.type !== 'warmup' &&
+  !s.outlier && s.weight != null && s.weight > 0 && s.reps != null && s.reps > 0
 
 /** Trainings, in denen die Übung vorkommt (mit mindestens einem zählenden Satz), neueste zuerst. */
 export function exerciseSessions(workouts: Workout[], exerciseId: string): Session[] {
@@ -112,7 +113,7 @@ export function exerciseTimeSessions(workouts: Workout[], exerciseId: string): T
     const sets: TimeSet[] = w.exercises
       .filter((e) => e.exerciseId === exerciseId)
       .flatMap((e) => e.sets)
-      .filter((s) => s.type !== 'warmup' && s.seconds != null && s.seconds > 0)
+      .filter((s) => s.type !== 'warmup' && !s.outlier && s.seconds != null && s.seconds > 0)
       .map((s) => ({ id: s.id, seconds: s.seconds!, type: s.type, workoutId: w.id, date: w.startedAt }))
     if (!sets.length) continue
     sessions.push({
@@ -172,7 +173,7 @@ export function exerciseRepSessions(workouts: Workout[], exerciseId: string): Re
     const sets: RepSet[] = w.exercises
       .filter((e) => e.exerciseId === exerciseId)
       .flatMap((e) => e.sets)
-      .filter((s) => s.type !== 'warmup' && !(s.weight != null && s.weight > 0) && s.reps != null && s.reps > 0)
+      .filter((s) => s.type !== 'warmup' && !s.outlier && !(s.weight != null && s.weight > 0) && s.reps != null && s.reps > 0)
       .map((s) => ({ id: s.id, reps: s.reps!, type: s.type, workoutId: w.id, date: w.startedAt }))
     if (!sets.length) continue
     sessions.push({
