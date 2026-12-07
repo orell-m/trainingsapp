@@ -55,6 +55,7 @@ export function Exercises() {
   const [limit, setLimit] = useState(PAGE)
   const [detail, setDetail] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  const [filtering, setFiltering] = useState(false)
 
   // Jede Filteränderung setzt die angezeigte Menge zurück.
   const reset =
@@ -63,6 +64,14 @@ export function Exercises() {
       setter(v)
       setLimit(PAGE)
     }
+
+  // Aktive Filter als entfernbare Marken unter der Suche.
+  const tags = [
+    muscle !== 'Alle' && { key: 'muscle', label: muscle, clear: () => reset(setMuscle)('Alle') },
+    equipment !== 'alle' && { key: 'equipment', label: EQUIPMENT_LABELS[equipment] ?? equipment, clear: () => reset(setEquipment)('alle') },
+    done !== 'alle' && { key: 'done', label: DONE.find(([k]) => k === done)![1], clear: () => reset(setDone)('alle') },
+    strengthOnly && { key: 'strength', label: 'Nur Kraftübungen', clear: () => reset(setStrengthOnly)(false) },
+  ].filter((t) => t !== false)
 
   const words = norm(query).split(/\s+/).filter(Boolean)
   const filtered = all
@@ -87,46 +96,27 @@ export function Exercises() {
   return (
     <div className="page">
       <h1>Übungen</h1>
-      <input
-        className="search"
-        type="search"
-        placeholder={`${all.length} Übungen durchsuchen`}
-        value={query}
-        onChange={(e) => reset(setQuery)(e.target.value)}
-      />
-      <div className="chips">
-        {['Alle', ...MUSCLES].map((m) => (
-          <button key={m} className={`chip${muscle === m ? ' on' : ''}`} onClick={() => reset(setMuscle)(m)}>
-            {m}
-          </button>
-        ))}
+      <div className="search-row">
+        <input
+          className="search"
+          type="search"
+          placeholder={`${all.length} Übungen durchsuchen`}
+          value={query}
+          onChange={(e) => reset(setQuery)(e.target.value)}
+        />
+        <button className={`filter-btn${tags.length ? ' on' : ''}`} onClick={() => setFiltering(true)}>
+          Filtern{tags.length ? ` (${tags.length})` : ''}
+        </button>
       </div>
-      <div className="chips">
-        {[['alle', 'Alles Equipment'], ...Object.entries(EQUIPMENT_LABELS)].map(([k, label]) => (
-          <button key={k} className={`chip small${equipment === k ? ' on' : ''}`} onClick={() => reset(setEquipment)(k)}>
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="chips">
-        {DONE.map(([k, label]) => (
-          <button key={k} className={`chip small${done === k ? ' on' : ''}`} onClick={() => reset(setDone)(k)}>
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="chips">
-        <span className="chip-label">Sortieren:</span>
-        {SORT.map(([k, label]) => (
-          <button key={k} className={`chip small${sort === k ? ' on' : ''}`} onClick={() => reset(setSort)(k)}>
-            {label}
-          </button>
-        ))}
-      </div>
-      <label className="toggle">
-        <input type="checkbox" checked={strengthOnly} onChange={(e) => reset(setStrengthOnly)(e.target.checked)} />
-        Nur Kraftübungen (ohne Dehnen, Cardio, Plyometrie)
-      </label>
+      {tags.length > 0 && (
+        <div className="chips">
+          {tags.map((t) => (
+            <button key={t.key} className="chip small on" onClick={t.clear} aria-label={`${t.label} entfernen`}>
+              {t.label} ✕
+            </button>
+          ))}
+        </div>
+      )}
 
       <p className="muted small">{filtered.length} Übungen</p>
       <button className="picker-create" onClick={() => setCreating(true)}>
@@ -161,6 +151,79 @@ export function Exercises() {
         {filtered.length === 0 && <p className="empty">Keine Übung gefunden.</p>}
       </div>
 
+      {filtering && (
+        <div className="overlay center" onClick={() => setFiltering(false)}>
+          <div className="preview" onClick={(e) => e.stopPropagation()}>
+            <div className="preview-head">
+              <button
+                className="text-btn"
+                onClick={() => {
+                  setMuscle('Alle')
+                  setEquipment('alle')
+                  setDone('alle')
+                  setStrengthOnly(false)
+                  setLimit(PAGE)
+                }}
+              >
+                Zurücksetzen
+              </button>
+              <h3>Filter</h3>
+              <button className="text-btn" onClick={() => setFiltering(false)}>
+                Fertig
+              </button>
+            </div>
+            <div className="preview-list filter-form">
+              <label>
+                Muskelgruppe
+                <select value={muscle} onChange={(e) => reset(setMuscle)(e.target.value)}>
+                  <option value="Alle">Alle</option>
+                  {MUSCLES.map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Equipment
+                <select value={equipment} onChange={(e) => reset(setEquipment)(e.target.value)}>
+                  <option value="alle">Alle</option>
+                  {Object.entries(EQUIPMENT_LABELS).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Schon gemacht?
+                <select value={done} onChange={(e) => reset(setDone)(e.target.value as Done)}>
+                  {DONE.map(([k, label]) => (
+                    <option key={k} value={k}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Sortieren nach
+                <select value={sort} onChange={(e) => reset(setSort)(e.target.value as Sort)}>
+                  {SORT.map(([k, label]) => (
+                    <option key={k} value={k}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="check">
+                <input type="checkbox" checked={strengthOnly} onChange={(e) => reset(setStrengthOnly)(e.target.checked)} />
+                Nur Kraftübungen (ohne Dehnen, Cardio, Plyometrie)
+              </label>
+            </div>
+            <button className="btn-primary wide" onClick={() => setFiltering(false)}>
+              {filtered.length} Übungen anzeigen
+            </button>
+          </div>
+        </div>
+      )}
       {detail && <ExerciseDetail exerciseId={detail} onClose={() => setDetail(null)} />}
       {creating && (
         <CustomExerciseForm

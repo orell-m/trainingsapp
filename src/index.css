@@ -1567,3 +1567,67 @@ main.with-tabbar {
   padding: 0 0 8px;
   scrollbar-width: none;
 }
+
+/* --- Filter-Dialog im Übungen-Tab ---------------------------------------- */
+
+.search-row {
+  display: flex;
+  gap: 8px;
+}
+
+.search-row .search {
+  flex: 1;
+  min-width: 0;
+}
+
+.filter-btn {
+  flex-shrink: 0;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  background: var(--pill);
+  font-weight: 600;
+}
+
+.filter-btn.on {
+  background: var(--accent);
+  color: #fff;
+}
+
+.filter-form label {
+  text-align: left;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #444;
+}
+
+.filter-form select {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.filter-form label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}
+
+.filter-form label.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.filter-form + .btn-primary {
+  margin-top: 16px;
+}
