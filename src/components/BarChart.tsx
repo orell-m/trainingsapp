@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { niceStep } from '../chartUtils'
 
 export interface Bar {
-  /** Beschriftung des Balkens beim Antippen, z. B. "30. Nov. – 6. Dez.". */
+  /** Ausführliche Beschriftung beim Antippen, z. B. "30. Nov. – 6. Dez.". */
   label: string
+  /** Kurze Beschriftung unter dem Balken, z. B. "30.11.". */
+  axis: string
   value: number
+  /** Laufende Woche: volle Akzentfarbe; ohne Wert als gestrichelter Umriss. */
+  current?: boolean
 }
 
 interface Props {
@@ -12,26 +15,32 @@ interface Props {
   bars: Bar[]
   /** Formatiert einen Wert samt Einheit, z. B. "12 Sätze". */
   format: (v: number) => string
+  /** Gestrichelte Linie für den Durchschnitt. */
+  average?: number
+  /** Weitere gestrichelte Hilfslinien, z. B. Zielbereich. */
+  guides?: number[]
 }
 
 const W = 320
-const H = 150
-const PAD = { l: 32, r: 8, t: 10, b: 22 }
+const H = 170
+const PAD = { l: 8, r: 8, t: 22, b: 24 }
 
-/** Balkendiagramm: Antippen wählt einen Balken, Wert und Zeitraum stehen darüber. */
-export function BarChart({ title, bars, format }: Props) {
+/** Balkendiagramm ohne Achse: Werte stehen über den Balken, Antippen wählt einen Balken. */
+export function BarChart({ title, bars, format, average, guides = [] }: Props) {
   const [picked, setPicked] = useState<number | null>(null)
   const sel = Math.min(picked ?? bars.length - 1, bars.length - 1)
   const cur = bars[sel]
 
-  const max = Math.max(1, ...bars.map((b) => b.value))
-  const step = niceStep(max, 3)
-  const top = Math.ceil(max / step) * step
-  const ticks: number[] = []
-  for (let v = 0; v <= top + 1e-9; v += step) ticks.push(Math.round(v * 1000) / 1000)
-
+  const max = Math.max(1, ...bars.map((b) => b.value), average ?? 0, ...guides)
+  const top = max * 1.12
   const slot = (W - PAD.l - PAD.r) / bars.length
+  const bw = Math.max(3, Math.min(30, slot * 0.68))
   const y = (v: number) => PAD.t + (1 - v / top) * (H - PAD.t - PAD.b)
+  const base = H - PAD.b
+  // Bei vielen Wochen nur jede zweite bzw. vierte Datumsangabe; die letzte bleibt immer stehen.
+  const every = bars.length <= 8 ? 1 : bars.length <= 14 ? 2 : 4
+  const showAxis = (i: number) => (bars.length - 1 - i) % every === 0
+  const valueSize = bars.length > 14 ? 9 : 11
 
   return (
     <section className="chart">
@@ -50,35 +59,54 @@ export function BarChart({ title, bars, format }: Props) {
           setPicked(Math.max(0, Math.min(bars.length - 1, Math.floor((px - PAD.l) / slot))))
         }}
       >
-        {ticks.map((v) => (
-          <g key={v}>
-            <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} className="chart-grid" />
-            <text x={PAD.l - 6} y={y(v) + 4} textAnchor="end" className="chart-axis">
-              {v}
+        <line x1={PAD.l} x2={W - PAD.r} y1={base} y2={base} className="chart-base" />
+        {guides.map((g) => (
+          <g key={g}>
+            <line x1={PAD.l} x2={W - PAD.r} y1={y(g)} y2={y(g)} className="chart-dash guide" />
+            <text x={W - PAD.r} y={y(g) - 3} textAnchor="end" className="chart-axis">
+              {g}
             </text>
           </g>
         ))}
         {bars.map((b, i) => {
-          const w = Math.max(2, slot * 0.7)
-          const x = PAD.l + slot * i + (slot - w) / 2
+          const x = PAD.l + slot * i + (slot - bw) / 2
+          const empty = b.value <= 0
+          const h = empty ? 0 : Math.max(2, base - y(b.value))
           return (
-            <rect
-              key={i}
-              x={x}
-              y={y(b.value)}
-              width={w}
-              height={Math.max(0, H - PAD.b - y(b.value))}
-              rx={2}
-              className={i === sel ? 'bar sel' : 'bar'}
-            />
+            <g key={i}>
+              {empty && b.current ? (
+                <rect x={x} y={base - 22} width={bw} height={22} rx={3} className="bar-empty" />
+              ) : (
+                <rect
+                  x={x}
+                  y={base - h}
+                  width={bw}
+                  height={h}
+                  rx={3}
+                  className={`bar${b.current ? ' current' : ''}${i === sel ? ' sel' : ''}`}
+                />
+              )}
+              {!empty && (
+                <text x={x + bw / 2} y={base - h - 4} textAnchor="middle" className="bar-value" fontSize={valueSize}>
+                  {Math.round(b.value * 10) / 10}
+                </text>
+              )}
+              {showAxis(i) && (
+                <text x={x + bw / 2} y={H - 8} textAnchor="middle" className="chart-axis">
+                  {b.axis}
+                </text>
+              )}
+            </g>
           )
         })}
-        <text x={PAD.l} y={H - 6} className="chart-axis">
-          älter
-        </text>
-        <text x={W - PAD.r} y={H - 6} textAnchor="end" className="chart-axis">
-          neuer
-        </text>
+        {average != null && average > 0 && (
+          <g>
+            <line x1={PAD.l} x2={W - PAD.r} y1={y(average)} y2={y(average)} className="chart-dash avg" />
+            <text x={PAD.l} y={y(average) - 3} className="chart-axis avg-label">
+              Ø {Math.round(average * 10) / 10}
+            </text>
+          </g>
+        )}
       </svg>
     </section>
   )

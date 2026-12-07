@@ -1693,33 +1693,199 @@ main.with-tabbar {
 
 /* --- Profil ------------------------------------------------------------------ */
 
-.profile-name {
-  padding: 0;
-  overflow: visible;
+.profile-head {
+  margin: var(--space-2) 0 var(--space-3);
 }
 
-.profile-name label {
-  margin-top: var(--space-2);
-  margin-bottom: var(--space-2);
+.profile-head p {
+  margin: 2px 0 0;
+}
+
+.profile-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.profile-title h1 {
+  margin: 0;
+}
+
+.profile-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent);
+  font-size: var(--fs-sm);
+}
+
+.profile-name-input {
+  width: 100%;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
 }
 
 .profile-tiles {
-  margin: var(--space-2) 0;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
 }
 
+.profile-tiles .record {
+  padding: var(--space-3) var(--space-2);
+  text-align: center;
+}
+
+.profile-tiles .record strong {
+  font-size: var(--fs-xl);
+}
+
+/* Segmented Control */
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  margin: 0 0 var(--space-3);
+  border-radius: var(--r-md);
+  background: var(--pill);
+}
+
+.segmented button {
+  flex: 1;
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: calc(var(--r-md) - 2px);
+  background: transparent;
+  color: var(--text, inherit);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium, 500);
+  white-space: nowrap;
+}
+
+.segmented button.on {
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
+  font-weight: var(--fw-bold);
+}
+
+/* Balkendiagramm */
 .bar {
   fill: var(--accent);
   opacity: 0.45;
 }
 
+.bar.current,
 .bar.sel {
   opacity: 1;
+}
+
+.bar-empty {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  opacity: 0.6;
+}
+
+.bar-value {
+  fill: var(--text, currentColor);
+  font-weight: var(--fw-bold);
+}
+
+.chart-base {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.chart-dash {
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.chart-dash.avg {
+  stroke: var(--muted);
+}
+
+.chart-dash.guide {
+  stroke: var(--border);
+}
+
+.avg-label {
+  font-style: normal;
+}
+
+/* Sätze pro Muskelgruppe */
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+.section-title h3 {
+  margin: 0;
+}
+
+.info-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -10px -8px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+.info-toggle[aria-expanded='true'] {
+  color: var(--accent);
+}
+
+.info-text {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--r-md);
+  background: var(--pill-light);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.week-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-sm);
+}
+
+.week-nav button {
+  width: 44px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: var(--fs-xl);
+}
+
+.week-nav button:disabled {
+  color: var(--muted);
+  opacity: 0.4;
 }
 
 .group-bars {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
   margin: var(--space-2) 0 var(--space-3);
 }
 
@@ -1728,7 +1894,18 @@ main.with-tabbar {
   grid-template-columns: 86px 1fr 36px;
   align-items: center;
   gap: var(--space-2);
+  width: 100%;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
   font-size: var(--fs-sm);
+  text-align: left;
+}
+
+.group-row.zero {
+  color: var(--muted);
 }
 
 .group-row strong {
@@ -1736,16 +1913,71 @@ main.with-tabbar {
 }
 
 .group-track {
-  height: 12px;
+  position: relative;
+  height: 14px;
   border-radius: var(--r-sm);
-  background: var(--pill);
+  background: var(--pill-light);
   overflow: hidden;
 }
 
+.group-target {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--pill);
+}
+
 .group-fill {
+  position: relative;
   height: 100%;
   border-radius: var(--r-sm);
-  background: var(--accent);
+  background: var(--muted);
+}
+
+.group-fill.ok {
+  background: var(--done-strong);
+}
+
+.group-fill.high {
+  background: var(--orange);
+}
+
+.group-fill.zero {
+  background: transparent;
+}
+
+/* Verschachteltes Wochendiagramm einer Muskelgruppe: flach innerhalb der Karte */
+.group-bars .chart {
+  margin: var(--space-1) 0 var(--space-2);
+  padding: var(--space-2);
+  background: var(--pill-light);
+  box-shadow: none;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.legend .dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.legend .dot.ok {
+  background: var(--done-strong);
+}
+
+.legend .dot.high {
+  background: var(--orange);
 }
 
 /* --- Verlauf: Karte öffnet den Editor ------------------------------------ */

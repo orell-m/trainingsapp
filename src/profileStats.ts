@@ -52,6 +52,15 @@ export function groupWeights(ex: Exercise | undefined): Map<string, number> {
   return m
 }
 
+/** Addiert die gewichteten Sätze eines Trainings (ohne Aufwärm-Sätze) zu `acc`. */
+function addWorkoutSets(acc: Record<string, number>, w: Workout, exMap: Map<string, Exercise>) {
+  for (const e of w.exercises) {
+    const n = e.sets.filter((s) => s.type !== 'warmup').length
+    if (!n) continue
+    for (const [group, weight] of groupWeights(exMap.get(e.exerciseId))) acc[group] = (acc[group] ?? 0) + n * weight
+  }
+}
+
 /** Gewichtete Sätze pro Muskelgruppe und Woche (Aufwärm-Sätze zählen nicht). */
 export function setsPerGroupByWeek(
   workouts: Workout[],
@@ -61,14 +70,45 @@ export function setsPerGroupByWeek(
   const result = new Map<number, Record<string, number>>(weeks.map((w) => [w, {}]))
   for (const w of workouts) {
     const acc = result.get(weekStart(w.startedAt))
-    if (!acc) continue
-    for (const e of w.exercises) {
-      const n = e.sets.filter((s) => s.type !== 'warmup').length
-      if (!n) continue
-      for (const [group, weight] of groupWeights(exMap.get(e.exerciseId))) acc[group] = (acc[group] ?? 0) + n * weight
-    }
+    if (acc) addWorkoutSets(acc, w, exMap)
   }
   return result
+}
+
+/** Gewichtete Sätze pro Muskelgruppe für Trainings mit Beginn in [from, to). */
+export function setsPerGroupInRange(
+  workouts: Workout[],
+  exMap: Map<string, Exercise>,
+  from: number,
+  to: number,
+): Record<string, number> {
+  const acc: Record<string, number> = {}
+  for (const w of workouts) if (w.startedAt >= from && w.startedAt < to) addWorkoutSets(acc, w, exMap)
+  return acc
+}
+
+/** Mitternacht (Ortszeit) des Tages, `daysBack` Tage vor dem Zeitpunkt. */
+export function dayStart(t: number, daysBack = 0): number {
+  const d = new Date(t)
+  d.setHours(0, 0, 0, 0)
+  d.setDate(d.getDate() - daysBack)
+  return d.getTime()
+}
+
+/**
+ * Serie: Wochen in Folge mit mindestens einem Training. Die laufende Woche zählt mit, sobald sie ein
+ * Training hat; ist sie noch leer, reisst die Serie nicht ab, sondern zählt ab der letzten Woche.
+ */
+export function workoutStreak(workouts: Workout[], thisWeek: number): number {
+  const active = new Set(workouts.map((w) => weekStart(w.startedAt)))
+  const cursor = new Date(thisWeek)
+  if (!active.has(cursor.getTime())) cursor.setDate(cursor.getDate() - 7)
+  let n = 0
+  while (active.has(cursor.getTime())) {
+    n++
+    cursor.setDate(cursor.getDate() - 7)
+  }
+  return n
 }
 
 /** Muskelgruppen für die Anzeige; «Sonstige» nur, wenn dort Sätze vorkommen. */

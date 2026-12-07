@@ -1,13 +1,36 @@
 import { useMemo, useState } from 'react'
 import { BarChart } from '../components/BarChart'
-import { groupsIn, lastWeeks, setsPerGroupByWeek, weekStart, workoutsPerWeek } from '../profileStats'
+import { Icon } from '../components/Icon'
+import { Segmented } from '../components/Segmented'
+import {
+  dayStart,
+  groupsIn,
+  lastWeeks,
+  setsPerGroupByWeek,
+  setsPerGroupInRange,
+  workoutStreak,
+  workoutsPerWeek,
+} from '../profileStats'
 import { useExerciseMap, useStore } from '../store'
 import { fmtNum, useNow } from '../utils'
 
 const shortDate = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'short' })
+const axisDate = new Intl.DateTimeFormat('de-CH', { day: '2-digit', month: '2-digit' })
 const longDate = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'long', year: 'numeric' })
 
-const RANGES = [4, 8, 12, 26]
+const RANGES = [
+  { value: 4, label: '4W' },
+  { value: 8, label: '8W' },
+  { value: 12, label: '12W' },
+  { value: 26, label: '6M' },
+]
+/** Wochen, durch die man im Kalenderwochen-Modus blättern kann. */
+const MAX_WEEKS = 26
+/** Empfohlener Bereich harter Sätze pro Muskelgruppe und Woche für den Muskelaufbau. */
+const TARGET_LOW = 10
+const TARGET_HIGH = 20
+
+const round1 = (v: number) => Math.round(v * 10) / 10
 
 /** «30. Nov. – 6. Dez.» für die Woche, die am Montag `start` beginnt. */
 const weekLabel = (start: number) => {
@@ -16,122 +39,192 @@ const weekLabel = (start: number) => {
   return `${shortDate.format(start)} – ${shortDate.format(end)}`
 }
 
+/** Farbstufe eines Satzwertes im Verhältnis zum Zielbereich. */
+const level = (v: number) => (v <= 0 ? 'zero' : v < TARGET_LOW ? 'low' : v <= TARGET_HIGH ? 'ok' : 'high')
+
 export function Profile() {
   const name = useStore((s) => s.profileName)
   const setName = useStore((s) => s.setProfileName)
   const workouts = useStore((s) => s.workouts)
   const exMap = useExerciseMap()
 
-  // Montag der aktuellen Woche; ändert sich nur beim Wochenwechsel, auch wenn die App offen bleibt.
-  const thisWeek = weekStart(useNow(60_000))
+  // Ändert sich nur beim Wechsel von Tag bzw. Woche, auch wenn die App offen bleibt.
+  const now = useNow(60_000)
+  const today = dayStart(now)
+  const allWeeks = useMemo(() => lastWeeks(now, MAX_WEEKS), [now])
+  const thisWeek = allWeeks[allWeeks.length - 1]
+
+  const [editing, setEditing] = useState(false)
   const [weeksBack, setWeeksBack] = useState(8)
-  const [weekPick, setWeekPick] = useState<number | null>(null)
-  const [group, setGroup] = useState('Brust')
+  const [mode, setMode] = useState<'rolling' | 'week'>('rolling')
+  const [weekIdx, setWeekIdx] = useState(MAX_WEEKS - 1)
+  const [open, setOpen] = useState<string | null>(null)
+  const [info, setInfo] = useState(false)
 
-  const weeks = useMemo(() => lastWeeks(thisWeek, weeksBack), [thisWeek, weeksBack])
-  const perWeek = useMemo(() => workoutsPerWeek(workouts, weeks), [workouts, weeks])
-  const sets = useMemo(() => setsPerGroupByWeek(workouts, exMap, weeks), [workouts, exMap, weeks])
-  const groups = groupsIn(sets.values())
+  const weeks = allWeeks.slice(-weeksBack)
+  const perWeekAll = useMemo(() => workoutsPerWeek(workouts, allWeeks), [workouts, allWeeks])
+  const perWeek = perWeekAll.slice(-weeksBack)
+  const setsByWeek = useMemo(() => setsPerGroupByWeek(workouts, exMap, allWeeks), [workouts, exMap, allWeeks])
 
-  const currentWeek = weeks[weeks.length - 1]
-  const week = weekPick != null && sets.has(weekPick) ? weekPick : currentWeek
-  const weekSets = sets.get(week) ?? {}
-  const maxSets = Math.max(1, ...groups.map((g) => weekSets[g] ?? 0))
-
-  const first = workouts.length ? Math.min(...workouts.map((w) => w.startedAt)) : null
+  // Ø über abgeschlossene Wochen des Zeitraums (die laufende Woche ist noch nicht fertig).
+  const done = perWeek.slice(0, -1)
+  const avg = done.length ? done.reduce((a, b) => a + b, 0) / done.length : 0
+  const streak = workoutStreak(workouts, thisWeek)
   const total = workouts.length
-  const nameOf = (w: number) => (w === currentWeek ? 'Diese Woche' : w === weeks[weeks.length - 2] ? 'Letzte Woche' : null)
+  const first = total ? Math.min(...workouts.map((w) => w.startedAt)) : null
 
-  const fmtSets = (v: number) => `${fmtNum(Math.round(v * 10) / 10)} Sätze`
+  // Sätze pro Muskelgruppe: letzte 7 Tage (rollend, inkl. heute) oder eine Kalenderwoche.
+  const shownWeek = allWeeks[weekIdx]
+  const weekSets = useMemo(
+    () =>
+      mode === 'rolling'
+        ? setsPerGroupInRange(workouts, exMap, dayStart(today, 6), dayStart(today, -1))
+        : (setsByWeek.get(shownWeek) ?? {}),
+    [mode, workouts, exMap, today, setsByWeek, shownWeek],
+  )
+  const groups = groupsIn(setsByWeek.values()).concat(groupsIn([weekSets]).filter((g) => !groupsIn(setsByWeek.values()).includes(g)))
+  const sorted = [...groups].sort((a, b) => (weekSets[b] ?? 0) - (weekSets[a] ?? 0) || groups.indexOf(a) - groups.indexOf(b))
+  const scale = Math.max(TARGET_HIGH + 4, ...groups.map((g) => (weekSets[g] ?? 0) * 1.05))
+
+  const finishEdit = () => setEditing(false)
 
   return (
     <div className="page">
-      <h1>{name.trim() ? name.trim() : 'Profil'}</h1>
-
-      <div className="form-body profile-name">
-        <label>
-          Dein Name
-          <input placeholder="z. B. Orell" value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
+      <div className="profile-head">
+        {editing ? (
+          <input
+            className="profile-name-input"
+            autoFocus
+            aria-label="Dein Name"
+            placeholder="Dein Name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onBlur={finishEdit}
+            onKeyDown={(e) => e.key === 'Enter' && finishEdit()}
+          />
+        ) : (
+          <button className="profile-title" onClick={() => setEditing(true)} aria-label="Namen bearbeiten">
+            <h1>{name.trim() || 'Profil'}</h1>
+            <span className="profile-edit">
+              <Icon name="edit" size={18} />
+              {!name.trim() && 'Name hinzufügen'}
+            </span>
+          </button>
+        )}
+        <p className="muted small">{first ? `${total} Trainings seit ${longDate.format(first)}` : 'Noch keine Trainings'}</p>
       </div>
 
       <div className="record-grid profile-tiles">
         <div className="record">
-          <small>Trainings gesamt</small>
-          <strong>{total}</strong>
-          <span>{first ? `seit ${longDate.format(first)}` : 'noch keine'}</span>
+          <small>Diese Woche</small>
+          <strong>{perWeekAll[perWeekAll.length - 1]}</strong>
         </div>
         <div className="record">
-          <small>Diese Woche</small>
-          <strong>{perWeek[perWeek.length - 1]}</strong>
-          <span>Ø {fmtNum(Math.round((perWeek.reduce((a, b) => a + b, 0) / perWeek.length) * 10) / 10)} pro Woche (letzte {weeksBack})</span>
+          <small>Ø pro Woche</small>
+          <strong>{fmtNum(round1(avg))}</strong>
+        </div>
+        <div className="record">
+          <small>Serie</small>
+          <strong>{streak}</strong>
+          <span>{streak === 1 ? 'Woche' : 'Wochen'}</span>
         </div>
       </div>
 
-      <div className="form-body profile-name">
-        <label>
-          Zeitraum
-          <select value={weeksBack} onChange={(e) => setWeeksBack(Number(e.target.value))}>
-            {RANGES.map((n) => (
-              <option key={n} value={n}>
-                Letzte {n} Wochen
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <Segmented label="Zeitraum" options={RANGES} value={weeksBack} onChange={setWeeksBack} />
 
       <BarChart
         title="Trainings pro Woche"
-        bars={weeks.map((w, i) => ({ label: weekLabel(w), value: perWeek[i] }))}
+        bars={weeks.map((w, i) => ({
+          label: weekLabel(w),
+          axis: axisDate.format(w),
+          value: perWeek[i],
+          current: i === weeks.length - 1,
+        }))}
         format={(v) => `${v} ${v === 1 ? 'Training' : 'Trainings'}`}
+        average={avg}
       />
 
-      <h3 className="detail-section">Sätze pro Muskelgruppe</h3>
-      <p className="muted small">
-        Pro Satz zählt der Hauptmuskel voll, ein Nebenmuskel halb und ein nur leicht beteiligter Muskel ein Viertel. Aufwärm-Sätze zählen nicht.
-      </p>
-
-      <div className="form-body profile-name">
-        <label>
-          Woche
-          <select value={week} onChange={(e) => setWeekPick(Number(e.target.value))}>
-            {[...weeks].reverse().map((w) => (
-              <option key={w} value={w}>
-                {nameOf(w) ? `${nameOf(w)} (${weekLabel(w)})` : weekLabel(w)}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="section-title">
+        <h3>Sätze pro Muskelgruppe</h3>
+        <button className="info-toggle" aria-label="Zählweise erklären" aria-expanded={info} onClick={() => setInfo((v) => !v)}>
+          <Icon name="info" size={20} />
+        </button>
       </div>
+      {info && (
+        <p className="info-text">
+          Pro Satz zählt der Hauptmuskel voll, ein Nebenmuskel halb und ein nur leicht beteiligter Muskel ein Viertel.
+          Aufwärm-Sätze zählen nicht. Die Empfehlung für den Muskelaufbau liegt bei {TARGET_LOW}–{TARGET_HIGH} Sätzen pro
+          Muskelgruppe und Woche.
+        </p>
+      )}
+
+      <Segmented
+        label="Zeitfenster"
+        options={[
+          { value: 'rolling', label: 'Letzte 7 Tage' },
+          { value: 'week', label: 'Kalenderwoche' },
+        ]}
+        value={mode}
+        onChange={setMode}
+      />
+      {mode === 'week' && (
+        <div className="week-nav">
+          <button aria-label="Vorherige Woche" disabled={weekIdx === 0} onClick={() => setWeekIdx((i) => i - 1)}>
+            ‹
+          </button>
+          <span>{weekIdx === MAX_WEEKS - 1 ? 'Diese Woche' : weekLabel(shownWeek)}</span>
+          <button aria-label="Nächste Woche" disabled={weekIdx === MAX_WEEKS - 1} onClick={() => setWeekIdx((i) => i + 1)}>
+            ›
+          </button>
+        </div>
+      )}
 
       <div className="group-bars">
-        {groups.map((g) => (
-          <div key={g} className="group-row">
-            <span>{g}</span>
-            <div className="group-track">
-              <div className="group-fill" style={{ width: `${((weekSets[g] ?? 0) / maxSets) * 100}%` }} />
+        {sorted.map((g) => {
+          const v = weekSets[g] ?? 0
+          const lv = level(v)
+          const expanded = open === g
+          return (
+            <div key={g}>
+              <button className={`group-row ${lv}`} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : g)}>
+                <span>{g}</span>
+                <div className="group-track">
+                  <div
+                    className="group-target"
+                    style={{ left: `${(TARGET_LOW / scale) * 100}%`, width: `${((TARGET_HIGH - TARGET_LOW) / scale) * 100}%` }}
+                  />
+                  <div className={`group-fill ${lv}`} style={{ width: `${(v / scale) * 100}%` }} />
+                </div>
+                <strong>{fmtNum(round1(v))}</strong>
+              </button>
+              {expanded && (
+                <BarChart
+                  title={`${g}: Sätze pro Woche`}
+                  bars={weeks.map((w) => ({
+                    label: weekLabel(w),
+                    axis: axisDate.format(w),
+                    value: round1(setsByWeek.get(w)?.[g] ?? 0),
+                    current: w === thisWeek,
+                  }))}
+                  format={(x) => `${fmtNum(x)} Sätze`}
+                  guides={[TARGET_LOW, TARGET_HIGH]}
+                />
+              )}
             </div>
-            <strong>{fmtNum(Math.round((weekSets[g] ?? 0) * 10) / 10)}</strong>
-          </div>
-        ))}
+          )
+        })}
       </div>
-
-      <div className="form-body profile-name">
-        <label>
-          Muskelgruppe im Verlauf
-          <select value={group} onChange={(e) => setGroup(e.target.value)}>
-            {groups.map((g) => (
-              <option key={g}>{g}</option>
-            ))}
-          </select>
-        </label>
+      <div className="legend">
+        <span>
+          <i className="dot low" /> unter {TARGET_LOW}
+        </span>
+        <span>
+          <i className="dot ok" /> {TARGET_LOW}–{TARGET_HIGH} (Ziel)
+        </span>
+        <span>
+          <i className="dot high" /> über {TARGET_HIGH}
+        </span>
       </div>
-      <BarChart
-        title={`Sätze pro Woche: ${group}`}
-        bars={weeks.map((w) => ({ label: weekLabel(w), value: Math.round((sets.get(w)?.[group] ?? 0) * 10) / 10 }))}
-        format={fmtSets}
-      />
     </div>
   )
 }
