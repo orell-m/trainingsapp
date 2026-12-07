@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { notice } from '../dialogs'
 import { useExerciseMap, useStore } from '../store'
 import type { ExerciseEntry, RestTimer, SetEntry, SetType, WeightUnit } from '../types'
 import { REST_OPTIONS, fmtNum, fmtRest, fmtSet, setBadge, uid, unlockAudio } from '../utils'
@@ -347,7 +348,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetD
               : {
                   label: 'Supersatz erstellen',
                   icon: 'superset',
-                  onClick: () => (exercises.length > 1 ? setSheet({ kind: 'superset', ei }) : alert('Füge zuerst eine weitere Übung hinzu.')),
+                  onClick: () => (exercises.length > 1 ? setSheet({ kind: 'superset', ei }) : void notice('Füge zuerst eine weitere Übung hinzu.')),
                 },
             { label: 'Präferenzen', icon: 'sliders', detail: '', onClick: () => setSheet({ kind: 'prefs', ei }) },
             { label: 'Ausführung anzeigen', icon: 'info', onClick: () => setDetail(ex.exerciseId) },

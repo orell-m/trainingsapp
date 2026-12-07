@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import { ask } from '../dialogs'
 import { ExerciseList } from '../components/ExerciseList'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { ReviewDialog } from '../components/ReviewDialog'
@@ -22,44 +23,55 @@ export function ActiveWorkout() {
   const nav = useNavigate()
   const now = useNow(1000)
   const [picker, setPicker] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   /** Gesetzt, sobald die Review-Abfrage offen ist; enthält die Wahl zum Routine-Update. */
   const [reviewFor, setReviewFor] = useState<{ update: boolean } | null>(null)
 
-  if (!active) return <Navigate to="/" replace />
+  // Beim Beenden sorgt die Seite selbst für das Ziel (Verlauf); nur sonst zurück zur Startseite.
+  if (!active) return leaving ? null : <Navigate to="/" replace />
 
   const allSets = active.exercises.flatMap((e) => e.sets)
   const doneSets = allSets.filter((s) => s.done)
   const doneVolume = volume(active.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })))
 
-  const discard = () => {
-    if (!confirm('Training verwerfen? Alle Eingaben gehen verloren.')) return
+  const discard = async () => {
+    if (!(await ask('Training verwerfen? Alle Eingaben gehen verloren.', { confirmLabel: 'Verwerfen', danger: true })))
+      return
     discardWorkout()
     nav('/')
   }
 
-  const finish = () => {
+  const finish = async () => {
     if (doneSets.length === 0) {
-      if (confirm('Noch kein Set abgehakt. Training verwerfen?')) {
+      if (await ask('Noch kein Set abgehakt. Training verwerfen?', { confirmLabel: 'Verwerfen', danger: true })) {
         discardWorkout()
         nav('/')
       }
       return
     }
     const open = allSets.length - doneSets.length
-    if (open > 0 && !confirm(`${open} Set(s) sind nicht abgehakt und werden nicht gespeichert. Training beenden?`))
+    if (
+      open > 0 &&
+      !(await ask(`${open} Set(s) sind nicht abgehakt und werden nicht gespeichert. Training beenden?`, {
+        confirmLabel: 'Beenden',
+      }))
+    )
       return
     const tpl = templates.find((t) => t.id === active.templateId)
     const update =
       !!tpl &&
       templateDiffers(tpl, active) &&
-      confirm(`Routine „${tpl.name}“ mit den Werten dieses Trainings aktualisieren?`)
+      (await ask(`Routine „${tpl.name}“ mit den Werten dieses Trainings aktualisieren?`, {
+        confirmLabel: 'Aktualisieren',
+        cancelLabel: 'Nicht ändern',
+      }))
     setReviewFor({ update })
   }
 
   const saveWorkout = (review: WorkoutReview | null) => {
-    // Erst navigieren: Sonst leitet die Seite beim Wegfall des Trainings auf die Startseite um.
-    nav('/verlauf')
+    setLeaving(true)
     finishWorkout(reviewFor?.update ?? false, review)
+    nav('/verlauf')
   }
 
   return (

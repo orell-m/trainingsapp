@@ -1,4 +1,5 @@
 import { HashRouter, Navigate, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
+import { DialogHost } from './components/DialogHost'
 import { RestWatcher } from './components/Rest'
 import { ActiveWorkout } from './pages/ActiveWorkout'
 import { History } from './pages/History'
@@ -47,6 +48,7 @@ export default function App() {
   return (
     <HashRouter>
       <RestWatcher />
+      <DialogHost />
       <Routes>
         <Route element={<TabLayout />}>
           <Route path="/" element={<Home />} />

@@ -1325,3 +1325,43 @@ main.with-tabbar {
 .review-detail p {
   margin: 4px 0;
 }
+
+/* --- Rückfrage-Dialoge ------------------------------------------------------- */
+
+.dialog-overlay {
+  z-index: 200;
+}
+
+.dialog {
+  width: 100%;
+  max-width: 360px;
+  padding: 20px 16px 16px;
+  border-radius: 16px;
+  background: var(--bg);
+  animation: slide-up 0.15s ease-out;
+}
+
+.dialog p {
+  margin: 0 0 16px;
+  font-size: 17px;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.dialog-actions button {
+  flex: 1;
+}
+
+.btn-danger {
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 16px;
+  background: var(--red);
+  color: #fff;
+}

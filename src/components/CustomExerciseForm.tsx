@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { EQUIPMENT_LABELS, MUSCLES } from '../data/exercises'
+import { ask } from '../dialogs'
 import { deletePhoto, savePhoto, usePhoto } from '../photos'
 import { isExerciseUsed, useStore } from '../store'
 import type { Exercise } from '../types'
@@ -69,8 +70,8 @@ export function CustomExerciseForm({ exercise, initialName = '', onClose, onSave
     }
   }
 
-  const del = () => {
-    if (!exercise || !confirm(`Übung „${exercise.name}“ löschen?`)) return
+  const del = async () => {
+    if (!exercise || !(await ask(`Übung „${exercise.name}“ löschen?`, { confirmLabel: 'Löschen', danger: true }))) return
     cleanup(null)
     remove(exercise.id)
     onClose()

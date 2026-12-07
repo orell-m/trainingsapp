@@ -1,0 +1,24 @@
+import { useDialog } from '../dialogs'
+
+/** Zeigt die Dialoge aus dialogs.ts an. Einmal in der App einbinden. */
+export function DialogHost() {
+  const d = useDialog((s) => s.current)
+  if (!d) return null
+  return (
+    <div className="overlay center dialog-overlay" onClick={() => d.resolve(false)}>
+      <div className="dialog" role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <p>{d.message}</p>
+        <div className="dialog-actions">
+          {d.cancellable && (
+            <button className="btn-secondary" onClick={() => d.resolve(false)}>
+              {d.cancelLabel ?? 'Abbrechen'}
+            </button>
+          )}
+          <button className={d.danger ? 'btn-danger' : 'btn-primary'} autoFocus onClick={() => d.resolve(true)}>
+            {d.confirmLabel ?? 'OK'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

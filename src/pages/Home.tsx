@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ask } from '../dialogs'
 import { RoutinePreview } from '../components/RoutinePreview'
 import { Sheet } from '../components/Sheet'
 import { cloneExercises, useExerciseMap, useStore } from '../store'
@@ -17,8 +18,15 @@ export function Home() {
   const [menuFor, setMenuFor] = useState<Template | null>(null)
   const [previewFor, setPreviewFor] = useState<Template | null>(null)
 
-  const start = (templateId: string | null) => {
-    if (active && !confirm('Es läuft bereits ein Training. Verwerfen und neues starten?')) return
+  const start = async (templateId: string | null) => {
+    if (
+      active &&
+      !(await ask('Es läuft bereits ein Training. Verwerfen und neues starten?', {
+        confirmLabel: 'Verwerfen und starten',
+        danger: true,
+      }))
+    )
+      return
     startWorkout(templateId)
     nav('/training')
   }
@@ -112,7 +120,10 @@ export function Home() {
             {
               label: 'Löschen',
               danger: true,
-              onClick: () => confirm(`Routine „${menuFor.name}“ löschen?`) && deleteTemplate(menuFor.id),
+              onClick: async () => {
+                if (await ask(`Routine „${menuFor.name}“ löschen?`, { confirmLabel: 'Löschen', danger: true }))
+                  deleteTemplate(menuFor.id)
+              },
             },
           ]}
         />

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { ask } from '../dialogs'
 import { ExerciseList } from '../components/ExerciseList'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { RoutineMeta } from '../components/RoutineMeta'
@@ -26,8 +27,8 @@ export function RoutineEditor() {
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial)
 
-  const close = () => {
-    if (dirty && !confirm('Änderungen verwerfen?')) return
+  const close = async () => {
+    if (dirty && !(await ask('Änderungen verwerfen?', { confirmLabel: 'Verwerfen', danger: true }))) return
     nav('/')
   }
 
@@ -86,8 +87,8 @@ export function RoutineEditor() {
       {existing && (
         <button
           className="btn-danger-soft wide"
-          onClick={() => {
-            if (!confirm(`Routine „${existing.name}“ löschen?`)) return
+          onClick={async () => {
+            if (!(await ask(`Routine „${existing.name}“ löschen?`, { confirmLabel: 'Löschen', danger: true }))) return
             deleteTemplate(existing.id)
             nav('/')
           }}

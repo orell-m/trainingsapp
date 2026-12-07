@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { ask, notice } from '../dialogs'
 import { buildBackup, downloadBackup, parseBackup } from '../backup'
 import { useExerciseMap, useStore } from '../store'
 import { fmtDuration, fmtNum, fmtSet, trainingLoad, volume } from '../utils'
@@ -29,12 +30,15 @@ export function History() {
     try {
       const data = parseBackup(await file.text())
       const n = data.workouts.length
-      if (!confirm(`${n} Training(s) und ${data.templates.length} Routine(n) gefunden. Zu deinen Daten hinzufügen? Vorhandene bleiben unverändert.`))
-        return
+      const ok = await ask(
+        `${n} Training(s) und ${data.templates.length} Routine(n) gefunden. Zu deinen Daten hinzufügen? Vorhandene bleiben unverändert.`,
+        { confirmLabel: 'Hinzufügen' },
+      )
+      if (!ok) return
       const added = useStore.getState().importData(data)
-      alert(`${added.workouts} Training(s) und ${added.templates} Routine(n) hinzugefügt.`)
+      await notice(`${added.workouts} Training(s) und ${added.templates} Routine(n) hinzugefügt.`)
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Import fehlgeschlagen.')
+      await notice(e instanceof Error ? e.message : 'Import fehlgeschlagen.')
     }
   }
 
@@ -115,9 +119,10 @@ export function History() {
                 ))}
                 <button
                   className="btn-danger-soft wide"
-                  onClick={(ev) => {
+                  onClick={async (ev) => {
                     ev.stopPropagation()
-                    if (confirm('Training aus dem Verlauf löschen?')) deleteWorkout(w.id)
+                    if (await ask('Training aus dem Verlauf löschen?', { confirmLabel: 'Löschen', danger: true }))
+                      deleteWorkout(w.id)
                   }}
                 >
                   Training löschen
