@@ -19,6 +19,9 @@ interface CoachState {
   messages: CoachMessage[]
   /** Anzeige-Liste für die Blasen. */
   lines: ChatLine[]
+  /** Datenübersicht dieses Gesprächs. Wird beim ersten Senden gebaut und danach nicht mehr verändert (Cache). */
+  context: string | null
+  setContext: (context: string) => void
   addUser: (message: CoachMessage, line: ChatLine) => void
   /** `message` ist null, wenn die Antwort keinen Inhalt hat (z. B. bei einer Ablehnung). */
   addReply: (message: CoachMessage | null, line: ChatLine) => void
@@ -33,13 +36,19 @@ export const useCoach = create<CoachState>()(
     (set) => ({
       messages: [],
       lines: [],
+      context: null,
+      setContext: (context) => set({ context }),
       addUser: (message, line) => set((s) => ({ messages: [...s.messages, message], lines: [...s.lines, line] })),
       addReply: (message, line) =>
         set((s) => ({ messages: message ? [...s.messages, message] : s.messages, lines: [...s.lines, line] })),
       removeLastUser: () =>
-        set((s) => ({ messages: s.messages.slice(0, -1), lines: s.lines.slice(0, -1) })),
-      reset: () => set({ messages: [], lines: [] }),
+        set((s) => {
+          const messages = s.messages.slice(0, -1)
+          // Ohne Nachrichten gibt es kein laufendes Gespräch mehr: die Übersicht wird neu gebaut.
+          return { messages, lines: s.lines.slice(0, -1), context: messages.length ? s.context : null }
+        }),
+      reset: () => set({ messages: [], lines: [], context: null }),
     }),
-    { name: 'trainingsapp-coach', version: 1 },
+    { name: 'trainingsapp-coach', version: 2 },
   ),
 )

@@ -2906,3 +2906,31 @@ main.with-tabbar.no-pad {
   background: var(--red-weak);
   color: var(--red);
 }
+
+.chat-data-btn {
+  align-self: center;
+  margin-top: var(--space-2);
+  font-size: var(--fs-sm);
+}
+
+.data-hint {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+}
+
+.data-text {
+  max-height: 55dvh;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  overflow: auto;
+  border-top: 1px solid var(--hairline);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}

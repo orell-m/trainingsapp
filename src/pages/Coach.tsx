@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Markdown } from '../coach/Markdown'
+import { buildCoachContext } from '../coach/context'
 import { clearApiKey, getApiKey, setApiKey } from '../coach/apiKey'
 import { coachErrorMessage } from '../coach/client'
 import { askCoach, type CoachRequest } from '../coach/send'
 import { useCoach } from '../coach/store'
 import { Sheet } from '../components/Sheet'
 import { ask } from '../dialogs'
+import { useStore } from '../store'
 import { uid } from '../utils'
 
 /** Eingabe des API-Schlüssels mit kurzer Erklärung. */
@@ -62,6 +64,7 @@ export function Coach() {
   const [hasKey, setHasKey] = useState(() => !!getApiKey())
   const [changingKey, setChangingKey] = useState(false)
   const [menu, setMenu] = useState(false)
+  const [dataText, setDataText] = useState<string | null>(null)
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [live, setLive] = useState('')
@@ -83,13 +86,16 @@ export function Coach() {
     const store = useCoach.getState()
     const userMessage = { role: 'user' as const, content: text }
     const history = [...store.messages, userMessage]
+    // Die Übersicht wird zu Beginn eines Gesprächs gebaut und bleibt danach unverändert (Cache).
+    const context = store.messages.length && store.context ? store.context : buildCoachContext(useStore.getState())
+    if (context !== store.context) store.setContext(context)
     setError(null)
     setLive('')
     setInput('')
     setBusy(true)
     store.addUser(userMessage, { id: uid(), role: 'user', text })
     try {
-      const req = askCoach(history, setLive)
+      const req = askCoach(history, context, setLive)
       request.current = req
       const { message, text: reply, note } = await req.done
       useCoach.getState().addReply(message, { id: uid(), role: 'assistant', text: reply, note })
@@ -111,6 +117,12 @@ export function Coach() {
     request.current?.abort()
     useCoach.getState().reset()
     setError(null)
+  }
+
+  /** Text, den der Coach sieht: im laufenden Gespräch der gespeicherte, sonst der aktuelle. */
+  const showData = () => {
+    const { messages, context } = useCoach.getState()
+    setDataText(messages.length && context ? context : buildCoachContext(useStore.getState()))
   }
 
   const removeKey = async () => {
@@ -151,6 +163,9 @@ export function Coach() {
             {lines.length === 0 && !busy && (
               <p className="chat-empty">Stell dem Coach eine Frage zu Training, Technik oder Aufbau.</p>
             )}
+            <button type="button" className="text-btn chat-data-btn" onClick={showData}>
+              Welche Daten sieht der Coach?
+            </button>
             {lines.map((l) => (
               <div key={l.id} className={`bubble ${l.role}`}>
                 {l.role === 'assistant' ? l.text && <Markdown text={l.text} /> : <p>{l.text}</p>}
@@ -204,11 +219,30 @@ export function Coach() {
         </>
       )}
 
+      {dataText !== null && (
+        <div className="overlay" onClick={() => setDataText(null)}>
+          <div className="sheet data-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-group">
+              <div className="sheet-title">Das sieht der Coach</div>
+              <p className="data-hint">
+                Diese Übersicht wird mit jedem Gespräch an Anthropic gesendet (ca. {Math.round(dataText.length / 3.5 / 100) / 10}k
+                Tokens). Sie bleibt während eines Gesprächs gleich.
+              </p>
+              <pre className="data-text">{dataText}</pre>
+            </div>
+            <button className="sheet-btn cancel" onClick={() => setDataText(null)}>
+              Schliessen
+            </button>
+          </div>
+        </div>
+      )}
+
       {menu && (
         <Sheet
           onClose={() => setMenu(false)}
           actions={[
             { label: 'Neues Gespräch', onClick: () => void newChat() },
+            { label: 'Welche Daten sieht der Coach?', onClick: showData },
             { label: 'API-Schlüssel ändern', onClick: () => setChangingKey(true) },
             { label: 'API-Schlüssel löschen', danger: true, onClick: () => void removeKey() },
           ]}

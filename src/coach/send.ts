@@ -1,5 +1,5 @@
 import { createClient, COACH_MODEL } from './client'
-import { SYSTEM_PROMPT } from './prompt'
+import { COACH_INSTRUCTIONS } from './prompt'
 import type { CoachMessage } from './store'
 
 /** Laufende Anfrage: Antwort abwarten oder abbrechen. */
@@ -19,7 +19,7 @@ const textOf = (content: { type: string; text?: string }[]) =>
  * Schickt den Verlauf an den Coach und streamt die Antwort. `onText` bekommt den bisherigen Text.
  * Wirft bei Fehlern (siehe coachErrorMessage), auch bei Abbruch.
  */
-export function askCoach(messages: CoachMessage[], onText: (text: string) => void): CoachRequest {
+export function askCoach(messages: CoachMessage[], context: string, onText: (text: string) => void): CoachRequest {
   const client = createClient()
   const stream = client.beta.messages.stream({
     model: COACH_MODEL,
@@ -28,7 +28,11 @@ export function askCoach(messages: CoachMessage[], onText: (text: string) => voi
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
     cache_control: { type: 'ephemeral' },
-    system: SYSTEM_PROMPT,
+    // Zwei Blöcke: feste Anweisungen, dann die Datenübersicht (bleibt im Gespräch gleich, damit der Cache greift).
+    system: [
+      { type: 'text', text: COACH_INSTRUCTIONS },
+      { type: 'text', text: context },
+    ],
     messages,
   })
   stream.on('text', (_delta, snapshot) => onText(snapshot))
