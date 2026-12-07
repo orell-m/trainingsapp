@@ -29,7 +29,11 @@ export function History() {
         return (
           <article key={w.id} className="card" onClick={() => setOpen(expanded ? null : w.id)}>
             <h3>{w.name}</h3>
-            <p className="muted">{dateFmt.format(w.startedAt)}</p>
+            <p className="muted">
+              {dateFmt.format(w.startedAt)}
+              {w.location ? ` · ${w.location}` : ''}
+            </p>
+            {w.note && <p className="history-note">{w.note}</p>}
             <div className="stats compact">
               <div>
                 <small>Dauer</small>

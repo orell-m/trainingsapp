@@ -47,6 +47,9 @@ export function RoutinePreview({ template, onClose, onEdit, onStart }: Props) {
 
         <p className="muted preview-last">Zuletzt durchgeführt: {lastDone ? fmtAgo(lastDone) : 'noch nie'}</p>
 
+        {template.location?.trim() && <p className="preview-meta">Ort: {template.location}</p>}
+        {template.note?.trim() && <p className="preview-meta note">{template.note}</p>}
+
         <div className="preview-list">
           {template.exercises.length === 0 && <p className="empty">Diese Routine hat noch keine Übungen.</p>}
           {template.exercises.map((e) => {

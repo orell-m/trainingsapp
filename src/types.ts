@@ -55,6 +55,9 @@ export interface ExercisePrefs {
 export interface Template {
   id: string
   name: string
+  /** Notiz und Ort (z. B. Gym) für die ganze Routine. */
+  note?: string
+  location?: string
   exercises: ExerciseEntry[]
   createdAt: number
   updatedAt: number
@@ -64,6 +67,8 @@ export interface Workout {
   id: string
   templateId: string | null
   name: string
+  note?: string
+  location?: string
   startedAt: number
   finishedAt: number | null
   exercises: ExerciseEntry[]

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ExerciseList } from '../components/ExerciseList'
 import { ExercisePicker } from '../components/ExercisePicker'
+import { RoutineMeta } from '../components/RoutineMeta'
 import { newExercise, usePrevious, useStore } from '../store'
 import type { Template } from '../types'
 import { uid } from '../utils'
@@ -31,7 +32,13 @@ export function RoutineEditor() {
   }
 
   const save = () => {
-    saveTemplate({ ...draft, name: draft.name.trim() || 'Neue Routine', updatedAt: Date.now() })
+    saveTemplate({
+      ...draft,
+      name: draft.name.trim() || 'Neue Routine',
+      note: draft.note?.trim() || undefined,
+      location: draft.location?.trim() || undefined,
+      updatedAt: Date.now(),
+    })
     nav('/')
   }
 
@@ -53,6 +60,12 @@ export function RoutineEditor() {
         value={draft.name}
         autoFocus={!existing}
         onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+      />
+
+      <RoutineMeta
+        location={draft.location ?? ''}
+        note={draft.note ?? ''}
+        onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
       />
 
       {draft.exercises.length === 0 && (

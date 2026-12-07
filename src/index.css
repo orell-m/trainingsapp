@@ -1221,3 +1221,38 @@ main.with-tabbar {
   min-height: 0;
   overflow-y: auto;
 }
+
+.preview-meta {
+  margin: 4px 0 0;
+  font-size: 15px;
+}
+
+.preview-meta.note {
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+
+.routine-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+
+.routine-meta label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.routine-meta .label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.routine-meta input {
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--pill-light);
+  font-size: 16px;
+}

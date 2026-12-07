@@ -95,7 +95,7 @@ function moveExercise(list: ExerciseEntry[], ei: number, dir: -1 | 1): ExerciseE
 }
 
 /** Mitwachsendes, mehrzeiliges Textfeld. */
-function NoteField({
+export function NoteField({
   value,
   placeholder,
   autoFocus,

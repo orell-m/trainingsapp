@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { ExerciseList } from '../components/ExerciseList'
 import { ExercisePicker } from '../components/ExercisePicker'
+import { RoutineMeta } from '../components/RoutineMeta'
 import { RestTimerBar } from '../components/Rest'
 import { newExercise, templateDiffers, usePrevious, useStore } from '../store'
 import { fmtDuration, fmtNum, useNow, volume } from '../utils'
@@ -68,6 +69,12 @@ export function ActiveWorkout() {
         className="title-input"
         value={active.name}
         onChange={(e) => updateActive((w) => ({ ...w, name: e.target.value }))}
+      />
+
+      <RoutineMeta
+        location={active.location ?? ''}
+        note={active.note ?? ''}
+        onChange={(patch) => updateActive((w) => ({ ...w, ...patch }))}
       />
 
       <div className="stats">

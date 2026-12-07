@@ -133,6 +133,8 @@ export const useStore = create<State>()(
             id: uid(),
             templateId: tpl?.id ?? null,
             name: tpl?.name ?? 'Training',
+            note: tpl?.note,
+            location: tpl?.location,
             startedAt: Date.now(),
             finishedAt: null,
             exercises: tpl ? cloneExercises(tpl.exercises) : [],
@@ -147,6 +149,8 @@ export const useStore = create<State>()(
         if (!w) return
         const finished: Workout = {
           ...w,
+          note: w.note?.trim() || undefined,
+          location: w.location?.trim() || undefined,
           finishedAt: Date.now(),
           exercises: w.exercises
             .map((e) => ({ ...e, sets: e.sets.filter((x) => x.done) }))
@@ -160,7 +164,13 @@ export const useStore = create<State>()(
             updateTemplate && w.templateId
               ? s.templates.map((t) =>
                   t.id === w.templateId
-                    ? { ...t, exercises: cloneExercises(w.exercises), updatedAt: Date.now() }
+                    ? {
+                        ...t,
+                        exercises: cloneExercises(w.exercises),
+                        note: w.note?.trim() || undefined,
+                        location: w.location?.trim() || undefined,
+                        updatedAt: Date.now(),
+                      }
                     : t,
                 )
               : s.templates,
@@ -208,6 +218,20 @@ export const useStore = create<State>()(
     },
   ),
 )
+
+/** Bereits verwendete Orte (neueste zuerst) als Vorschläge für das Ortsfeld. */
+export function useKnownLocations() {
+  const workouts = useStore((s) => s.workouts)
+  const templates = useStore((s) => s.templates)
+  return useMemo(() => {
+    const seen = new Set<string>()
+    for (const x of [...workouts, ...templates]) {
+      const l = x.location?.trim()
+      if (l) seen.add(l)
+    }
+    return [...seen]
+  }, [workouts, templates])
+}
 
 export function useExerciseMap() {
   const custom = useStore((s) => s.customExercises)
