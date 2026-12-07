@@ -23,8 +23,8 @@ interface CoachState {
   context: string | null
   setContext: (context: string) => void
   addUser: (message: CoachMessage, line: ChatLine) => void
-  /** `message` ist null, wenn die Antwort keinen Inhalt hat (z. B. bei einer Ablehnung). */
-  addReply: (message: CoachMessage | null, line: ChatLine) => void
+  /** Neue API-Nachrichten einer Antwort (Antworten und Werkzeug-Ergebnisse); leer bei einer Ablehnung ohne Inhalt. */
+  addReply: (messages: CoachMessage[], line: ChatLine) => void
   /** Nimmt die letzte Nutzernachricht zurück (nach Fehler oder Abbruch). */
   removeLastUser: () => void
   reset: () => void
@@ -39,8 +39,7 @@ export const useCoach = create<CoachState>()(
       context: null,
       setContext: (context) => set({ context }),
       addUser: (message, line) => set((s) => ({ messages: [...s.messages, message], lines: [...s.lines, line] })),
-      addReply: (message, line) =>
-        set((s) => ({ messages: message ? [...s.messages, message] : s.messages, lines: [...s.lines, line] })),
+      addReply: (messages, line) => set((s) => ({ messages: [...s.messages, ...messages], lines: [...s.lines, line] })),
       removeLastUser: () =>
         set((s) => {
           const messages = s.messages.slice(0, -1)

@@ -2934,3 +2934,11 @@ main.with-tabbar.no-pad {
   user-select: text;
   -webkit-user-select: text;
 }
+
+.tool-status {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-style: italic;
+}

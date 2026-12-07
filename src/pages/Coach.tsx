@@ -68,6 +68,7 @@ export function Coach() {
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [live, setLive] = useState('')
+  const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const request = useRef<CoachRequest | null>(null)
   const area = useRef<HTMLTextAreaElement>(null)
@@ -75,7 +76,7 @@ export function Coach() {
   // Auto-Scroll ans Ende bei neuen Nachrichten und während die Antwort eintrifft.
   useEffect(() => {
     window.scrollTo({ top: document.documentElement.scrollHeight })
-  }, [lines.length, live, busy, error])
+  }, [lines.length, live, busy, error, status])
 
   // Laufende Anfrage beim Verlassen der Seite abbrechen.
   useEffect(() => () => request.current?.abort(), [])
@@ -95,10 +96,10 @@ export function Coach() {
     setBusy(true)
     store.addUser(userMessage, { id: uid(), role: 'user', text })
     try {
-      const req = askCoach(history, context, setLive)
+      const req = askCoach(history, context, { onText: setLive, onStatus: setStatus })
       request.current = req
-      const { message, text: reply, note } = await req.done
-      useCoach.getState().addReply(message, { id: uid(), role: 'assistant', text: reply, note })
+      const { messages, text: reply, note } = await req.done
+      useCoach.getState().addReply(messages, { id: uid(), role: 'assistant', text: reply, note })
     } catch (e) {
       // Nachricht zurücknehmen und ins Eingabefeld legen, damit nichts verloren geht.
       useCoach.getState().removeLastUser()
@@ -108,6 +109,7 @@ export function Coach() {
     } finally {
       request.current = null
       setLive('')
+      setStatus(null)
       setBusy(false)
     }
   }
@@ -174,7 +176,8 @@ export function Coach() {
             ))}
             {busy && (
               <div className="bubble assistant">
-                {live ? <Markdown text={live} /> : <span className="typing">Der Coach schreibt …</span>}
+                {live ? <Markdown text={live} /> : !status && <span className="typing">Der Coach schreibt …</span>}
+                {status && <span className="tool-status">{status}</span>}
               </div>
             )}
             {error && (

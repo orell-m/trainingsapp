@@ -136,36 +136,48 @@ function weeklySection(data: CoachData, exMap: Map<string, Exercise>, weeks: num
   return out
 }
 
-function recordsSection(data: CoachData, name: (id: string) => string): string[] {
+/** Bestleistungen einer Übung als Text (Gewicht, Körpergewicht oder Zeit); null ohne zählende Sätze. */
+export function recordText(workouts: Workout[], id: string): string | null {
+  const sessions = exerciseSessions(workouts, id)
+  if (sessions.length) {
+    const r = exerciseRecords(sessions)
+    const b = r.bestE1rm!
+    const m = r.maxWeight!
+    return `geschätztes 1RM ${fmtNum(round1(e1rm(b.weight, b.reps)))} kg (${fmtNum(b.weight)}×${b.reps}, ${dateFull.format(b.date)}); Höchstgewicht ${fmtNum(m.weight)} kg×${m.reps}`
+  }
+  const reps = exerciseRepSessions(workouts, id)
+  if (reps.length) return `Körpergewicht, meiste Wiederholungen in einem Satz: ${exerciseRepRecords(reps).mostReps!.reps}`
+  const time = exerciseTimeSessions(workouts, id)
+  if (time.length) return `Zeitübung, längster Satz: ${fmtSeconds(exerciseTimeRecords(time).longest!.seconds)}`
+  return null
+}
+
+/** Anzahl Trainings pro Übung (nur Trainings mit mindestens einem zählenden Satz). */
+export function exerciseCounts(workouts: Workout[]): Map<string, number> {
   const count = new Map<string, number>()
-  for (const w of data.workouts) {
+  for (const w of workouts) {
     for (const e of w.exercises) if (workSets(e).length) count.set(e.exerciseId, (count.get(e.exerciseId) ?? 0) + 1)
   }
-  const top = [...count].sort((a, b) => b[1] - a[1]).slice(0, TOP_EXERCISES)
+  return count
+}
+
+/** Alle Übungen (Bibliothek und eigene) nach ID. */
+export const exerciseMapOf = (data: Pick<CoachData, 'customExercises'>) =>
+  new Map<string, Exercise>([...EXERCISES, ...data.customExercises].map((e) => [e.id, e]))
+
+function recordsSection(data: CoachData, name: (id: string) => string): string[] {
+  const top = [...exerciseCounts(data.workouts)].sort((a, b) => b[1] - a[1]).slice(0, TOP_EXERCISES)
   const out = [`## Bestleistungen der ${TOP_EXERCISES} häufigsten Übungen (alle Trainings)`]
   for (const [id, n] of top) {
-    const sessions = exerciseSessions(data.workouts, id)
-    let text: string
-    if (sessions.length) {
-      const r = exerciseRecords(sessions)
-      const b = r.bestE1rm!
-      const m = r.maxWeight!
-      text = `geschätztes 1RM ${fmtNum(round1(e1rm(b.weight, b.reps)))} kg (${fmtNum(b.weight)}×${b.reps}, ${dateFull.format(b.date)}); Höchstgewicht ${fmtNum(m.weight)} kg×${m.reps}`
-    } else {
-      const reps = exerciseRepSessions(data.workouts, id)
-      const time = exerciseTimeSessions(data.workouts, id)
-      if (reps.length) text = `Körpergewicht, meiste Wiederholungen in einem Satz: ${exerciseRepRecords(reps).mostReps!.reps}`
-      else if (time.length) text = `Zeitübung, längster Satz: ${fmtSeconds(exerciseTimeRecords(time).longest!.seconds)}`
-      else continue
-    }
-    out.push(`- ${name(id)} (${n} Trainings): ${text}`)
+    const text = recordText(data.workouts, id)
+    if (text) out.push(`- ${name(id)} (${n} Trainings): ${text}`)
   }
   if (out.length === 1) out.push('- (noch keine Daten)')
   return out
 }
 
 function build(data: CoachData, now: number, tier: Tier, omitBefore = 0): string {
-  const exMap = new Map<string, Exercise>([...EXERCISES, ...data.customExercises].map((e) => [e.id, e]))
+  const exMap = exerciseMapOf(data)
   const name = (id: string) => exMap.get(id)?.name ?? 'Unbekannte Übung'
   const weeks = lastWeeks(now, WEEKS)
   const since = weeks[0]
