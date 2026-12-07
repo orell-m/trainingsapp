@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   e1rm,
   exerciseRecords,
@@ -19,8 +19,40 @@ export type StatsTab = 'history' | 'records' | 'charts'
 const dateFmt = new Intl.DateTimeFormat('de-CH', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
 const shortDate = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'short', year: 'numeric' })
 
-/** Verlauf, Rekorde und Diagramme einer Übung, berechnet aus den abgeschlossenen Trainings. */
+const DAY = 86_400_000
+const RANGES = [
+  { label: '1 Monat', days: 30 },
+  { label: '3 Monate', days: 91 },
+  { label: '6 Monate', days: 182 },
+  { label: '1 Jahr', days: 365 },
+  { label: 'Alles', days: 0 },
+]
+
+/** Verlauf, Rekorde und Diagramme einer Übung; bei den Diagrammen wählbare Zeitspanne. */
 export function ExerciseStats({ exerciseId, tab }: { exerciseId: string; tab: StatsTab }) {
+  // Beginn der Zeitspanne wird beim Antippen festgelegt (0: alle Trainings).
+  const [range, setRange] = useState({ days: 0, since: 0 })
+  return (
+    <div>
+      {tab === 'charts' && (
+        <div className="range-bar" role="group" aria-label="Zeitspanne">
+          {RANGES.map((r) => (
+            <button key={r.days} className={`chip small${range.days === r.days ? ' on' : ''}`}
+              onClick={() => setRange({ days: r.days, since: r.days ? Date.now() - r.days * DAY : 0 })}>
+              {r.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <StatsBody exerciseId={exerciseId} tab={tab} since={range.since} />
+    </div>
+  )
+}
+
+/** Verlauf, Rekorde und Diagramme einer Übung, berechnet aus den abgeschlossenen Trainings. */
+function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsTab; since: number }) {
+  // Diagramme zeigen nur Trainings ab `since`.
+  const recent = <T extends { date: number }>(xs: T[]) => xs.filter((x) => x.date >= since)
   const workouts = useStore((s) => s.workouts)
   const prefs = useStore((s) => s.exercisePrefs[exerciseId])
   const ex = useExerciseMap().get(exerciseId)
@@ -81,7 +113,7 @@ export function ExerciseStats({ exerciseId, tab }: { exerciseId: string; tab: St
         </div>
       )
     }
-    const asc = [...timeSessions].reverse()
+    const asc = recent([...timeSessions].reverse())
     return (
       <div>
         <LineChart title="Längste Zeit" points={asc.map((s) => ({ t: s.date, v: s.best }))} format={fmtSeconds} />
@@ -133,7 +165,7 @@ export function ExerciseStats({ exerciseId, tab }: { exerciseId: string; tab: St
         </div>
       )
     }
-    const asc = [...repSessions].reverse()
+    const asc = recent([...repSessions].reverse())
     const fmtReps = (v: number) => `${fmtNum(v)} Wdh.`
     return (
       <div>
@@ -221,7 +253,7 @@ export function ExerciseStats({ exerciseId, tab }: { exerciseId: string; tab: St
     }
 
     // Diagramme: ein Punkt pro Training, älteste zuerst.
-    const asc = [...sessions].reverse()
+    const asc = recent([...sessions].reverse())
     const series = (pick: (s: (typeof asc)[number]) => number) =>
       asc.map((s) => ({ t: s.date, v: Math.round((toUnit(pick(s), unit) ?? 0) * 10) / 10 }))
     const fmt = (v: number) => `${fmtNum(v)} ${unit}`

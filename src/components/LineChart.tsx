@@ -39,8 +39,8 @@ export function LineChart({ title, points, format }: Props) {
       <section className="chart">
         <h4>{title}</h4>
         <p className="muted">
-          {points.length === 1 ? `Bisher ein Training: ${format(points[0].v)}. ` : ''}
-          Noch zu wenig Daten für ein Diagramm (mindestens zwei Trainings).
+          {points.length === 1 ? `Ein Training: ${format(points[0].v)}. ` : ''}
+          Zu wenig Daten für ein Diagramm (mindestens zwei Trainings im Zeitraum).
         </p>
       </section>
     )

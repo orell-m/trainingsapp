@@ -2,6 +2,7 @@ import { HashRouter, Navigate, NavLink, Outlet, Route, Routes, useNavigate } fro
 import { DialogHost } from './components/DialogHost'
 import { RestWatcher } from './components/Rest'
 import { ActiveWorkout } from './pages/ActiveWorkout'
+import { Exercises } from './pages/Exercises'
 import { History } from './pages/History'
 import { Home } from './pages/Home'
 import { RoutineEditor } from './pages/RoutineEditor'
@@ -38,6 +39,9 @@ function TabLayout() {
           <NavLink to="/verlauf">
             <span className="tab-icon">🕘</span>Verlauf
           </NavLink>
+          <NavLink to="/uebungen">
+            <span className="tab-icon">📖</span>Übungen
+          </NavLink>
         </nav>
       </div>
     </>
@@ -53,6 +57,7 @@ export default function App() {
         <Route element={<TabLayout />}>
           <Route path="/" element={<Home />} />
           <Route path="/verlauf" element={<History />} />
+          <Route path="/uebungen" element={<Exercises />} />
         </Route>
         <Route path="/routine/neu" element={<RoutineEditor key="neu" />} />
         <Route path="/routine/:id" element={<RoutineEditor />} />

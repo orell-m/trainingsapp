@@ -1513,3 +1513,57 @@ main.with-tabbar {
 .set-row .span-2 {
   grid-column: span 2;
 }
+
+/* --- Übungen-Tab (Datenbank) --------------------------------------------- */
+
+.page > .search {
+  margin-bottom: 2px;
+}
+
+.chip-label {
+  flex-shrink: 0;
+  align-self: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.exercise-db {
+  display: flex;
+  flex-direction: column;
+}
+
+.db-item {
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+}
+
+.db-item {
+  padding: 8px 0;
+}
+
+.db-item strong,
+.db-item small {
+  display: block;
+}
+
+.db-item strong {
+  font-weight: 600;
+}
+
+.db-item small {
+  color: var(--muted);
+}
+
+.db-item small.db-used {
+  color: var(--accent);
+}
+
+/* --- Zeitspanne der Diagramme -------------------------------------------- */
+
+.range-bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 0 0 8px;
+  scrollbar-width: none;
+}
