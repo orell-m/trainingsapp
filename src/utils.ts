@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { ExerciseEntry, SetEntry, Workout, WeightUnit } from './types'
 
+/** Gewichte werden immer in kg gespeichert; lbs nur für Anzeige und Eingabe. */
+export const LBS_PER_KG = 2.20462
+
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -29,7 +32,7 @@ const TYPE_SUFFIX = { normal: '', warmup: ' (W)', failure: ' (F)', drop: ' (D)' 
 /** Formatiert ein Set, z. B. "13.5 kg × 10 (F)". Gewicht wird von kg in die gewünschte Einheit umgerechnet. */
 export function fmtSet(s: SetEntry, unit: WeightUnit = 'kg') {
   if (s.seconds != null) return `${fmtSeconds(s.seconds)}${TYPE_SUFFIX[s.type]}`
-  const w = s.weight != null ? `${fmtNum(unit === 'lbs' ? s.weight * 2.20462 : s.weight)} ${unit} × ` : ''
+  const w = s.weight != null ? `${fmtNum(unit === 'lbs' ? s.weight * LBS_PER_KG : s.weight)} ${unit} × ` : ''
   return `${w}${s.reps ?? '–'}${TYPE_SUFFIX[s.type]}`
 }
 

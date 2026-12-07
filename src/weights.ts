@@ -1,8 +1,8 @@
 import type { BarId, Exercise, ExercisePrefs, SetEntry, WeightUnit } from './types'
-import { uid } from './utils'
+import { LBS_PER_KG, uid } from './utils'
 
 // Gewichte werden immer in kg gespeichert; die Einheit betrifft nur Anzeige und Eingabe.
-export const LBS_PER_KG = 2.20462
+export { LBS_PER_KG }
 
 export const toUnit = (kg: number | null | undefined, unit: WeightUnit) =>
   kg == null ? null : unit === 'lbs' ? kg * LBS_PER_KG : kg

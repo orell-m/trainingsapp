@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { BarChart } from '../components/BarChart'
-import { groupsIn, lastWeeks, setsPerGroupByWeek, workoutsPerWeek } from '../profileStats'
+import { groupsIn, lastWeeks, setsPerGroupByWeek, weekStart, workoutsPerWeek } from '../profileStats'
 import { useExerciseMap, useStore } from '../store'
-import { fmtNum } from '../utils'
+import { fmtNum, useNow } from '../utils'
 
 const shortDate = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'short' })
 const longDate = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -22,12 +22,13 @@ export function Profile() {
   const workouts = useStore((s) => s.workouts)
   const exMap = useExerciseMap()
 
-  const [now] = useState(() => Date.now())
+  // Montag der aktuellen Woche; ändert sich nur beim Wochenwechsel, auch wenn die App offen bleibt.
+  const thisWeek = weekStart(useNow(60_000))
   const [weeksBack, setWeeksBack] = useState(8)
   const [weekPick, setWeekPick] = useState<number | null>(null)
   const [group, setGroup] = useState('Brust')
 
-  const weeks = useMemo(() => lastWeeks(now, weeksBack), [now, weeksBack])
+  const weeks = useMemo(() => lastWeeks(thisWeek, weeksBack), [thisWeek, weeksBack])
   const perWeek = useMemo(() => workoutsPerWeek(workouts, weeks), [workouts, weeks])
   const sets = useMemo(() => setsPerGroupByWeek(workouts, exMap, weeks), [workouts, exMap, weeks])
   const groups = groupsIn(sets.values())

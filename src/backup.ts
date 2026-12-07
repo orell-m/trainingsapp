@@ -112,7 +112,8 @@ function parseWorkout(w: Record<string, unknown> & { id: string }): Workout | nu
     location: str(w.location),
     startedAt,
     finishedAt: num(w.finishedAt),
-    exercises: parseExercises(w.exercises, true),
+    // Abgeschlossene Trainings enthalten nur Übungen mit mindestens einem Set.
+    exercises: parseExercises(w.exercises, true).filter((e) => e.sets.length > 0),
     review: parseReview(w.review),
   })
 }

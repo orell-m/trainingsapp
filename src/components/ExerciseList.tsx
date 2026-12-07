@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { notice } from '../dialogs'
+import { ask, notice } from '../dialogs'
 import { useExerciseMap, useStore } from '../store'
 import type { ExerciseEntry, RestTimer, SetEntry, SetType, WeightUnit } from '../types'
 import { REST_OPTIONS, fmtNum, fmtRest, fmtSet, matchPrevious, setBadge, uid, unlockAudio } from '../utils'
@@ -536,9 +536,21 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetD
         <ExercisePicker
           single
           onClose={() => setReplaceFor(null)}
-          onAdd={([id]) => {
-            if (id) replaceExercise(replaceFor, id)
+          onAdd={async ([id]) => {
+            const ei = replaceFor
             setReplaceFor(null)
+            if (!id) return
+            // Abgehakte Sets gehören zur alten Übung und werden beim Ersetzen geleert.
+            const done = exercises[ei]?.sets.filter((s) => s.done).length ?? 0
+            if (
+              done > 0 &&
+              !(await ask(`${done} abgehakte(s) Set(s) werden geleert. Übung trotzdem ersetzen?`, {
+                confirmLabel: 'Ersetzen',
+                danger: true,
+              }))
+            )
+              return
+            replaceExercise(ei, id)
           }}
         />
       )}
