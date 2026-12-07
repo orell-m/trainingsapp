@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Geheimnisse und exportierte Trainingsdaten (nie committen)
+.env
+.env.*
+*.pem
+*.key
+*export*.json
+trainingsdaten*
