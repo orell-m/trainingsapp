@@ -43,6 +43,21 @@ export function setBadge(sets: SetEntry[], index: number) {
   return { label: String(n), cls: '' }
 }
 
+/**
+ * Ordnet jedem Set das passende Set der letzten Ausführung zu: Aufwärm-Sets den Aufwärm-Sets,
+ * Arbeits-Sets (normal, Versagen, Drop) den Arbeits-Sets, jeweils in ihrer Reihenfolge.
+ * So landet z. B. ein Aufwärmgewicht vom letzten Mal nie beim ersten Arbeits-Set.
+ */
+export function matchPrevious(sets: SetEntry[], previous: SetEntry[] | null): (SetEntry | undefined)[] {
+  if (!previous) return sets.map(() => undefined)
+  const isWarmup = (s: SetEntry) => s.type === 'warmup'
+  const prevWarmup = previous.filter(isWarmup)
+  const prevWork = previous.filter((s) => !isWarmup(s))
+  let w = 0
+  let k = 0
+  return sets.map((s) => (isWarmup(s) ? prevWarmup[w++] : prevWork[k++]))
+}
+
 export const volume = (exercises: ExerciseEntry[]) =>
   exercises.reduce(
     (sum, e) => sum + e.sets.reduce((s, x) => s + (x.weight ?? 0) * (x.reps ?? 0), 0),

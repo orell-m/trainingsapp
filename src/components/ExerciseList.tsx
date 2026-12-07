@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { notice } from '../dialogs'
 import { useExerciseMap, useStore } from '../store'
 import type { ExerciseEntry, RestTimer, SetEntry, SetType, WeightUnit } from '../types'
-import { REST_OPTIONS, fmtNum, fmtRest, fmtSet, setBadge, uid, unlockAudio } from '../utils'
+import { REST_OPTIONS, fmtNum, fmtRest, fmtSet, matchPrevious, setBadge, uid, unlockAudio } from '../utils'
 import { BAR_TYPES, barWeight, calcPlates, fromUnit, resolvePrefs, toUnit, warmupSets } from '../weights'
 import { ExerciseDetail } from './ExerciseDetail'
 import { ExercisePicker } from './ExercisePicker'
@@ -204,7 +204,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetD
   const toggleDone = (ei: number, si: number) => {
     const ex = exercises[ei]
     const s = ex.sets[si]
-    const prev = previous(ex.exerciseId)?.[si]
+    const prev = matchPrevious(ex.sets, previous(ex.exerciseId))[si]
     const done = !s.done
     const time = exMap.get(ex.exerciseId)?.tracking === 'time'
     const patch: Partial<SetEntry> = { done }
@@ -375,7 +375,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetD
   return (
     <>
       {exercises.map((ex, ei) => {
-        const prev = previous(ex.exerciseId)
+        const prev = matchPrevious(ex.sets, previous(ex.exerciseId))
         const prefs = prefsOf(ex.exerciseId)
         const { unit, bar } = prefs
         const group = ex.supersetId ? groups.get(ex.supersetId) : undefined
@@ -444,7 +444,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetD
 
             {ex.sets.map((s, si) => {
               const badge = setBadge(ex.sets, si)
-              const p = prev?.[si]
+              const p = prev[si]
               const shownWeight = toUnit(s.weight ?? (mode === 'workout' ? p?.weight : null), unit)
               const plates =
                 focusedWeight === s.id && bar.id !== 'none' && shownWeight != null
@@ -548,7 +548,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetD
           const s = e?.sets[plateFor.si]
           if (!e || !s) return null
           const { unit, bar } = prefsOf(e.exerciseId)
-          const kg = s.weight ?? previous(e.exerciseId)?.[plateFor.si]?.weight ?? null
+          const kg = s.weight ?? matchPrevious(e.sets, previous(e.exerciseId))[plateFor.si]?.weight ?? null
           return <PlateCalculator total={toUnit(kg, unit)} unit={unit} bar={bar} onClose={() => setPlateFor(null)} />
         })()}
     </>
