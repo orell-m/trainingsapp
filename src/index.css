@@ -1508,3 +1508,8 @@ main.with-tabbar {
   stroke: var(--bg);
   stroke-width: 2;
 }
+
+/* Zeit-Übungen: ein Feld statt Gewicht und Wiederholungen */
+.set-row .span-2 {
+  grid-column: span 2;
+}

@@ -83,3 +83,63 @@ export function exerciseRecords(sessions: Session[]): Records {
   }
   return { bestE1rm, maxWeight, perReps: [...byReps.values()].sort((a, b) => a.reps - b.reps) }
 }
+
+// --- Zeit-Übungen (Sätze nur mit Sekunden) ------------------------------------
+
+export interface TimeSet {
+  id: string
+  seconds: number
+  type: SetEntry['type']
+  workoutId: string
+  date: number
+}
+
+export interface TimeSession {
+  workoutId: string
+  date: number
+  location?: string
+  sets: TimeSet[]
+  /** Summe aller Sätze in Sekunden. */
+  total: number
+  /** Längster Einzelsatz in Sekunden. */
+  best: number
+}
+
+/** Trainings mit dieser Zeit-Übung, neueste zuerst. Aufwärm-Sets zählen nicht. */
+export function exerciseTimeSessions(workouts: Workout[], exerciseId: string): TimeSession[] {
+  const sessions: TimeSession[] = []
+  for (const w of workouts) {
+    const sets: TimeSet[] = w.exercises
+      .filter((e) => e.exerciseId === exerciseId)
+      .flatMap((e) => e.sets)
+      .filter((s) => s.type !== 'warmup' && s.seconds != null && s.seconds > 0)
+      .map((s) => ({ id: s.id, seconds: s.seconds!, type: s.type, workoutId: w.id, date: w.startedAt }))
+    if (!sets.length) continue
+    sessions.push({
+      workoutId: w.id,
+      date: w.startedAt,
+      location: w.location,
+      sets,
+      total: sets.reduce((n, s) => n + s.seconds, 0),
+      best: Math.max(...sets.map((s) => s.seconds)),
+    })
+  }
+  return sessions.sort((a, b) => b.date - a.date)
+}
+
+export interface TimeRecords {
+  /** Längster Einzelsatz (bei Gleichstand der neuere). */
+  longest: TimeSet | null
+  /** Training mit der meisten Gesamtzeit. */
+  mostTotal: TimeSession | null
+}
+
+export function exerciseTimeRecords(sessions: TimeSession[]): TimeRecords {
+  let longest: TimeSet | null = null
+  let mostTotal: TimeSession | null = null
+  for (const s of sessions) {
+    for (const x of s.sets) if (!longest || x.seconds > longest.seconds || (x.seconds === longest.seconds && x.date > longest.date)) longest = x
+    if (!mostTotal || s.total > mostTotal.total) mostTotal = s
+  }
+  return { longest, mostTotal }
+}

@@ -16,6 +16,10 @@ export function fmtDuration(totalSeconds: number) {
   return h ? `${h}:${pad(m)}:${pad(r)}` : `${m}:${pad(r)}`
 }
 
+/** Dauer eines Zeit-Satzes: "45 s" oder "1:15 min". */
+export const fmtSeconds = (sec: number) =>
+  sec < 60 ? `${fmtNum(sec)} s` : `${Math.floor(sec / 60)}:${pad(Math.round(sec % 60))} min`
+
 export const fmtRest = (sec: number) => (sec <= 0 ? 'Aus' : `${Math.floor(sec / 60)}:${pad(sec % 60)}`)
 
 export const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300]
@@ -24,6 +28,7 @@ const TYPE_SUFFIX = { normal: '', warmup: ' (W)', failure: ' (F)', drop: ' (D)' 
 
 /** Formatiert ein Set, z. B. "13.5 kg × 10 (F)". Gewicht wird von kg in die gewünschte Einheit umgerechnet. */
 export function fmtSet(s: SetEntry, unit: WeightUnit = 'kg') {
+  if (s.seconds != null) return `${fmtSeconds(s.seconds)}${TYPE_SUFFIX[s.type]}`
   const w = s.weight != null ? `${fmtNum(unit === 'lbs' ? s.weight * 2.20462 : s.weight)} ${unit} × ` : ''
   return `${w}${s.reps ?? '–'}${TYPE_SUFFIX[s.type]}`
 }

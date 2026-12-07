@@ -15,7 +15,7 @@ import type {
 import type { BackupData } from './backup'
 import { uid } from './utils'
 
-export type CustomExerciseInput = Pick<Exercise, 'name' | 'muscle' | 'equipment' | 'description' | 'photoId'>
+export type CustomExerciseInput = Pick<Exercise, 'name' | 'muscle' | 'equipment' | 'description' | 'photoId' | 'tracking'>
 
 const customExercise = (id: string, data: CustomExerciseInput): Exercise => ({
   ...data,
@@ -88,7 +88,7 @@ const signature = (exercises: ExerciseEntry[]) =>
       e.restSeconds,
       e.note?.trim() ?? '',
       e.supersetId ?? null,
-      e.sets.map((s) => [s.type, s.weight, s.reps]),
+      e.sets.map((s) => [s.type, s.weight, s.reps, s.seconds ?? null]),
     ]),
   )
 
@@ -204,12 +204,37 @@ export const useStore = create<State>()(
           const ids = new Set(existing.map((x) => x.id))
           return incoming.filter((x) => !ids.has(x.id))
         }
-        const templates = fresh(s.templates, data.templates)
-        const workouts = fresh(s.workouts, data.workouts)
+        const key = (name: string) => name.trim().toLowerCase()
+
+        // Eigene Übungen mit gleichem Namen wie schon vorhandene werden nicht doppelt angelegt;
+        // Verweise in importierten Trainings und Routinen zeigen dann auf die vorhandene Übung.
+        const byName = new Map(s.customExercises.map((e) => [key(e.name), e.id]))
+        const remap = new Map<string, string>()
+        const newCustom: Exercise[] = []
+        for (const e of fresh(s.customExercises, data.customExercises)) {
+          const same = byName.get(key(e.name))
+          if (same) remap.set(e.id, same)
+          else {
+            byName.set(key(e.name), e.id)
+            newCustom.push(e)
+          }
+        }
+        const fix = <T extends { exercises: ExerciseEntry[] }>(x: T): T =>
+          remap.size
+            ? { ...x, exercises: x.exercises.map((e) => ({ ...e, exerciseId: remap.get(e.exerciseId) ?? e.exerciseId })) }
+            : x
+
+        const templates = fresh(s.templates, data.templates).map(fix)
+        // Trainings ohne Routine werden einer Routine mit gleichem Namen zugeordnet.
+        const tplByName = new Map([...s.templates, ...templates].map((t) => [key(t.name), t.id]))
+        const workouts = fresh(s.workouts, data.workouts).map((w) => {
+          const fixed = fix(w)
+          return fixed.templateId ? fixed : { ...fixed, templateId: tplByName.get(key(fixed.name)) ?? null }
+        })
         set({
           templates: [...s.templates, ...templates],
           workouts: [...s.workouts, ...workouts].sort((a, b) => b.startedAt - a.startedAt),
-          customExercises: [...s.customExercises, ...fresh(s.customExercises, data.customExercises)],
+          customExercises: [...s.customExercises, ...newCustom],
           exercisePrefs: { ...data.exercisePrefs, ...s.exercisePrefs },
         })
         return { templates: templates.length, workouts: workouts.length }

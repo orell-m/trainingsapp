@@ -162,6 +162,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetD
         type: 'normal',
         weight: last?.weight ?? null,
         reps: last?.reps ?? null,
+        seconds: last?.seconds ?? null,
         done: false,
       }
       return { ...e, sets: [...e.sets, s] }
@@ -197,7 +198,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetD
     updateEx(ei, (e) => ({
       ...e,
       exerciseId,
-      sets: e.sets.map((s) => ({ ...s, weight: null, reps: null, done: false })),
+      sets: e.sets.map((s) => ({ ...s, weight: null, reps: null, seconds: null, done: false })),
     }))
 
   const toggleDone = (ei: number, si: number) => {
@@ -205,11 +206,16 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetD
     const s = ex.sets[si]
     const prev = previous(ex.exerciseId)?.[si]
     const done = !s.done
+    const time = exMap.get(ex.exerciseId)?.tracking === 'time'
     const patch: Partial<SetEntry> = { done }
     if (done) {
-      patch.weight = s.weight ?? prev?.weight ?? null
-      patch.reps = s.reps ?? prev?.reps ?? null
-      if (patch.reps == null) {
+      if (time) {
+        patch.seconds = s.seconds ?? prev?.seconds ?? null
+      } else {
+        patch.weight = s.weight ?? prev?.weight ?? null
+        patch.reps = s.reps ?? prev?.reps ?? null
+      }
+      if ((time ? patch.seconds : patch.reps) == null) {
         setShake(s.id)
         setTimeout(() => setShake(null), 400)
         return
@@ -335,7 +341,9 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetD
               icon: 'pin',
               onClick: () => setStickyOpen(ex.id),
             },
-            { label: 'Warm-up-Sets hinzufügen', icon: 'warmup', onClick: () => setSheet({ kind: 'warmup', ei }) },
+            ...(exMap.get(ex.exerciseId)?.tracking === 'time'
+              ? []
+              : [{ label: 'Warm-up-Sets hinzufügen', icon: 'warmup' as const, onClick: () => setSheet({ kind: 'warmup', ei }) }]),
             {
               label: 'Ruhezeiten aktualisieren',
               icon: 'timer',
@@ -373,6 +381,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetD
         const group = ex.supersetId ? groups.get(ex.supersetId) : undefined
         const showNote = !!ex.note?.trim() || noteOpen === ex.id
         const showSticky = !!prefs.stickyNote || stickyOpen === ex.id
+        const time = exMap.get(ex.exerciseId)?.tracking === 'time'
 
         return (
           <section
@@ -422,8 +431,14 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetD
             <div className="set-row header">
               <span>Set</span>
               <span>Vorherige</span>
-              <span>{unit}</span>
-              <span>Wiederh.</span>
+              {time ? (
+                <span className="span-2">Zeit (Sek.)</span>
+              ) : (
+                <>
+                  <span>{unit}</span>
+                  <span>Wiederh.</span>
+                </>
+              )}
               <span>{mode === 'workout' ? '✓' : ''}</span>
             </div>
 
@@ -444,25 +459,36 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, onSetD
                     <button
                       className="prev"
                       disabled={!p}
-                      onClick={() => p && updateSet(ei, si, { weight: p.weight, reps: p.reps })}
+                      onClick={() => p && updateSet(ei, si, { weight: p.weight, reps: p.reps, seconds: p.seconds ?? null })}
                     >
                       {p ? fmtSet(p, unit) : '—'}
                     </button>
-                    <NumInput
-                      className="cell"
-                      decimal
-                      value={toUnit(s.weight, unit)}
-                      placeholder={mode === 'workout' ? toUnit(p?.weight, unit) : null}
-                      onChange={(v) => updateSet(ei, si, { weight: fromUnit(v, unit) })}
-                      onFocus={() => setFocusedWeight(s.id)}
-                      onBlur={() => setFocusedWeight((f) => (f === s.id ? null : f))}
-                    />
-                    <NumInput
-                      className="cell"
-                      value={s.reps}
-                      placeholder={mode === 'workout' ? p?.reps : null}
-                      onChange={(v) => updateSet(ei, si, { reps: v })}
-                    />
+                    {time ? (
+                      <NumInput
+                        className="cell span-2"
+                        value={s.seconds ?? null}
+                        placeholder={mode === 'workout' ? p?.seconds : null}
+                        onChange={(v) => updateSet(ei, si, { seconds: v })}
+                      />
+                    ) : (
+                      <>
+                        <NumInput
+                          className="cell"
+                          decimal
+                          value={toUnit(s.weight, unit)}
+                          placeholder={mode === 'workout' ? toUnit(p?.weight, unit) : null}
+                          onChange={(v) => updateSet(ei, si, { weight: fromUnit(v, unit) })}
+                          onFocus={() => setFocusedWeight(s.id)}
+                          onBlur={() => setFocusedWeight((f) => (f === s.id ? null : f))}
+                        />
+                        <NumInput
+                          className="cell"
+                          value={s.reps}
+                          placeholder={mode === 'workout' ? p?.reps : null}
+                          onChange={(v) => updateSet(ei, si, { reps: v })}
+                        />
+                      </>
+                    )}
                     {mode === 'workout' ? (
                       <button
                         className={`check${s.done ? ' on' : ''}${shake === s.id ? ' shake' : ''}`}

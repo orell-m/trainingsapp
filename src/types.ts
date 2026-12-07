@@ -17,6 +17,8 @@ export interface Exercise {
   /** Fest hinterlegte Anleitung (nur Zusatz-Übungen); sonst lazy aus instructions.de.json. */
   instructions?: string[]
   custom?: boolean
+  /** 'time': Sätze werden nur als Zeit (Sekunden) erfasst, ohne Gewicht und Wiederholungen. */
+  tracking?: 'time'
   /** Eigene Übungen: Freitext-Beschreibung und Foto-ID in IndexedDB. */
   description?: string
   photoId?: string | null
@@ -27,6 +29,8 @@ export interface SetEntry {
   type: SetType
   weight: number | null
   reps: number | null
+  /** Dauer in Sekunden; nur bei Übungen mit tracking 'time'. */
+  seconds?: number | null
   /** Nur im laufenden Training relevant; in Routinen immer false. */
   done: boolean
 }

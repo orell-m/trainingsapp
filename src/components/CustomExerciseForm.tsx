@@ -24,6 +24,7 @@ export function CustomExerciseForm({ exercise, initialName = '', onClose, onSave
   const [muscle, setMuscle] = useState<string>(exercise?.muscle ?? MUSCLES[0])
   const [equipment, setEquipment] = useState(exercise?.equipment ?? '')
   const [description, setDescription] = useState(exercise?.description ?? '')
+  const [tracking, setTracking] = useState<'' | 'time'>(exercise?.tracking ?? '')
   const [photoId, setPhotoId] = useState(exercise?.photoId ?? null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -59,7 +60,14 @@ export function CustomExerciseForm({ exercise, initialName = '', onClose, onSave
   }
 
   const save = () => {
-    const data = { name: name.trim(), muscle, equipment: equipment || null, description: description.trim(), photoId }
+    const data = {
+      name: name.trim(),
+      muscle,
+      equipment: equipment || null,
+      description: description.trim(),
+      photoId,
+      tracking: tracking || undefined,
+    }
     if (!data.name) return
     cleanup(photoId)
     if (exercise) {
@@ -116,6 +124,14 @@ export function CustomExerciseForm({ exercise, initialName = '', onClose, onSave
             </select>
           </label>
         </div>
+
+        <label>
+          Erfassung
+          <select value={tracking} onChange={(e) => setTracking(e.target.value as '' | 'time')}>
+            <option value="">Gewicht und Wiederholungen</option>
+            <option value="time">Nur Zeit (z. B. Plank)</option>
+          </select>
+        </label>
 
         <label>
           Ausführung

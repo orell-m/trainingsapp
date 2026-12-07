@@ -1,7 +1,14 @@
 import { useMemo } from 'react'
-import { e1rm, exerciseRecords, exerciseSessions, type StatSet } from '../stats'
+import {
+  e1rm,
+  exerciseRecords,
+  exerciseSessions,
+  exerciseTimeRecords,
+  exerciseTimeSessions,
+  type StatSet,
+} from '../stats'
 import { useExerciseMap, useStore } from '../store'
-import { fmtNum } from '../utils'
+import { fmtNum, fmtSeconds } from '../utils'
 import { resolvePrefs, toUnit } from '../weights'
 import { LineChart } from './LineChart'
 
@@ -17,11 +24,67 @@ export function ExerciseStats({ exerciseId, tab }: { exerciseId: string; tab: St
   const ex = useExerciseMap().get(exerciseId)
   const { unit } = resolvePrefs(ex, prefs)
 
+  const isTime = ex?.tracking === 'time'
   const sessions = useMemo(() => exerciseSessions(workouts, exerciseId), [workouts, exerciseId])
+  const timeSessions = useMemo(() => exerciseTimeSessions(workouts, exerciseId), [workouts, exerciseId])
+  const timeRecords = useMemo(() => exerciseTimeRecords(timeSessions), [timeSessions])
   const records = useMemo(() => exerciseRecords(sessions), [sessions])
 
   const w = (kg: number) => `${fmtNum(toUnit(kg, unit))} ${unit}`
   const setText = (s: StatSet) => `${w(s.weight)} × ${s.reps}`
+
+  if (isTime) {
+    if (!timeSessions.length) {
+      return <p className="muted">Noch keine abgeschlossenen Trainings mit dieser Übung. Aufwärm-Sets zählen nicht.</p>
+    }
+    if (tab === 'history') {
+      return (
+        <div className="stats-history">
+          {timeSessions.map((s) => (
+            <article key={s.workoutId} className="card">
+              <h4>{dateFmt.format(s.date)}</h4>
+              {s.location && <p className="muted">{s.location}</p>}
+              <ol>
+                {s.sets.map((x) => (
+                  <li key={x.id}>
+                    {fmtSeconds(x.seconds)}
+                    {x.type === 'failure' && ' (F)'}
+                    {x.type === 'drop' && ' (D)'}
+                    {timeRecords.longest?.id === x.id && <span className="pr-badge">Rekord</span>}
+                  </li>
+                ))}
+              </ol>
+              <p className="muted">Gesamtzeit: {fmtSeconds(s.total)}</p>
+            </article>
+          ))}
+        </div>
+      )
+    }
+    if (tab === 'records') {
+      const { longest, mostTotal } = timeRecords
+      return (
+        <div className="record-grid">
+          <div className="record">
+            <small>Längste Zeit</small>
+            <strong>{fmtSeconds(longest!.seconds)}</strong>
+            <span>{shortDate.format(longest!.date)}</span>
+          </div>
+          <div className="record">
+            <small>Meiste Gesamtzeit</small>
+            <strong>{fmtSeconds(mostTotal!.total)}</strong>
+            <span>{shortDate.format(mostTotal!.date)}</span>
+          </div>
+        </div>
+      )
+    }
+    const asc = [...timeSessions].reverse()
+    return (
+      <div>
+        <LineChart title="Längste Zeit" points={asc.map((s) => ({ t: s.date, v: s.best }))} format={fmtSeconds} />
+        <LineChart title="Gesamtzeit pro Training" points={asc.map((s) => ({ t: s.date, v: s.total }))} format={fmtSeconds} />
+      </div>
+    )
+  }
 
   if (!sessions.length) {
     return <p className="muted">Noch keine abgeschlossenen Trainings mit dieser Übung. Aufwärm-Sets zählen nicht.</p>
