@@ -9,6 +9,8 @@ import type {
   RestTimer,
   SetEntry,
   Folder,
+  Goal,
+  GoalFocus,
   Template,
   Workout,
   WorkoutReview,
@@ -40,6 +42,8 @@ interface State {
   customExercises: Exercise[]
   templates: Template[]
   folders: Folder[]
+  /** Trainingsziele mit Zeitraum; das aktuelle hat kein Ende. */
+  goals: Goal[]
   /** Abgeschlossene Trainings, neuestes zuerst. */
   workouts: Workout[]
   active: Workout | null
@@ -57,6 +61,11 @@ interface State {
   snoozeBackupReminder: () => void
 
   setProfileName: (name: string) => void
+  /** Setzt ein neues Ziel; das bisherige aktuelle Ziel endet jetzt. */
+  setGoal: (input: { focus: GoalFocus; text?: string; note?: string }) => void
+  /** Ändert ein vorhandenes Ziel (Korrektur, Daten, Text). */
+  updateGoal: (id: string, patch: Partial<Pick<Goal, 'focus' | 'text' | 'note' | 'startedAt' | 'endedAt'>>) => void
+  deleteGoal: (id: string) => void
   setExercisePref: (exerciseId: string, patch: ExercisePrefs) => void
   addCustomExercise: (data: CustomExerciseInput) => Exercise
   updateCustomExercise: (id: string, data: CustomExerciseInput) => void
@@ -79,7 +88,7 @@ interface State {
   /** Ersetzt ein abgeschlossenes Training; nicht abgehakte Sets und leere Übungen fallen weg. */
   updateWorkout: (workout: Workout) => void
   /** Fügt Daten aus einer Sicherung hinzu; vorhandene IDs bleiben unverändert. */
-  importData: (data: Pick<BackupData, 'templates' | 'folders' | 'workouts' | 'customExercises' | 'exercisePrefs'>) => {
+  importData: (data: Pick<BackupData, 'templates' | 'folders' | 'goals' | 'workouts' | 'customExercises' | 'exercisePrefs'>) => {
     templates: number
     workouts: number
   }
@@ -122,6 +131,7 @@ export const useStore = create<State>()(
       customExercises: [],
       templates: [],
       folders: [],
+      goals: [],
       workouts: [],
       active: null,
       rest: null,
@@ -134,6 +144,36 @@ export const useStore = create<State>()(
       snoozeBackupReminder: () => set({ backupSnoozedAt: Date.now() }),
 
       setProfileName: (profileName) => set({ profileName }),
+
+      setGoal: ({ focus, text, note }) =>
+        set((s) => {
+          const now = Date.now()
+          const ended = s.goals.map((g) => (g.endedAt == null ? { ...g, endedAt: Math.max(now, g.startedAt) } : g))
+          const goal: Goal = {
+            id: uid(),
+            focus,
+            text: text?.trim() || undefined,
+            note: note?.trim() || undefined,
+            startedAt: now,
+            endedAt: null,
+          }
+          return { goals: [...ended, goal] }
+        }),
+
+      updateGoal: (id, patch) =>
+        set((s) => ({
+          goals: s.goals.map((g) => {
+            if (g.id !== id) return g
+            const next = { ...g, ...patch }
+            if (patch.text !== undefined) next.text = patch.text.trim() || undefined
+            if (patch.note !== undefined) next.note = patch.note.trim() || undefined
+            // Das Ende liegt nie vor dem Beginn.
+            if (next.endedAt != null && next.endedAt < next.startedAt) next.endedAt = next.startedAt
+            return next
+          }),
+        })),
+
+      deleteGoal: (id) => set((s) => ({ goals: s.goals.filter((g) => g.id !== id) })),
 
       setExercisePref: (exerciseId, patch) =>
         set((s) => {
@@ -317,9 +357,15 @@ export const useStore = create<State>()(
           const fixed = fix(w)
           return fixed.templateId ? fixed : { ...fixed, templateId: tplByName.get(key(fixed.name)) ?? null }
         })
+        // Ziele: höchstens eines bleibt offen (das zuletzt begonnene); frühere offene enden, wo das nächste beginnt.
+        const mergedGoals = [...s.goals, ...fresh(s.goals, data.goals)].sort((a, b) => a.startedAt - b.startedAt)
+        const goals = mergedGoals.map((g, i) =>
+          g.endedAt == null && i < mergedGoals.length - 1 ? { ...g, endedAt: mergedGoals[i + 1].startedAt } : g,
+        )
         set({
           templates: [...s.templates, ...templates],
           folders: [...s.folders, ...folders],
+          goals,
           workouts: [...s.workouts, ...workouts].sort((a, b) => b.startedAt - a.startedAt),
           customExercises: [...s.customExercises, ...newCustom],
           // Einstellungen zusammengeführter Übungen gehören zur vorhandenen Übung; deren eigene haben Vorrang.
@@ -346,7 +392,7 @@ export const useStore = create<State>()(
     }),
     {
       name: 'trainingsapp',
-      version: 6,
+      version: 7,
       migrate: (persisted, version) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const s = persisted as any
@@ -389,6 +435,10 @@ export const useStore = create<State>()(
             s.folders = [f]
             s.templates = tpls.map((t) => ({ ...t, folderId: f.id }))
           }
+        }
+        if (version < 7) {
+          // v6 → v7: Trainingsziele (anfangs keine).
+          s.goals = s.goals ?? []
         }
         return s as State
       },

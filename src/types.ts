@@ -112,3 +112,18 @@ export interface RestTimer {
   endsAt: number
   duration: number
 }
+
+/** Schwerpunkt eines Trainingsziels. */
+export type GoalFocus = 'muscle' | 'strength' | 'fatloss' | 'maintain' | 'comeback' | 'custom'
+
+/** Trainingsziel mit Gültigkeitszeitraum. Höchstens ein Ziel hat kein Ende (das aktuelle). */
+export interface Goal {
+  id: string
+  focus: GoalFocus
+  /** Eigene Beschreibung, z. B. «Brust und Schultern, 3× pro Woche»; bei «Eigenes» der Titel. */
+  text?: string
+  note?: string
+  startedAt: number
+  /** null: gilt noch. */
+  endedAt: number | null
+}

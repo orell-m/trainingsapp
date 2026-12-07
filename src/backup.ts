@@ -9,6 +9,8 @@ import type {
   SetEntry,
   SetType,
   Folder,
+  Goal,
+  GoalFocus,
   Template,
   Workout,
   WorkoutReview,
@@ -21,6 +23,7 @@ export interface BackupData {
   exportedAt: string
   templates: Template[]
   folders: Folder[]
+  goals: Goal[]
   workouts: Workout[]
   customExercises: Exercise[]
   exercisePrefs: Record<string, ExercisePrefs>
@@ -49,6 +52,7 @@ export function parseReview(raw: unknown): WorkoutReview | undefined {
 export function buildBackup(s: {
   templates: Template[]
   folders: Folder[]
+  goals: Goal[]
   workouts: Workout[]
   customExercises: Exercise[]
   exercisePrefs: Record<string, ExercisePrefs>
@@ -59,6 +63,7 @@ export function buildBackup(s: {
     exportedAt: new Date().toISOString(),
     templates: s.templates,
     folders: s.folders,
+    goals: s.goals,
     workouts: s.workouts,
     customExercises: s.customExercises,
     exercisePrefs: s.exercisePrefs,
@@ -126,6 +131,22 @@ function parseWorkout(w: Record<string, unknown> & { id: string }): Workout | nu
 
 function parseFolder(f: Record<string, unknown> & { id: string }): Folder {
   return { id: f.id, name: str(f.name)?.trim() || 'Ordner', active: f.active === true, createdAt: num(f.createdAt) ?? Date.now() }
+}
+
+const GOAL_FOCI: readonly GoalFocus[] = ['muscle', 'strength', 'fatloss', 'maintain', 'comeback', 'custom']
+
+function parseGoal(g: Record<string, unknown> & { id: string }): Goal | null {
+  const startedAt = num(g.startedAt)
+  if (startedAt == null) return null
+  const endedAt = num(g.endedAt)
+  return {
+    id: g.id,
+    focus: GOAL_FOCI.includes(g.focus as GoalFocus) ? (g.focus as GoalFocus) : 'custom',
+    text: str(g.text)?.trim() || undefined,
+    note: str(g.note)?.trim() || undefined,
+    startedAt,
+    endedAt: endedAt == null ? null : Math.max(endedAt, startedAt),
+  }
 }
 
 function parseTemplate(t: Record<string, unknown> & { id: string }): Template | null {
@@ -197,6 +218,7 @@ export function parseBackup(text: string): Omit<BackupData, 'app' | 'version' | 
   return {
     templates: list('templates').map(parseTemplate).filter(isSome),
     folders: list('folders').map(parseFolder),
+    goals: list('goals').map(parseGoal).filter(isSome),
     workouts: list('workouts').map(parseWorkout).filter(isSome),
     customExercises: list('customExercises').map(parseCustomExercise).filter(isSome),
     exercisePrefs: parsePrefs(raw.exercisePrefs),

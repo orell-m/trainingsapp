@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { BarChart } from '../components/BarChart'
+import { GoalSection } from '../components/GoalSection'
 import { Icon } from '../components/Icon'
 import { Segmented } from '../components/Segmented'
 import {
@@ -129,6 +130,8 @@ export function Profile() {
           <span>{streak === 1 ? 'Woche' : 'Wochen'}</span>
         </div>
       </div>
+
+      <GoalSection />
 
       <Segmented label="Zeitraum" options={RANGES} value={weeksBack} onChange={setWeeksBack} />
 

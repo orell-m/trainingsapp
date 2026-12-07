@@ -16,13 +16,15 @@ import {
   exerciseTimeRecords,
   exerciseTimeSessions,
 } from '../stats'
-import type { Exercise, ExerciseEntry, Folder, SetEntry, Template, Workout } from '../types'
+import { currentGoal, fmtSpan, goalDetail, goalTitle, pastGoals } from '../goals'
+import type { Exercise, ExerciseEntry, Folder, Goal, SetEntry, Template, Workout } from '../types'
 import { fmtNum, fmtSeconds, fmtSetShort } from '../utils'
 
 /** Teil des Stores, den die Übersicht braucht. */
 export interface CoachData {
   templates: Template[]
   folders: Folder[]
+  goals: Goal[]
   workouts: Workout[]
   customExercises: Exercise[]
 }
@@ -60,6 +62,23 @@ const hasData = (s: SetEntry) => (s.weight ?? 0) > 0 || (s.reps ?? 0) > 0 || (s.
  */
 type Tier = 0 | 1 | 2 | 3 | 4
 type Mode = 'full' | 'short' | 'min'
+
+/** Aktuelles und frühere Trainingsziele mit Zeitraum. */
+function goalsSection(data: CoachData, now: number): string[] {
+  const out = ['## Trainingsziel']
+  const line = (g: Goal) => {
+    const detail = goalDetail(g)
+    return `${goalTitle(g)}${detail ? ` – ${detail}` : ''}${g.note ? ` (Notiz: ${clip(g.note)})` : ''}`
+  }
+  const cur = currentGoal(data.goals)
+  out.push(cur ? `Aktuell: ${line(cur)}, seit ${dateFull.format(cur.startedAt)} (${fmtSpan(cur.startedAt, now)}).` : 'Aktuell: kein Ziel festgelegt.')
+  const past = pastGoals(data.goals).slice(0, 8)
+  if (past.length) {
+    out.push('Frühere Ziele (neuestes zuerst):')
+    for (const g of past) out.push(`- ${line(g)}: ${dateFull.format(g.startedAt)} bis ${dateFull.format(g.endedAt!)} (${fmtSpan(g.startedAt, g.endedAt!)})`)
+  }
+  return out
+}
 
 function routinesSection(data: CoachData, name: (id: string) => string): string[] {
   const out = ['## Routinen']
@@ -185,6 +204,8 @@ function build(data: CoachData, now: number, tier: Tier, omitBefore = 0): string
   const lines: string[] = [
     `# Trainingsdaten des Nutzers (Stand: ${dateLong.format(now)})`,
     'Alle Gewichte sind in kg. Sätze stehen als Gewicht×Wiederholungen, bei Körpergewicht nur als Wiederholungen, bei Zeitübungen als Dauer. (F) = bis zum Versagen, (D) = Dropsatz. Aufwärmsätze und als Ausreisser markierte Sätze sind weggelassen. Das geschätzte 1RM berechnet sich nach Epley.',
+    '',
+    ...goalsSection(data, now),
     '',
     ...routinesSection(data, name),
     '',
