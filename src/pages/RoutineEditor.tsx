@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ask } from '../dialogs'
 import { ExerciseList } from '../components/ExerciseList'
 import { ExercisePicker } from '../components/ExercisePicker'
@@ -16,10 +16,18 @@ export function RoutineEditor() {
   const deleteTemplate = useStore((s) => s.deleteTemplate)
   const previous = usePrevious()
   const nav = useNavigate()
+  const [params] = useSearchParams()
 
   const [initial] = useState<Template>(
     () =>
-      existing ?? { id: uid(), name: '', exercises: [], createdAt: Date.now(), updatedAt: Date.now() },
+      existing ?? {
+        id: uid(),
+        name: '',
+        folderId: params.get('ordner'),
+        exercises: [],
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
   )
   const [draft, setDraft] = useState(initial)
   const [picker, setPicker] = useState(false)
@@ -30,7 +38,9 @@ export function RoutineEditor() {
 
   if (id && !existing) return <Navigate to="/" replace />
 
-  const close = () => nav('/')
+  // Zurück zum Ordner der Routine, sonst zur Startseite.
+  const home = draft.folderId ? `/ordner/${draft.folderId}` : '/'
+  const close = () => nav(home)
 
   const save = () => {
     allowLeave()
@@ -41,7 +51,7 @@ export function RoutineEditor() {
       location: draft.location?.trim() || undefined,
       updatedAt: Date.now(),
     })
-    nav('/')
+    nav(home)
   }
 
   return (
@@ -92,7 +102,7 @@ export function RoutineEditor() {
             if (!(await ask(`Routine „${existing.name}“ löschen?`, { confirmLabel: 'Löschen', danger: true }))) return
             allowLeave()
             deleteTemplate(existing.id)
-            nav('/')
+            nav(home)
           }}
         >
           Routine löschen

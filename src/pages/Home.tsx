@@ -1,41 +1,38 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { backupDue, exportAll } from '../backup'
-import { ask } from '../dialogs'
 import { Icon } from '../components/Icon'
-import { RoutinePreview } from '../components/RoutinePreview'
+import { NameDialog } from '../components/NameDialog'
+import { RoutineList } from '../components/RoutineList'
 import { Sheet } from '../components/Sheet'
 import { dayStart, weekStart } from '../profileStats'
-import { cloneExercises, useExerciseMap, useStore } from '../store'
-import type { Template } from '../types'
+import { useStore } from '../store'
+import { useStartWorkout } from '../useStartWorkout'
 import { uid } from '../utils'
 
-const MAX_EXERCISES = 3
 const DAY_LETTERS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
-
-/** «heute», «gestern», «vor 3 Tagen» nach Kalendertagen. */
-function ago(from: number, now: number) {
-  const days = Math.round((dayStart(now) - dayStart(from)) / 86_400_000)
-  if (days <= 0) return 'heute'
-  if (days === 1) return 'gestern'
-  return `vor ${days} Tagen`
-}
 
 export function Home() {
   const templates = useStore((s) => s.templates)
+  const folders = useStore((s) => s.folders)
   const workouts = useStore((s) => s.workouts)
-  const active = useStore((s) => s.active)
-  const startWorkout = useStore((s) => s.startWorkout)
-  const saveTemplate = useStore((s) => s.saveTemplate)
-  const deleteTemplate = useStore((s) => s.deleteTemplate)
-  const exMap = useExerciseMap()
+  const saveFolder = useStore((s) => s.saveFolder)
   const lastBackupAt = useStore((s) => s.lastBackupAt)
   const snooze = useStore((s) => s.snoozeBackupReminder)
   const [now] = useState(() => Date.now())
   const remindBackup = useStore((s) => backupDue(s, now))
+  const start = useStartWorkout()
   const nav = useNavigate()
+  const [newMenu, setNewMenu] = useState(false)
+  const [naming, setNaming] = useState(false)
 
-  // Wochenübersicht (Montag bis Sonntag) und letzter Start pro Routine.
+  const activeFolder = folders.find((f) => f.active)
+  const otherFolders = folders.filter((f) => f !== activeFolder)
+  const inFolder = (id: string) => templates.filter((t) => t.folderId === id)
+  const unfiled = templates.filter((t) => !t.folderId || !folders.some((f) => f.id === t.folderId))
+  const newRoutinePath = activeFolder ? `/routine/neu?ordner=${activeFolder.id}` : '/routine/neu'
+
+  // Wochenübersicht (Montag bis Sonntag).
   const week = useMemo(() => {
     const monday = weekStart(now)
     const trained = new Set(workouts.filter((w) => w.startedAt >= monday).map((w) => dayStart(w.startedAt)))
@@ -46,36 +43,6 @@ export function Home() {
     })
     return { days, count: workouts.filter((w) => w.startedAt >= monday).length }
   }, [workouts, now])
-  const lastDone = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const w of workouts) if (w.templateId) m.set(w.templateId, Math.max(m.get(w.templateId) ?? 0, w.startedAt))
-    return m
-  }, [workouts])
-  const [menuFor, setMenuFor] = useState<Template | null>(null)
-  const [previewFor, setPreviewFor] = useState<Template | null>(null)
-
-  const start = async (templateId: string | null) => {
-    if (
-      active &&
-      !(await ask('Es läuft bereits ein Training. Verwerfen und neues starten?', {
-        confirmLabel: 'Verwerfen und starten',
-        danger: true,
-      }))
-    )
-      return
-    startWorkout(templateId)
-    nav('/training')
-  }
-
-  const duplicate = (t: Template) =>
-    saveTemplate({
-      ...t,
-      id: uid(),
-      name: `${t.name} (Kopie)`,
-      exercises: cloneExercises(t.exercises),
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    })
 
   return (
     <div className="page">
@@ -116,101 +83,88 @@ export function Home() {
 
       <div className="section-head">
         <h2>Routinen</h2>
-        <button className="text-btn" onClick={() => nav('/routine/neu')}>
-          + Neue Routine
+        <button className="text-btn" onClick={() => setNewMenu(true)}>
+          + Neu
         </button>
       </div>
 
-      {templates.length === 0 && (
+      {templates.length === 0 && folders.length === 0 && (
         <div className="empty-card">
           <p>Noch keine Routinen.</p>
-          <p className="muted">Erstelle eine Routine wie „Push“ oder „Beine“ mit deinen Übungen und Sets.</p>
-          <button className="btn-primary" onClick={() => nav('/routine/neu')}>
-            Erste Routine erstellen
+          <p className="muted">Erstelle einen Ordner wie „Push Pull Leg“ und darin Routinen wie „Push“ mit deinen Übungen und Sets.</p>
+          <button className="btn-primary" onClick={() => setNaming(true)}>
+            Ersten Ordner erstellen
           </button>
         </div>
       )}
 
-      {templates.map((t) => {
-        const last = lastDone.get(t.id)
-        const shown = t.exercises.slice(0, MAX_EXERCISES)
-        const more = t.exercises.length - shown.length
-        return (
-          <article key={t.id} className="card clickable routine-card" onClick={() => setPreviewFor(t)}>
-            <div className="card-head">
-              <h3>{t.name}</h3>
-              <div className="card-actions">
-                <button
-                  className="icon-btn"
-                  aria-label="Routinenoptionen"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setMenuFor(t)
-                  }}
-                >
-                  •••
-                </button>
-                <button
-                  className="play-btn"
-                  aria-label={`${t.name} starten`}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    start(t.id)
-                  }}
-                >
-                  <Icon name="play" size={20} filled />
-                </button>
-              </div>
-            </div>
-            <p className="muted routine-last">{last ? `zuletzt: ${ago(last, now)}` : 'noch nie gemacht'}</p>
-            {t.exercises.length === 0 ? (
-              <p className="muted">Keine Übungen</p>
-            ) : (
-              <ul className="routine-list">
-                {shown.map((e) => (
-                  <li key={e.id}>
-                    {e.sets.length} × {exMap.get(e.exerciseId)?.name ?? 'Unbekannte Übung'}
-                  </li>
-                ))}
-                {more > 0 && <li className="muted">+{more} weitere</li>}
-              </ul>
-            )}
-          </article>
-        )
-      })}
+      {activeFolder && (
+        <section className="folder-active">
+          <button className="folder-head" onClick={() => nav(`/ordner/${activeFolder.id}`)}>
+            <span className="folder-name">{activeFolder.name}</span>
+            <span className="badge-active">Aktiv</span>
+            <span className="chev" aria-hidden="true">
+              ›
+            </span>
+          </button>
+          {inFolder(activeFolder.id).length === 0 ? (
+            <p className="muted">Noch keine Routinen in diesem Ordner.</p>
+          ) : (
+            <RoutineList templates={inFolder(activeFolder.id)} />
+          )}
+        </section>
+      )}
+
+      {otherFolders.length > 0 && (
+        <div className="folder-list">
+          {otherFolders.map((f) => (
+            <button key={f.id} className="folder-row" onClick={() => nav(`/ordner/${f.id}`)}>
+              <Icon name="book" size={20} />
+              <span className="folder-name">{f.name}</span>
+              <span className="muted">
+                {inFolder(f.id).length} {inFolder(f.id).length === 1 ? 'Routine' : 'Routinen'}
+              </span>
+              <span className="chev" aria-hidden="true">
+                ›
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {unfiled.length > 0 && (
+        <>
+          {folders.length > 0 && <h3 className="unfiled-title">Ohne Ordner</h3>}
+          <RoutineList templates={unfiled} />
+        </>
+      )}
 
       <button className="text-btn wide start-empty" onClick={() => start(null)}>
         + Leeres Training starten
       </button>
 
-      {previewFor && (
-        <RoutinePreview
-          template={previewFor}
-          onClose={() => setPreviewFor(null)}
-          onEdit={() => nav(`/routine/${previewFor.id}`)}
-          onStart={() => {
-            setPreviewFor(null)
-            start(previewFor.id)
-          }}
+      {newMenu && (
+        <Sheet
+          title="Neu"
+          onClose={() => setNewMenu(false)}
+          actions={[
+            { label: activeFolder ? `Neue Routine in „${activeFolder.name}“` : 'Neue Routine', onClick: () => nav(newRoutinePath) },
+            { label: 'Neuer Ordner', onClick: () => setNaming(true) },
+          ]}
         />
       )}
 
-      {menuFor && (
-        <Sheet
-          title={menuFor.name}
-          onClose={() => setMenuFor(null)}
-          actions={[
-            { label: 'Bearbeiten', onClick: () => nav(`/routine/${menuFor.id}`) },
-            { label: 'Duplizieren', onClick: () => duplicate(menuFor) },
-            {
-              label: 'Löschen',
-              danger: true,
-              onClick: async () => {
-                if (await ask(`Routine „${menuFor.name}“ löschen?`, { confirmLabel: 'Löschen', danger: true }))
-                  deleteTemplate(menuFor.id)
-              },
-            },
-          ]}
+      {naming && (
+        <NameDialog
+          title="Neuer Ordner"
+          confirmLabel="Erstellen"
+          onCancel={() => setNaming(false)}
+          onDone={(name) => {
+            const id = uid()
+            saveFolder({ id, name, active: folders.length === 0, createdAt: Date.now() })
+            setNaming(false)
+            nav(`/ordner/${id}`)
+          }}
         />
       )}
     </div>

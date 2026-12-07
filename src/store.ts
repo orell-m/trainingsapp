@@ -8,6 +8,7 @@ import type {
   ExercisePrefs,
   RestTimer,
   SetEntry,
+  Folder,
   Template,
   Workout,
   WorkoutReview,
@@ -38,6 +39,7 @@ export const isExerciseUsed = (s: Pick<State, 'templates' | 'workouts' | 'active
 interface State {
   customExercises: Exercise[]
   templates: Template[]
+  folders: Folder[]
   /** Abgeschlossene Trainings, neuestes zuerst. */
   workouts: Workout[]
   active: Workout | null
@@ -61,6 +63,13 @@ interface State {
   deleteCustomExercise: (id: string) => void
   saveTemplate: (t: Template) => void
   deleteTemplate: (id: string) => void
+  saveFolder: (f: Folder) => void
+  /** Löscht den Ordner samt seinen Routinen (Trainings im Verlauf bleiben). */
+  deleteFolder: (id: string) => void
+  /** Macht den Ordner zum aktiven (id null: keiner ist aktiv). */
+  setActiveFolder: (id: string | null) => void
+  moveTemplate: (templateId: string, folderId: string | null) => void
+  duplicateFolder: (id: string) => string | null
   startWorkout: (templateId: string | null) => void
   updateActive: (fn: (w: Workout) => Workout) => void
   /** review: null, wenn die Review übersprungen wurde. */
@@ -70,7 +79,7 @@ interface State {
   /** Ersetzt ein abgeschlossenes Training; nicht abgehakte Sets und leere Übungen fallen weg. */
   updateWorkout: (workout: Workout) => void
   /** Fügt Daten aus einer Sicherung hinzu; vorhandene IDs bleiben unverändert. */
-  importData: (data: Pick<BackupData, 'templates' | 'workouts' | 'customExercises' | 'exercisePrefs'>) => {
+  importData: (data: Pick<BackupData, 'templates' | 'folders' | 'workouts' | 'customExercises' | 'exercisePrefs'>) => {
     templates: number
     workouts: number
   }
@@ -112,6 +121,7 @@ export const useStore = create<State>()(
     (set, get) => ({
       customExercises: [],
       templates: [],
+      folders: [],
       workouts: [],
       active: null,
       rest: null,
@@ -161,6 +171,35 @@ export const useStore = create<State>()(
         })),
 
       deleteTemplate: (id) => set((s) => ({ templates: s.templates.filter((t) => t.id !== id) })),
+
+      saveFolder: (f) =>
+        set((s) => ({
+          folders: s.folders.some((x) => x.id === f.id) ? s.folders.map((x) => (x.id === f.id ? f : x)) : [...s.folders, f],
+        })),
+
+      deleteFolder: (id) =>
+        set((s) => ({
+          folders: s.folders.filter((f) => f.id !== id),
+          templates: s.templates.filter((t) => t.folderId !== id),
+        })),
+
+      setActiveFolder: (id) => set((s) => ({ folders: s.folders.map((f) => ({ ...f, active: f.id === id })) })),
+
+      moveTemplate: (templateId, folderId) =>
+        set((s) => ({ templates: s.templates.map((t) => (t.id === templateId ? { ...t, folderId } : t)) })),
+
+      duplicateFolder: (id) => {
+        const s = get()
+        const src = s.folders.find((f) => f.id === id)
+        if (!src) return null
+        const copy: Folder = { id: uid(), name: `${src.name} (Kopie)`, createdAt: Date.now() }
+        const now = Date.now()
+        const templates = s.templates
+          .filter((t) => t.folderId === id)
+          .map((t) => ({ ...t, id: uid(), folderId: copy.id, exercises: cloneExercises(t.exercises), createdAt: now, updatedAt: now }))
+        set({ folders: [...s.folders, copy], templates: [...s.templates, ...templates] })
+        return copy.id
+      },
 
       startWorkout: (templateId) => {
         const tpl = get().templates.find((t) => t.id === templateId)
@@ -261,7 +300,17 @@ export const useStore = create<State>()(
             ? { ...x, exercises: x.exercises.map((e) => ({ ...e, exerciseId: remap.get(e.exerciseId) ?? e.exerciseId })) }
             : x
 
-        const templates = fresh(s.templates, data.templates).map(fix)
+        // Ordner: höchstens einer bleibt aktiv; Routinen mit unbekanntem Ordner kommen in «Ohne Ordner».
+        let hasActive = s.folders.some((f) => f.active)
+        const folders = fresh(s.folders, data.folders).map((f) => {
+          const active = !!f.active && !hasActive
+          if (active) hasActive = true
+          return { ...f, active }
+        })
+        const folderIds = new Set([...s.folders, ...folders].map((f) => f.id))
+        const templates = fresh(s.templates, data.templates)
+          .map(fix)
+          .map((t) => (t.folderId && !folderIds.has(t.folderId) ? { ...t, folderId: null } : t))
         // Trainings ohne Routine werden einer Routine mit gleichem Namen zugeordnet.
         const tplByName = new Map([...s.templates, ...templates].map((t) => [key(t.name), t.id]))
         const workouts = fresh(s.workouts, data.workouts).map((w) => {
@@ -270,6 +319,7 @@ export const useStore = create<State>()(
         })
         set({
           templates: [...s.templates, ...templates],
+          folders: [...s.folders, ...folders],
           workouts: [...s.workouts, ...workouts].sort((a, b) => b.startedAt - a.startedAt),
           customExercises: [...s.customExercises, ...newCustom],
           // Einstellungen zusammengeführter Übungen gehören zur vorhandenen Übung; deren eigene haben Vorrang.
@@ -296,7 +346,7 @@ export const useStore = create<State>()(
     }),
     {
       name: 'trainingsapp',
-      version: 5,
+      version: 6,
       migrate: (persisted, version) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const s = persisted as any
@@ -327,6 +377,18 @@ export const useStore = create<State>()(
             ...e,
             muscle: splitLegGroup(e.muscle, e.name),
           }))
+        }
+        if (version < 6) {
+          // v5 → v6: Routinenordner. Vorhandene Routinen kommen in einen aktiven Ordner.
+          const tpls: Template[] = s.templates ?? []
+          s.folders = s.folders ?? []
+          if (tpls.length && !s.folders.length) {
+            const names = tpls.map((t) => t.name.toLowerCase())
+            const ppl = ['push', 'pull', 'leg'].every((k) => names.some((n) => n.includes(k)))
+            const f: Folder = { id: uid(), name: ppl ? 'Push Pull Leg' : 'Meine Routinen', active: true, createdAt: Date.now() }
+            s.folders = [f]
+            s.templates = tpls.map((t) => ({ ...t, folderId: f.id }))
+          }
         }
         return s as State
       },

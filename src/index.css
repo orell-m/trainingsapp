@@ -2531,3 +2531,120 @@ button:active:not(:disabled) {
   font-size: var(--fs-xs);
   text-align: center;
 }
+
+/* --- Routinenordner ----------------------------------------------------------- */
+
+.badge-active {
+  padding: 2px var(--space-2);
+  border-radius: var(--r-sm);
+  background: var(--done);
+  color: #1d7a36;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+}
+
+.folder-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.folder-head .folder-name {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+}
+
+.folder-head .chev,
+.folder-row .chev {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--fs-lg);
+}
+
+.folder-list {
+  display: flex;
+  flex-direction: column;
+  margin: var(--space-2) 0 var(--space-3);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.folder-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  font-size: var(--fs-md);
+  text-align: left;
+}
+
+.folder-row:last-child {
+  border-bottom: 0;
+}
+
+.folder-row .folder-name {
+  font-weight: var(--fw-semibold);
+}
+
+.folder-row .muted {
+  margin-left: auto;
+  font-size: var(--fs-sm);
+}
+
+.folder-row .chev {
+  margin-left: 0;
+}
+
+.unfiled-title {
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.folder-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+.folder-title h1 {
+  margin: 0;
+}
+
+.back-btn {
+  padding-left: 0;
+}
+
+.name-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(90vw, 340px);
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+
+.name-dialog h3 {
+  margin: 0;
+}
+
+.name-dialog .row-gap {
+  justify-content: flex-end;
+}

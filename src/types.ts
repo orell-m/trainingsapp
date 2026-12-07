@@ -60,9 +60,19 @@ export interface ExercisePrefs {
   bar?: BarId
 }
 
+/** Routinenordner, z. B. «Push Pull Leg»; enthält mehrere Routinen. Höchstens ein Ordner ist aktiv. */
+export interface Folder {
+  id: string
+  name: string
+  active?: boolean
+  createdAt: number
+}
+
 export interface Template {
   id: string
   name: string
+  /** Ordner, in dem die Routine liegt (null/fehlend: ohne Ordner). */
+  folderId?: string | null
   /** Notiz und Ort (z. B. Gym) für die ganze Routine. */
   note?: string
   location?: string

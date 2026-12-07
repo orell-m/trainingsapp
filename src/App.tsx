@@ -5,6 +5,7 @@ import {
   RouterProvider,
   ScrollRestoration,
   createHashRouter,
+  useLocation,
   useNavigate,
 } from 'react-router-dom'
 import { DialogHost } from './components/DialogHost'
@@ -14,6 +15,7 @@ import { RestWatcher } from './components/Rest'
 import { ActiveWorkout } from './pages/ActiveWorkout'
 import { Exercises } from './pages/Exercises'
 import { History } from './pages/History'
+import { FolderPage } from './pages/FolderPage'
 import { Home } from './pages/Home'
 import { Profile } from './pages/Profile'
 import { RoutineEditor } from './pages/RoutineEditor'
@@ -37,6 +39,8 @@ function ActiveBanner() {
 }
 
 function TabLayout() {
+  // Ordner-Seiten gehören zum Tab «Training».
+  const inFolder = useLocation().pathname.startsWith('/ordner')
   return (
     <>
       <main className="with-tabbar">
@@ -61,10 +65,10 @@ function TabLayout() {
               </>
             )}
           </NavLink>
-          <NavLink to="/" end>
+          <NavLink to="/" end className={({ isActive }) => (isActive || inFolder ? 'active' : '')}>
             {({ isActive }) => (
               <>
-                <Icon name="dumbbell" size={24} filled={isActive} />
+                <Icon name="dumbbell" size={24} filled={isActive || inFolder} />
                 Training
               </>
             )}
@@ -107,6 +111,7 @@ const router = createHashRouter([
         element: <TabLayout />,
         children: [
           { path: '/', element: <Home /> },
+          { path: '/ordner/:id', element: <FolderPage /> },
           { path: '/verlauf', element: <History /> },
           { path: '/uebungen', element: <Exercises /> },
           { path: '/profil', element: <Profile /> },

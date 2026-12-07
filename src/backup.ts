@@ -8,6 +8,7 @@ import type {
   ExercisePrefs,
   SetEntry,
   SetType,
+  Folder,
   Template,
   Workout,
   WorkoutReview,
@@ -19,6 +20,7 @@ export interface BackupData {
   version: 1
   exportedAt: string
   templates: Template[]
+  folders: Folder[]
   workouts: Workout[]
   customExercises: Exercise[]
   exercisePrefs: Record<string, ExercisePrefs>
@@ -46,6 +48,7 @@ export function parseReview(raw: unknown): WorkoutReview | undefined {
 
 export function buildBackup(s: {
   templates: Template[]
+  folders: Folder[]
   workouts: Workout[]
   customExercises: Exercise[]
   exercisePrefs: Record<string, ExercisePrefs>
@@ -55,6 +58,7 @@ export function buildBackup(s: {
     version: 1,
     exportedAt: new Date().toISOString(),
     templates: s.templates,
+    folders: s.folders,
     workouts: s.workouts,
     customExercises: s.customExercises,
     exercisePrefs: s.exercisePrefs,
@@ -120,6 +124,10 @@ function parseWorkout(w: Record<string, unknown> & { id: string }): Workout | nu
   })
 }
 
+function parseFolder(f: Record<string, unknown> & { id: string }): Folder {
+  return { id: f.id, name: str(f.name)?.trim() || 'Ordner', active: f.active === true, createdAt: num(f.createdAt) ?? Date.now() }
+}
+
 function parseTemplate(t: Record<string, unknown> & { id: string }): Template | null {
   if (!Array.isArray(t.exercises)) return null
   const createdAt = num(t.createdAt) ?? Date.now()
@@ -128,6 +136,7 @@ function parseTemplate(t: Record<string, unknown> & { id: string }): Template | 
     name: str(t.name)?.trim() || 'Routine',
     note: str(t.note),
     location: str(t.location),
+    folderId: str(t.folderId) ?? null,
     // In Routinen ist kein Set abgehakt.
     exercises: parseExercises(t.exercises, false).map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, done: false })) })),
     createdAt,
@@ -187,6 +196,7 @@ export function parseBackup(text: string): Omit<BackupData, 'app' | 'version' | 
 
   return {
     templates: list('templates').map(parseTemplate).filter(isSome),
+    folders: list('folders').map(parseFolder),
     workouts: list('workouts').map(parseWorkout).filter(isSome),
     customExercises: list('customExercises').map(parseCustomExercise).filter(isSome),
     exercisePrefs: parsePrefs(raw.exercisePrefs),
