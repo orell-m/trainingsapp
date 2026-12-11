@@ -113,9 +113,13 @@ export function workoutStreak(workouts: Workout[], thisWeek: number): number {
   return n
 }
 
-/** Muskelgruppen für die Anzeige; «Sonstige» nur, wenn dort Sätze vorkommen. */
+/** Gruppen, die nur erscheinen, wenn im Zeitraum Sätze dafür vorkommen. */
+const ONLY_WHEN_TRAINED = new Set(['Rotatorenmanschette'])
+
+/** Muskelgruppen für die Anzeige; Rotatorenmanschette und «Sonstige» nur, wenn dort Sätze vorkommen. */
 export const groupsIn = (data: Iterable<Record<string, number>>): string[] => {
-  const extra = new Set<string>()
-  for (const r of data) for (const g of Object.keys(r)) if (!(MUSCLES as readonly string[]).includes(g)) extra.add(g)
-  return [...MUSCLES, ...extra]
+  const seen = new Set<string>()
+  for (const r of data) for (const [g, v] of Object.entries(r)) if (v > 0) seen.add(g)
+  const fixed = MUSCLES.filter((g) => !ONLY_WHEN_TRAINED.has(g) || seen.has(g))
+  return [...fixed, ...[...seen].filter((g) => !(MUSCLES as readonly string[]).includes(g))]
 }

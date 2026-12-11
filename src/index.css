@@ -1980,7 +1980,11 @@ main.with-tabbar {
 .group-name {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   line-height: 1.2;
+  /* Lange Namen wie «Rotatorenmanschette» umbrechen statt abschneiden */
+  hyphens: auto;
+  overflow-wrap: anywhere;
 }
 
 .zone-label {
