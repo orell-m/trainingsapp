@@ -1,8 +1,10 @@
 /**
- * Richtwerte für harte, direkte Sätze pro Muskelgruppe und Woche (Renaissance Periodization,
- * «Volume Landmarks»; Praxis-Richtwerte für Fortgeschrittene, keine Studiendaten pro Muskel).
- * Direkt heisst: Der Muskel ist Hauptmuskel der Übung. Indirekte Arbeit aus Grundübungen ist in den
- * Bereichen schon eingerechnet. Von Hand gepflegt, Werte dürfen angepasst werden.
+ * Richtwerte für harte Sätze pro Muskelgruppe und Woche (Renaissance Periodization, «Volume
+ * Landmarks»; Praxis-Richtwerte für Fortgeschrittene, keine Studiendaten pro Muskel). RP meint
+ * direkte Sätze, die indirekte Arbeit aus Grundübungen ist in den Bereichen schon eingerechnet.
+ * Die App zählt stark beteiligte Nebenmuskeln aber halb (siehe profileStats.ts). Dadurch liegen vor
+ * allem Trizeps, Bizeps, Schultern und Gesäss etwas höher als bei RP gemeint; Werte bei Bedarf
+ * anpassen. Von Hand gepflegt.
  */
 
 export interface VolumeRange {

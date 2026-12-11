@@ -11,6 +11,11 @@ const pad = (n: number) => String(n).padStart(2, '0')
 export const fmtNum = (n: number | null | undefined) =>
   n == null ? '' : String(Math.round(n * 100) / 100)
 
+const setsFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 })
+
+/** Satzzahl mit höchstens einer Nachkommastelle und Komma: 7,5 bzw. 8. */
+export const fmtSets = (n: number) => setsFormat.format(Math.round(n * 10) / 10)
+
 export function fmtDuration(totalSeconds: number) {
   const s = Math.max(0, Math.round(totalSeconds))
   const h = Math.floor(s / 3600)

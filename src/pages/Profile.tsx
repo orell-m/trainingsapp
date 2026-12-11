@@ -14,7 +14,7 @@ import {
 } from '../profileStats'
 import { MAX_FOCUS_MUSCLES, VOLUME_LANDMARKS, ZONE_LABEL, zoneOf, type VolumeZone } from '../data/volumeLandmarks'
 import { useExerciseMap, useStore } from '../store'
-import { fmtNum, useNow } from '../utils'
+import { fmtNum, fmtSets, useNow } from '../utils'
 
 const shortDate = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'short' })
 const axisDate = new Intl.DateTimeFormat('de-CH', { day: '2-digit', month: '2-digit' })
@@ -161,8 +161,8 @@ export function Profile() {
       </div>
       {info && (
         <p className="info-text">
-          Gezählt werden direkte Sätze: Ein Satz zählt nur für die Hauptmuskeln der Übung, Nebenmuskeln zählen nicht.
-          Aufwärm-Sätze zählen nicht. Die Bereiche für Erhalt, Aufbau und Fokus sind grobe Richtwerte pro Muskel und Woche
+          Hauptmuskel zählt voll, stark beteiligte Nebenmuskeln halb, leicht beteiligte nicht. Aufwärm-Sätze zählen
+          nicht. Die Bereiche für Erhalt, Aufbau und Fokus sind grobe Richtwerte pro Muskel und Woche
           (Renaissance Periodization); die indirekte Arbeit aus Grundübungen ist darin schon eingerechnet. Höchstens{' '}
           {MAX_FOCUS_MUSCLES} Muskeln gleichzeitig in den Fokus nehmen, die übrigen Richtung Erhalt.
         </p>
@@ -231,19 +231,20 @@ export function Profile() {
                   )}
                   <div className={`group-fill ${zone ?? 'none'}`} style={{ width: pct(v) }} />
                 </div>
-                <strong>{fmtNum(round1(v))}</strong>
+                <strong>{fmtSets(v)}</strong>
               </button>
               {expanded && (
                 <>
                   <BarChart
-                    title={`${g}: direkte Sätze pro Woche`}
+                    title={`${g}: Sätze pro Woche`}
                     bars={weeks.map((w) => ({
                       label: weekLabel(w),
                       axis: axisDate.format(w),
                       value: round1(setsByWeek.get(w)?.[g] ?? 0),
                       current: w === thisWeek,
                     }))}
-                    format={(x) => `${fmtNum(x)} Sätze`}
+                    format={(x) => `${fmtSets(x)} ${x === 1 ? 'Satz' : 'Sätze'}`}
+                    valueLabel={fmtSets}
                     guides={r ? [...new Set([r.maintenance, r.normal[0], r.focus?.[0] ?? r.normal[1]])].filter((x) => x > 0) : []}
                   />
                   <p className="zone-ranges">

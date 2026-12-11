@@ -19,6 +19,8 @@ interface Props {
   average?: number
   /** Weitere gestrichelte Hilfslinien, z. B. Zielbereich. */
   guides?: number[]
+  /** Beschriftung über den Balken; ohne Angabe auf eine Nachkommastelle gerundet. */
+  valueLabel?: (v: number) => string
 }
 
 const W = 320
@@ -26,7 +28,7 @@ const H = 170
 const PAD = { l: 8, r: 8, t: 22, b: 24 }
 
 /** Balkendiagramm ohne Achse: Werte stehen über den Balken, Antippen wählt einen Balken. */
-export function BarChart({ title, bars, format, average, guides = [] }: Props) {
+export function BarChart({ title, bars, format, average, guides = [], valueLabel }: Props) {
   const [picked, setPicked] = useState<number | null>(null)
   const sel = Math.min(picked ?? bars.length - 1, bars.length - 1)
   const cur = bars[sel]
@@ -88,7 +90,7 @@ export function BarChart({ title, bars, format, average, guides = [] }: Props) {
               )}
               {!empty && (
                 <text x={x + bw / 2} y={base - h - 4} textAnchor="middle" className="bar-value" fontSize={valueSize}>
-                  {Math.round(b.value * 10) / 10}
+                  {valueLabel ? valueLabel(b.value) : Math.round(b.value * 10) / 10}
                 </text>
               )}
               {showAxis(i) && (

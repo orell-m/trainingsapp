@@ -30,31 +30,40 @@ export function workoutsPerWeek(workouts: Workout[], weeks: number[]): number[] 
 }
 
 /**
- * Muskelgruppen, für die ein Satz der Übung als direkter Satz zählt: nur die Hauptmuskeln
- * (Nebenmuskeln nicht, ihre indirekte Arbeit steckt schon in den Richtwerten). Mehrere
- * Hauptmuskeln derselben Gruppe zählen einmal. Eigene Übungen ohne Muskelangaben: ihre Muskelgruppe.
+ * Gewicht eines Satzes pro Muskelstufe (Pelland et al. 2024: Diese Zählweise sagt das
+ * Muskelwachstum am besten vorher). Leicht beteiligte (tertiäre) Muskeln zählen nicht.
  */
-export function directGroups(ex: Exercise | undefined): Set<string> {
-  const groups = new Set<string>()
-  if (!ex) return groups
-  for (const k of ex.primary) {
-    const g = muscleGroupOf(k, ex)
-    if (g) groups.add(g)
+export const WEIGHT_PRIMARY = 1
+export const WEIGHT_SECONDARY = 0.5
+
+/**
+ * Muskelgruppe → Gewicht eines Satzes dieser Übung: Hauptmuskel 1, sekundär 0.5, tertiär 0.
+ * Pro Gruppe zählt nur das höchste Gewicht (zwei Hauptmuskeln derselben Gruppe zählen einmal 1).
+ * Eigene Übungen ohne Muskelangaben: ihre Muskelgruppe zählt 1.
+ */
+export function groupWeights(ex: Exercise | undefined): Map<string, number> {
+  const m = new Map<string, number>()
+  if (!ex) return m
+  const add = (key: string, w: number) => {
+    const g = muscleGroupOf(key, ex)
+    if (g && w > (m.get(g) ?? 0)) m.set(g, w)
   }
-  if (!groups.size && ex.muscle) groups.add(ex.muscle)
-  return groups
+  for (const k of ex.primary) add(k, WEIGHT_PRIMARY)
+  if (!m.size && ex.muscle) m.set(ex.muscle, WEIGHT_PRIMARY)
+  for (const k of ex.secondary) add(k, WEIGHT_SECONDARY)
+  return m
 }
 
-/** Addiert die direkten Sätze eines Trainings (ohne Aufwärm-Sätze) zu `acc`. */
+/** Addiert die gewichteten Sätze eines Trainings (ohne Aufwärm- und Ausreisser-Sätze) zu `acc`. */
 function addWorkoutSets(acc: Record<string, number>, w: Workout, exMap: Map<string, Exercise>) {
   for (const e of w.exercises) {
     const n = e.sets.filter((s) => s.type !== 'warmup' && !s.outlier).length
     if (!n) continue
-    for (const group of directGroups(exMap.get(e.exerciseId))) acc[group] = (acc[group] ?? 0) + n
+    for (const [group, w] of groupWeights(exMap.get(e.exerciseId))) acc[group] = (acc[group] ?? 0) + n * w
   }
 }
 
-/** Direkte Sätze pro Muskelgruppe und Woche (Aufwärm-Sätze zählen nicht). */
+/** Gewichtete Sätze pro Muskelgruppe und Woche (Aufwärm-Sätze zählen nicht). */
 export function setsPerGroupByWeek(
   workouts: Workout[],
   exMap: Map<string, Exercise>,
@@ -68,7 +77,7 @@ export function setsPerGroupByWeek(
   return result
 }
 
-/** Direkte Sätze pro Muskelgruppe für Trainings mit Beginn in [from, to). */
+/** Gewichtete Sätze pro Muskelgruppe für Trainings mit Beginn in [from, to). */
 export function setsPerGroupInRange(
   workouts: Workout[],
   exMap: Map<string, Exercise>,

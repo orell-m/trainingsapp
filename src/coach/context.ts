@@ -18,7 +18,7 @@ import {
 } from '../stats'
 import { currentGoal, fmtSpan, goalDetail, goalTitle, pastGoals } from '../goals'
 import type { Exercise, ExerciseEntry, Folder, Goal, SetEntry, Template, Workout } from '../types'
-import { fmtNum, fmtSeconds, fmtSetShort } from '../utils'
+import { fmtNum, fmtSeconds, fmtSets, fmtSetShort } from '../utils'
 
 /** Teil des Stores, den die Übersicht braucht. */
 export interface CoachData {
@@ -144,13 +144,13 @@ function weeklySection(data: CoachData, exMap: Map<string, Exercise>, weeks: num
   const groups = groupsIn(sets.values()).filter((g) => weeks.some((w) => (sets.get(w)?.[g] ?? 0) > 0))
   const out = [
     '## Pro Woche (Wochen beginnen am Montag, die letzte Zeile ist die laufende Woche)',
-    'Sätze pro Muskelgruppe: direkte Sätze, d. h. nur wo die Gruppe Hauptmuskel der Übung ist (Nebenmuskeln zählen nicht); Aufwärmsätze zählen nicht.',
+    'Sätze pro Muskelgruppe: Hauptmuskel zählt voll, stark beteiligte Nebenmuskeln halb, leicht beteiligte nicht; Aufwärmsätze zählen nicht.',
     '',
     `| Woche ab | Trainings | ${groups.join(' | ')} |`,
     `|---|---|${groups.map(() => '---').join('|')}|`,
   ]
   weeks.forEach((w, i) => {
-    out.push(`| ${dateDay.format(w)} | ${perWeek[i]} | ${groups.map((g) => fmtNum(round1(sets.get(w)?.[g] ?? 0))).join(' | ')} |`)
+    out.push(`| ${dateDay.format(w)} | ${perWeek[i]} | ${groups.map((g) => fmtSets(sets.get(w)?.[g] ?? 0)).join(' | ')} |`)
   })
   return out
 }
