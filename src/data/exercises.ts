@@ -1,5 +1,6 @@
 import type { Exercise } from '../types'
 import { EXTRA_EXERCISES } from './exercises.extra'
+import { MUSCLE_OVERRIDES, checkOverrideIds } from './muscleOverrides'
 import { splitSecondary } from './muscleTiers'
 import generated from './exercises.generated.json'
 
@@ -174,14 +175,19 @@ interface GeneratedExercise {
   images: string[]
 }
 
+/** Haupt-, Neben- und leicht beteiligte Muskeln: von Hand geprüft (muscleOverrides.ts) oder nach Regel. */
+const musclesOf = (e: { id: string; primary: string[]; secondary: string[] }) =>
+  MUSCLE_OVERRIDES[e.id] ?? { primary: e.primary, ...splitSecondary(e.primary, e.secondary) }
+
 export const EXERCISES: Exercise[] = [
-  ...(generated as GeneratedExercise[]).map((e) => ({
-    ...e,
-    ...splitSecondary(e.id, e.primary, e.secondary),
-    muscle: muscleGroupOf(e.primary[0], e) ?? 'Sonstige',
-  })),
-  ...EXTRA_EXERCISES.map((e) => ({ ...e, ...splitSecondary(e.id, e.primary, e.secondary) })),
+  ...(generated as GeneratedExercise[]).map((e) => {
+    const m = musclesOf(e)
+    return { ...e, ...m, muscle: muscleGroupOf(m.primary[0], { name: e.name, primary: m.primary }) ?? 'Sonstige' }
+  }),
+  ...EXTRA_EXERCISES.map((e) => ({ ...e, ...musclesOf(e) })),
 ]
+
+if (import.meta.env.DEV) checkOverrideIds(EXERCISES.map((e) => e.id))
 
 let instructionsPromise: Promise<Record<string, string[]>> | null = null
 

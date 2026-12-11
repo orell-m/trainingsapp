@@ -6,7 +6,7 @@
  * je Hauptmuskel sortiert: die ersten zwei sind sekundär, der Rest tertiär. Muskeln aus TERTIARY_ONLY
  * sind höchstens tertiär und zählen nicht zu den ersten zwei.
  * Beispiel Schrägbankdrücken: Brust (primär), Schultern und Trizeps (sekundär).
- * Einzelne Übungen lassen sich in OVERRIDES von Hand festlegen.
+ * Einzelne Übungen werden in muscleOverrides.ts von Hand festgelegt; dort gilt diese Regel nicht.
  */
 
 /** Hilfsmuskeln je Hauptmuskel, vom wichtigsten zum unwichtigsten. */
@@ -51,13 +51,8 @@ const FALLBACK = [
   'lower back', 'traps', 'abdominals', 'forearms', 'calves', 'adductors', 'abductors', 'neck', 'rotator cuff',
 ]
 
-/** Von Hand festgelegte Stufen einzelner Übungen (Übungs-ID → sekundär/tertiär). */
-const OVERRIDES: Record<string, { secondary: string[]; tertiary: string[] }> = {}
-
 /** Teilt die Nebenmuskeln einer Übung in sekundär und tertiär. */
-export function splitSecondary(id: string, primary: string[], secondary: string[]) {
-  const o = OVERRIDES[id]
-  if (o) return o
+export function splitSecondary(primary: string[], secondary: string[]) {
   const rank = (muscle: string) => {
     const m = RANK_ALIAS[muscle] ?? muscle
     for (const p of primary) {
