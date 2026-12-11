@@ -1,4 +1,4 @@
-import { MUSCLES, MUSCLE_GROUP } from './data/exercises'
+import { MUSCLES, muscleGroupOf } from './data/exercises'
 import type { Exercise, Workout } from './types'
 
 /** Gewicht eines Satzes pro Muskel: Hauptmuskel voll, Nebenmuskel halb, leicht beteiligter Muskel ein Viertel. */
@@ -44,9 +44,9 @@ export function groupWeights(ex: Exercise | undefined): Map<string, number> {
     if (group && w > (m.get(group) ?? 0)) m.set(group, w)
   }
   if (!ex) return m
-  for (const k of ex.primary) add(MUSCLE_GROUP[k], WEIGHT_PRIMARY)
-  for (const k of ex.secondary) add(MUSCLE_GROUP[k], WEIGHT_SECONDARY)
-  for (const k of ex.tertiary ?? []) add(MUSCLE_GROUP[k], WEIGHT_TERTIARY)
+  for (const k of ex.primary) add(muscleGroupOf(k, ex), WEIGHT_PRIMARY)
+  for (const k of ex.secondary) add(muscleGroupOf(k, ex), WEIGHT_SECONDARY)
+  for (const k of ex.tertiary ?? []) add(muscleGroupOf(k, ex), WEIGHT_TERTIARY)
   // Eigene Übungen und solche ohne Muskelangaben: Muskelgruppe der Übung als Hauptmuskel.
   if (!m.size) add(ex.muscle, WEIGHT_PRIMARY)
   return m

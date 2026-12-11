@@ -11,16 +11,23 @@ export const imageUrl = (path: string) =>
 
 // --- Deutsche Bezeichnungen -------------------------------------------------
 
-export const MUSCLES = ['Brust', 'Rücken', 'Schultern', 'Bizeps', 'Trizeps', 'Unterarme', 'Quadrizeps', 'Beinbeuger', 'Gesäss', 'Waden', 'Hüfte', 'Core', 'Nacken'] as const
+export const MUSCLES = [
+  'Brust',
+  'Latissimus', 'Oberer Rücken', 'Trapez', 'Unterer Rücken',
+  'Vordere Schulter', 'Seitliche Schulter', 'Hintere Schulter',
+  'Bizeps', 'Trizeps', 'Unterarme', 'Quadrizeps', 'Beinbeuger', 'Gesäss', 'Waden', 'Hüfte', 'Core', 'Nacken',
+] as const
 
-/** Muskel der Datenbank (englischer Schlüssel) → Muskelgruppe. */
+/**
+ * Muskel der Datenbank (englischer Schlüssel) → Muskelgruppe. «shoulders» fehlt hier: Die
+ * Datenbank kennt keine Schulterköpfe, die Gruppe hängt von der Übung ab (siehe `muscleGroupOf`).
+ */
 export const MUSCLE_GROUP: Record<string, string> = {
   chest: 'Brust',
-  lats: 'Rücken',
-  'middle back': 'Rücken',
-  'lower back': 'Rücken',
-  traps: 'Rücken',
-  shoulders: 'Schultern',
+  lats: 'Latissimus',
+  'middle back': 'Oberer Rücken',
+  'lower back': 'Unterer Rücken',
+  traps: 'Trapez',
   biceps: 'Bizeps',
   triceps: 'Trizeps',
   forearms: 'Unterarme',
@@ -48,6 +55,40 @@ export function splitLegGroup(muscle: string, name: string): string {
   return 'Quadrizeps'
 }
 
+const BACK_KEYS = new Set(['lats', 'middle back', 'traps'])
+
+/**
+ * Schulterkopf, geschätzt aus dem Übungsnamen. Passt kein Muster: hintere Schulter bei
+ * Rückenübungen (Rudern, Ziehen), sonst vordere Schulter (Drücken).
+ */
+export function shoulderGroup(name: string, primary: readonly string[] = []): string {
+  const n = name.toLowerCase()
+  if (/rear|reverse|face pull|back fl|pull apart|bent over|external rotation|hintere/.test(n)) return 'Hintere Schulter'
+  if (/lateral|side|deltoid raise|upright|row to neck|scaption|crucifix|iron cross|seitheben|seitlich/.test(n)) return 'Seitliche Schulter'
+  if (/front|press|push|raise|frontheben|drücken/.test(n)) return 'Vordere Schulter'
+  return primary.some((k) => BACK_KEYS.has(k)) ? 'Hintere Schulter' : 'Vordere Schulter'
+}
+
+/** Muskel der Datenbank → Muskelgruppe für diese Übung (bei «shoulders» je nach Übung). */
+export function muscleGroupOf(key: string, ex: { name: string; primary: readonly string[] }): string | undefined {
+  return key === 'shoulders' ? shoulderGroup(ex.name, ex.primary) : MUSCLE_GROUP[key]
+}
+
+/**
+ * Frühere Gruppen «Beine», «Rücken» und «Schultern» → passende Untergruppe, geschätzt aus dem
+ * Übungsnamen (für eigene Übungen und alte Backups).
+ */
+export function splitOldGroup(muscle: string, name: string): string {
+  if (muscle === 'Beine') return splitLegGroup(muscle, name)
+  if (muscle === 'Schultern') return shoulderGroup(name)
+  if (muscle !== 'Rücken') return muscle
+  const n = name.toLowerCase()
+  if (/pull-?up|chin-?up|klimmzug|pulldown|\blat\b|latzug|pullover|straight arm|front lever|\bhang|\bhäng/.test(n)) return 'Latissimus'
+  if (/shrug|schulterheben|trapez/.test(n)) return 'Trapez'
+  if (/hyperext|back extension|rückenstrecker|good morning|deadlift|kreuzheben|superman/.test(n)) return 'Unterer Rücken'
+  return 'Oberer Rücken'
+}
+
 export const MUSCLE_LABELS: Record<string, string> = {
   chest: 'Brust',
   lats: 'Latissimus',
@@ -67,6 +108,10 @@ export const MUSCLE_LABELS: Record<string, string> = {
   abdominals: 'Bauch',
   neck: 'Nacken',
 }
+
+/** Anzeigename eines Datenbank-Muskels; bei «shoulders» der geschätzte Schulterkopf. */
+export const muscleLabel = (key: string, ex: { name: string; primary: readonly string[] }) =>
+  key === 'shoulders' ? shoulderGroup(ex.name, ex.primary) : (MUSCLE_LABELS[key] ?? key)
 
 export const EQUIPMENT_LABELS: Record<string, string> = {
   barbell: 'Langhantel',
@@ -121,7 +166,7 @@ export const EXERCISES: Exercise[] = [
   ...(generated as GeneratedExercise[]).map((e) => ({
     ...e,
     ...splitSecondary(e.id, e.primary, e.secondary),
-    muscle: MUSCLE_GROUP[e.primary[0]] ?? 'Sonstige',
+    muscle: muscleGroupOf(e.primary[0], e) ?? 'Sonstige',
   })),
   ...EXTRA_EXERCISES.map((e) => ({ ...e, ...splitSecondary(e.id, e.primary, e.secondary) })),
 ]

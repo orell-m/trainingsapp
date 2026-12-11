@@ -3,7 +3,7 @@ import {
   CATEGORY_LABELS,
   EQUIPMENT_LABELS,
   LEVEL_LABELS,
-  MUSCLE_LABELS,
+  muscleLabel,
   imageUrl,
   loadInstructions,
 } from '../data/exercises'
@@ -110,18 +110,18 @@ export function ExerciseDetail({ exerciseId, onClose }: Props) {
         <div className="tag-row">
           {muscles.map((m) => (
             <span key={m} className="tag primary">
-              {MUSCLE_LABELS[m] ?? m}
+              {muscleLabel(m, ex)}
             </span>
           ))}
           {!muscles.length && <span className="tag primary">{ex.muscle}</span>}
           {ex.secondary.map((m) => (
             <span key={m} className="tag">
-              {MUSCLE_LABELS[m] ?? m}
+              {muscleLabel(m, ex)}
             </span>
           ))}
           {(ex.tertiary ?? []).map((m) => (
             <span key={m} className="tag light">
-              {MUSCLE_LABELS[m] ?? m}
+              {muscleLabel(m, ex)}
             </span>
           ))}
         </div>
