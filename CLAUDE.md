@@ -11,3 +11,15 @@ Antworten auf Deutsch. Texte in der App in Schweizer Schreibung (ss statt ß, z.
 ## Projekt
 
 Siehe [README.md](README.md) für Aufbau und Befehle. Die Dateien `src/data/exercises.generated.json` und `src/data/instructions.de.json` sind generiert und werden nicht von Hand geändert.
+
+## Aus Fehlern lernen
+
+Wenn Claude beim Programmieren einen Fehler macht und ihn bemerkt (beim Testen, durch Build oder Lint oder durch einen Hinweis des Users), trägt Claude ihn unten unter «Bekannte Fehler» ein: kurz, was schiefging, und wie man es künftig vermeidet. Vor ähnlichen Arbeiten diese Liste beachten. Ein Eintrag gehört in denselben Commit wie die Korrektur.
+
+### Bekannte Fehler
+
+- **Regex auf Übungsnamen ohne Wortgrenzen:** `chin` traf «Ma**chin**e», dadurch landeten Maschinenübungen beim Latissimus. Kurze Muster mit `\b` oder genauer Schreibweise (`chin-?up`) eingrenzen und das Ergebnis an allen echten Übungsnamen prüfen.
+- **Store-Version vor der Migration erhöht:** Der Dev-Server (HMR) hat die Daten im Browser schon auf die neue Version gehoben, bevor der Migrationsblock da war; die Migration lief danach nie. Migrationsblock und `version` im selben Schritt ändern, Tests mit einer Sicherung auf der alten Version starten.
+- **Zahlenformat `de-CH`:** Schreibt Dezimalzahlen mit Punkt («7.5»). Wo ein Komma gewünscht ist (Satzzahlen), `fmtSets` bzw. `de-DE` verwenden.
+- **Lange Gruppennamen im Profil:** «Rotatorenmanschette» wurde in der schmalen Spalte abgeschnitten. Neue Namen bei 375 px Breite ansehen; die Spalte bricht mit `hyphens: auto` um.
+- **Rangfolge mit `indexOf`:** Ein unbekannter Schlüssel ergab `-1` und rutschte damit nach vorne statt nach hinten. `-1` immer ausdrücklich behandeln.
