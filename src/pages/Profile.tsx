@@ -28,8 +28,8 @@ const RANGES = [
 ]
 /** Wochen, durch die man im Kalenderwochen-Modus blättern kann. */
 const MAX_WEEKS = 26
-/** Mindestbreite der Satzskala (höchste Fokus-Obergrenze ist 26). */
-const MIN_SCALE = 28
+/** Mindestbreite der Satzskala (höchste Fokus-Obergrenze ist 30). */
+const MIN_SCALE = 32
 const ZONES: VolumeZone[] = ['below', 'maintain', 'grow', 'focus', 'over']
 
 const round1 = (v: number) => Math.round(v * 10) / 10
@@ -41,7 +41,7 @@ const weekLabel = (start: number) => {
   return `${shortDate.format(start)} – ${shortDate.format(end)}`
 }
 
-/** Stufe einer Muskelgruppe; null für Gruppen ohne Richtwerte (Hüfte, Nacken, Sonstige). */
+/** Stufe einer Muskelgruppe; null für Gruppen ohne Richtwerte (Nacken, Rotatorenmanschette, Sonstige). */
 const zoneFor = (group: string, sets: number): VolumeZone | null => {
   const r = VOLUME_LANDMARKS[group]
   return r ? zoneOf(sets, r) : null
@@ -162,8 +162,9 @@ export function Profile() {
       {info && (
         <p className="info-text">
           Hauptmuskel zählt voll, stark beteiligte Nebenmuskeln halb, leicht beteiligte nicht. Aufwärm-Sätze zählen
-          nicht. Die Bereiche für Erhalt, Aufbau und Fokus sind grobe Richtwerte pro Muskel und Woche
-          (Renaissance Periodization); die indirekte Arbeit aus Grundübungen ist darin schon eingerechnet. Höchstens{' '}
+          nicht. Die Bereiche für Erhalt, Aufbau und Fokus sind geschätzte Startwerte pro Muskel und Woche
+          (aus Pelland et al. und den RP-Volume-Landmarks, je Muskel nach Erholung angepasst) und beziehen sich auf
+          diese Zählweise. Über 30 Sätzen ist kein Zusatznutzen mehr zu erwarten. Höchstens{' '}
           {MAX_FOCUS_MUSCLES} Muskeln gleichzeitig in den Fokus nehmen, die übrigen Richtung Erhalt.
         </p>
       )}
@@ -226,7 +227,7 @@ export function Profile() {
                           style={{ left: pct(r.focus[0]), width: `calc(${pct(r.focus[1])} - ${pct(r.focus[0])})` }}
                         />
                       )}
-                      {r.maintenance > 0 && <div className="zone-mark" style={{ left: pct(r.maintenance) }} />}
+                      <div className="zone-mark" style={{ left: pct(r.maintenance[0]) }} />
                     </>
                   )}
                   <div className={`group-fill ${zone ?? 'none'}`} style={{ width: pct(v) }} />
@@ -245,13 +246,13 @@ export function Profile() {
                     }))}
                     format={(x) => `${fmtSets(x)} ${x === 1 ? 'Satz' : 'Sätze'}`}
                     valueLabel={fmtSets}
-                    guides={r ? [...new Set([r.maintenance, r.normal[0], r.focus?.[0] ?? r.normal[1]])].filter((x) => x > 0) : []}
+                    guides={r ? [...new Set([r.maintenance[0], r.normal[0], r.focus?.[0] ?? r.normal[1]])] : []}
                   />
                   <p className="zone-ranges">
                     {r
-                      ? `Erhalt ab ${r.maintenance} · Aufbau ${r.normal[0]}–${r.focus?.[0] ?? r.normal[1]} · ${
+                      ? `Erhalt ${r.maintenance[0]}–${r.maintenance[1]} · Aufbau ${r.normal[0]}–${r.normal[1]} · ${
                           r.focus ? `Fokus ${r.focus[0]}–${r.focus[1]}` : 'kein Fokus vorgesehen'
-                        }${r.estimated ? ' · Bereiche geschätzt' : ''}`
+                        }${r.note ? `. ${r.note}` : ''}`
                       : 'Für diese Gruppe gibt es keine Richtwerte.'}
                   </p>
                 </>
