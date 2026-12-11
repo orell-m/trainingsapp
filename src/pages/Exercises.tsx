@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import { EQUIPMENT_LABELS, EXERCISES, MUSCLES, isStrength } from '../data/exercises'
+import { EQUIPMENT_LABELS, MUSCLES, isStrength } from '../data/exercises'
 import { CustomExerciseForm } from '../components/CustomExerciseForm'
 import { ExerciseDetail } from '../components/ExerciseDetail'
 import { ExerciseThumb } from '../components/ExerciseThumb'
-import { useStore } from '../store'
+import { useLibrary, useStore } from '../store'
 
 const PAGE = 100
 const norm = (s: string) => s.toLowerCase().replace(/[-_()]/g, ' ')
@@ -25,10 +25,15 @@ const SORT: [Sort, string][] = [
 
 /** Datenbank aller Übungen: Suche, Filter nach Muskelgruppe, Equipment und Häufigkeit, Details per Antippen. */
 export function Exercises() {
-  const custom = useStore((s) => s.customExercises)
+  const library = useLibrary()
   const workouts = useStore((s) => s.workouts)
 
-  const all = useMemo(() => [...custom, ...EXERCISES].map((e) => ({ e, search: norm(e.name) })), [custom])
+  const all = useMemo(() => library.map((e) => ({ e, search: norm(e.name) })), [library])
+  // Nur Equipment, zu dem es (sichtbare) Übungen gibt.
+  const equipmentOptions = useMemo(
+    () => Object.entries(EQUIPMENT_LABELS).filter(([k]) => library.some((e) => e.equipment === k)),
+    [library],
+  )
 
   // Pro Übung: in wie vielen Trainings und wann zuletzt (nur abgeschlossene Trainings).
   const usage = useMemo(() => {
@@ -186,7 +191,7 @@ export function Exercises() {
                 Equipment
                 <select value={equipment} onChange={(e) => reset(setEquipment)(e.target.value)}>
                   <option value="alle">Alle</option>
-                  {Object.entries(EQUIPMENT_LABELS).map(([k, v]) => (
+                  {equipmentOptions.map(([k, v]) => (
                     <option key={k} value={k}>
                       {v}
                     </option>

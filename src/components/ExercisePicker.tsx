@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { EQUIPMENT_LABELS, EXERCISES, MUSCLES, isStrength } from '../data/exercises'
-import { useStore } from '../store'
+import { EQUIPMENT_LABELS, MUSCLES, isStrength } from '../data/exercises'
+import { useLibrary } from '../store'
 import { CustomExerciseForm } from './CustomExerciseForm'
 import { ExerciseDetail } from './ExerciseDetail'
 import { ExerciseThumb } from './ExerciseThumb'
@@ -17,13 +17,18 @@ const norm = (s: string) => s.toLowerCase().replace(/[-_()]/g, ' ')
 
 /** Vollbild-Auswahl von Übungen (Mehrfachauswahl, Suche, Filter, Details, eigene Übungen). */
 export function ExercisePicker({ onAdd, onClose, single }: Props) {
-  const custom = useStore((s) => s.customExercises)
+  const library = useLibrary()
   const all = useMemo(
     () =>
-      [...custom, ...EXERCISES]
+      library
         .map((e) => ({ e, search: norm(e.name) }))
         .sort((a, b) => Number(!!b.e.custom) - Number(!!a.e.custom) || a.e.name.localeCompare(b.e.name)),
-    [custom],
+    [library],
+  )
+  // Nur Equipment, zu dem es (sichtbare) Übungen gibt.
+  const equipmentOptions = useMemo(
+    () => Object.entries(EQUIPMENT_LABELS).filter(([k]) => library.some((e) => e.equipment === k)),
+    [library],
   )
 
   const [query, setQuery] = useState('')
@@ -91,7 +96,7 @@ export function ExercisePicker({ onAdd, onClose, single }: Props) {
           ))}
         </div>
         <div className="chips">
-          {[['alle', 'Alles Equipment'], ...Object.entries(EQUIPMENT_LABELS)].map(([k, label]) => (
+          {[['alle', 'Alles Equipment'], ...equipmentOptions].map(([k, label]) => (
             <button
               key={k}
               className={`chip small${equipment === k ? ' on' : ''}`}
