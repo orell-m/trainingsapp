@@ -7,6 +7,7 @@ import {
   dayStart,
   groupsIn,
   lastWeeks,
+  SESSION_CAP,
   setsOf,
   setsPerGroupByWeek,
   setsPerGroupInRange,
@@ -14,7 +15,14 @@ import {
   weekStart,
   workoutsPerWeek,
 } from '../profileStats'
-import { MAX_FOCUS_MUSCLES, VOLUME_LANDMARKS, ZONE_LABEL, zoneOf, type VolumeZone } from '../data/volumeLandmarks'
+import {
+  GLOBAL_UPPER_LIMIT,
+  MAX_FOCUS_MUSCLES,
+  VOLUME_LANDMARKS,
+  ZONE_LABEL,
+  zoneOf,
+  type VolumeZone,
+} from '../data/volumeLandmarks'
 import { useExerciseMap, useStore } from '../store'
 import { fmtNum, fmtSets, round1, useNow } from '../utils'
 
@@ -33,6 +41,8 @@ const MAX_WEEKS = 26
 /** Mindestbreite der Satzskala (höchste Fokus-Obergrenze ist 30). */
 const MIN_SCALE = 32
 const ZONES: VolumeZone[] = ['below', 'maintain', 'grow', 'focus', 'over']
+/** Abgeschlossene Wochen für den Durchschnitt in der aufgeklappten Zeile. */
+const AVG_WEEKS = 4
 
 /** «30. Nov. – 6. Dez.» für die Woche, die am Montag `start` beginnt. */
 const weekLabel = (start: number) => {
@@ -94,6 +104,9 @@ export function Profile() {
   const scale = Math.max(MIN_SCALE, ...groups.map((g) => setsOf(weekSets, g) * 1.05))
   const pct = (v: number) => `${(Math.min(v, scale) / scale) * 100}%`
   const focusCount = groups.filter((g) => zoneFor(g, setsOf(weekSets, g)) === 'focus').length
+  // Die letzten abgeschlossenen Kalenderwochen (ohne die laufende); einzelne Wochen schwanken stark.
+  const recentWeeks = allWeeks.slice(-AVG_WEEKS - 1, -1)
+  const recentAvg = (g: string) => recentWeeks.reduce((a, w) => a + setsOf(setsByWeek.get(w), g), 0) / AVG_WEEKS
 
   const finishEdit = () => setEditing(false)
 
@@ -163,11 +176,12 @@ export function Profile() {
       </div>
       {info && (
         <p className="info-text">
-          Hauptmuskel zählt voll, stark beteiligte Nebenmuskeln halb, leicht beteiligte nicht. Aufwärm-Sätze zählen
-          nicht. Die Bereiche für Erhalt, Aufbau und Fokus sind geschätzte Startwerte pro Muskel und Woche
-          (aus Pelland et al. und den RP-Volume-Landmarks, je Muskel nach Erholung angepasst) und beziehen sich auf
-          diese Zählweise. Über 30 Sätzen ist kein Zusatznutzen mehr zu erwarten. Höchstens{' '}
-          {MAX_FOCUS_MUSCLES} Muskeln gleichzeitig in den Fokus nehmen, die übrigen Richtung Erhalt.
+          Hauptmuskel zählt voll, stark beteiligte Nebenmuskeln halb, leicht beteiligte (von Hand geprüft) zu einem
+          Viertel, sonst nicht. Aufwärmsätze zählen nicht. Pro Training zählen pro Muskel die ersten {SESSION_CAP}{' '}
+          Sätze voll, weitere halb. Die Bereiche gelten für harte Sätze nahe am Versagen und sind Startwerte für
+          Fortgeschrittene (Pelland et al. 2025, Remmert et al. 2026, Bickel et al. 2011). Über {GLOBAL_UPPER_LIMIT}{' '}
+          Sätzen ist kein Zusatznutzen nachweisbar. Höchstens {MAX_FOCUS_MUSCLES} Muskeln gleichzeitig im Fokus, die
+          übrigen Richtung Erhalt.
         </p>
       )}
 
@@ -205,6 +219,9 @@ export function Profile() {
           const r = VOLUME_LANDMARKS[g]
           const zone = zoneFor(g, v)
           const expanded = open === g
+          const detail = weekSets[g]
+          const avg4 = expanded ? recentAvg(g) : 0
+          const avgZone = zoneFor(g, avg4)
           return (
             <div key={g}>
               <button
@@ -250,6 +267,28 @@ export function Profile() {
                     valueLabel={fmtSets}
                     guides={r ? [...new Set([r.maintenance[0], r.normal[0], r.focus?.[0] ?? r.normal[1]])].filter((x) => x > 0) : []}
                   />
+                  <div className="group-detail">
+                    {detail && v > 0 && (
+                      <p>
+                        Davon direkt {fmtSets(detail.direct)}, indirekt {fmtSets(round1(v) - round1(detail.direct))}
+                      </p>
+                    )}
+                    <p>
+                      Ø der letzten {AVG_WEEKS} abgeschlossenen Wochen: <strong>{fmtSets(avg4)}</strong>
+                      {avgZone && <span className={`zone-label ${avgZone}`}> · {ZONE_LABEL[avgZone]}</span>}
+                    </p>
+                    {detail?.capped && (
+                      <p className="detail-hint">
+                        In mindestens einem Training mehr als {SESSION_CAP} Sätze: Zusatznutzen gering, besser auf ein
+                        weiteres Training verteilen.
+                      </p>
+                    )}
+                    {v > GLOBAL_UPPER_LIMIT && (
+                      <p className="detail-hint">
+                        Ab ca. {GLOBAL_UPPER_LIMIT} Sätzen pro Woche ist kein Zusatznutzen mehr nachweisbar.
+                      </p>
+                    )}
+                  </div>
                   <p className="zone-ranges">
                     {r
                       ? `Erhalt ${r.maintenance[0]}–${r.maintenance[1]} · Aufbau ${r.normal[0]}–${r.normal[1]} · ${

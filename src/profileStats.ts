@@ -77,7 +77,7 @@ export const setsOf = (r: SetsByGroup | undefined, group: string): number => r?.
  * Pro Training und Muskelgruppe zählen die ersten SESSION_CAP gewichteten Sätze voll, weitere nur
  * halb (Remmert et al. 2026: über ca. 11 fraktionale Sätze pro Einheit kein Zusatznutzen nachweisbar).
  */
-const SESSION_CAP = 10
+export const SESSION_CAP = 10
 const OVER_CAP_WEIGHT = 0.5
 const capSession = (x: number) => Math.min(x, SESSION_CAP) + Math.max(0, x - SESSION_CAP) * OVER_CAP_WEIGHT
 
