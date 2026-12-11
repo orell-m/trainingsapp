@@ -53,8 +53,21 @@ for (const e of source) {
 const unknown = Object.keys(de).filter((id) => !source.some((e) => e.id === id))
 unknown.forEach((id) => problems.push(`unbekannte ID in Übersetzung: ${id}`))
 
+// --- Auswahl -----------------------------------------------------------------
+// Nicht übernommen: Dehnen, Strongman, Kettlebell, Faszienrolle und Aufwärmübungen («Circles»,
+// «Warm-up»). Ausnahmen: bereits trainierte Übungen.
+const EXCLUDED_CATEGORIES = new Set(['stretching', 'strongman'])
+const EXCLUDED_EQUIPMENT = new Set(['kettlebells', 'foam roll'])
+const WARMUP = /circles?\b|warm ?up/i
+const KEEP = new Set(['Goblet_Squat'])
+const excluded = (e) =>
+  !KEEP.has(e.id) &&
+  (EXCLUDED_CATEGORIES.has(e.category) || EXCLUDED_EQUIPMENT.has(e.equipment) || WARMUP.test(e.name))
+const selected = source.filter((e) => !excluded(e))
+for (const id of Object.keys(instructions)) if (!selected.some((e) => e.id === id)) delete instructions[id]
+
 // --- Ausgabe -----------------------------------------------------------------
-const index = source.map((e) => ({
+const index = selected.map((e) => ({
   id: e.id,
   name: e.name,
   category: e.category,

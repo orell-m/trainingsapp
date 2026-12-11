@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { EXERCISES, LEGACY_IDS, isHidden, splitLegGroup, splitOldGroup } from './data/exercises'
+import { EXERCISES, LEGACY_IDS, splitLegGroup, splitOldGroup } from './data/exercises'
 import type {
   Exercise,
   ExerciseEntry,
@@ -473,21 +473,10 @@ export function useExerciseMap() {
   return useMemo(() => new Map([...EXERCISES, ...custom].map((e) => [e.id, e])), [custom])
 }
 
-/**
- * Übungen für Liste und Auswahl: eigene zuerst, dann die Datenbank ohne ausgeblendete Übungen
- * (siehe `isHidden`); was schon in Trainings oder Routinen vorkommt, bleibt sichtbar.
- */
+/** Übungen für Liste und Auswahl: eigene zuerst, dann die Datenbank. */
 export function useLibrary() {
   const custom = useStore((s) => s.customExercises)
-  const workouts = useStore((s) => s.workouts)
-  const templates = useStore((s) => s.templates)
-  const active = useStore((s) => s.active)
-  return useMemo(() => {
-    const used = new Set<string>()
-    for (const w of [...workouts, ...templates, ...(active ? [active] : [])])
-      for (const e of w.exercises) used.add(e.exerciseId)
-    return [...custom, ...EXERCISES.filter((e) => !isHidden(e) || used.has(e.id))]
-  }, [custom, workouts, templates, active])
+  return useMemo(() => [...custom, ...EXERCISES], [custom])
 }
 
 /** Liefert die Sets der zuletzt gespeicherten Ausführung einer Übung. */

@@ -171,19 +171,6 @@ export const EXERCISES: Exercise[] = [
   ...EXTRA_EXERCISES.map((e) => ({ ...e, ...splitSecondary(e.id, e.primary, e.secondary) })),
 ]
 
-const HIDDEN_CATEGORIES = new Set(['stretching', 'strongman'])
-const HIDDEN_EQUIPMENT = new Set(['kettlebells', 'foam roll'])
-const WARMUP = /circles?\b|warm ?up/i
-
-/**
- * Ausgeblendete Datenbank-Übungen: Dehnen, Strongman, Kettlebell, Faszienrolle und Aufwärmen.
- * Sie bleiben in `EXERCISES`, damit alte Trainings ihre Namen behalten, erscheinen aber nicht in
- * Liste und Auswahl, ausser sie kommen in eigenen Trainings oder Routinen vor.
- */
-export const isHidden = (e: Exercise) =>
-  !e.custom &&
-  (HIDDEN_CATEGORIES.has(e.category ?? '') || HIDDEN_EQUIPMENT.has(e.equipment ?? '') || WARMUP.test(e.name))
-
 let instructionsPromise: Promise<Record<string, string[]>> | null = null
 
 /** Lädt die deutschen Anleitungen erst bei Bedarf (eigener Chunk). */

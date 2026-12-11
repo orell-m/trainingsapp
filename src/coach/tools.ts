@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk'
-import { EQUIPMENT_LABELS, MUSCLES, isHidden } from '../data/exercises'
+import { EQUIPMENT_LABELS, MUSCLES } from '../data/exercises'
 import type { Exercise, ExerciseEntry, SetEntry, Template, Workout } from '../types'
 import { fmtNum, fmtRest, fmtSeconds } from '../utils'
 import { exerciseCounts, exerciseMapOf, recordText, type CoachData } from './context'
@@ -207,8 +207,6 @@ function findExercises(data: CoachData, query: string, muscle?: string): Hit[] {
   const hits: Hit[] = []
   for (const exercise of exerciseMapOf(data).values()) {
     if (muscle && exercise.muscle !== muscle) continue
-    // Ausgeblendete Übungen (Dehnen, Kettlebell usw.) nur, wenn sie schon trainiert wurden.
-    if (isHidden(exercise) && !used.has(exercise.id)) continue
     const nameTokens = norm(exercise.name).split(' ')
     // «pull up» soll auch «Pullups» treffen: alle Wörter zusammengeschrieben im zusammengeschriebenen Namen.
     const joined = tokens.length > 1 && nameTokens.join('').includes(tokens.join(''))
