@@ -228,7 +228,7 @@ export function Profile() {
                           style={{ left: pct(r.focus[0]), width: `calc(${pct(r.focus[1])} - ${pct(r.focus[0])})` }}
                         />
                       )}
-                      <div className="zone-mark" style={{ left: pct(r.maintenance[0]) }} />
+                      {r.maintenance[0] > 0 && <div className="zone-mark" style={{ left: pct(r.maintenance[0]) }} />}
                     </>
                   )}
                   <div className={`group-fill ${zone ?? 'none'}`} style={{ width: pct(v) }} />
@@ -247,7 +247,7 @@ export function Profile() {
                     }))}
                     format={(x) => `${fmtSets(x)} ${x === 1 ? 'Satz' : 'Sätze'}`}
                     valueLabel={fmtSets}
-                    guides={r ? [...new Set([r.maintenance[0], r.normal[0], r.focus?.[0] ?? r.normal[1]])] : []}
+                    guides={r ? [...new Set([r.maintenance[0], r.normal[0], r.focus?.[0] ?? r.normal[1]])].filter((x) => x > 0) : []}
                   />
                   <p className="zone-ranges">
                     {r
