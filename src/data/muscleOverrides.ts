@@ -3,7 +3,12 @@
  * leicht beteiligte Muskeln der Datenbank vollständig; die Aufteilungsregel aus muscleTiers.ts gilt
  * dann nicht. Die Muskelgruppe der Übung ergibt sich aus dem ersten Hauptmuskel.
  *
- * Quellen: EMG- und Hypertrophie-Studien (u. a. Kubo 2019 zu Kniebeugen). Von Hand gepflegt.
+ * Stufen: primary 1, secondary 0.5, minor 0.25, tertiary 0 (wird angezeigt, zählt nicht).
+ * Quellen: Hypertrophie- und EMG-Studien, u. a. Yasuda 2011 (Bankdrücken: Trizeps wächst gut halb so
+ * stark wie die Brust), Mannarino 2021 (Rudern: Bizeps halb so stark wie bei Curls), Kubo 2019
+ * (Kniebeugen: Beinbeuger wachsen nicht, tiefe Kniebeugen trainieren das Gesäss), Brandão 2020
+ * (langer Trizepskopf braucht Überkopf- bzw. Streckübungen). Unterer Rücken und Adduktoren behalten
+ * ihre bisherige Stufe, wo die Soll-Tabelle sie nicht nennt. Von Hand gepflegt.
  * Schlüssel wie in der Datenbank, dazu delt-front, delt-side, delt-rear und rotator cuff.
  */
 
@@ -50,7 +55,40 @@ export const MUSCLE_OVERRIDES: Record<string, MuscleAssignment> = Object.fromEnt
       'Standing_Palms-In_Dumbbell_Press',
       'See-Saw_Press_Alternating_Side_Press',
     ],
-    { primary: ['delt-front'], secondary: ['delt-side', 'triceps'], tertiary: ['traps'] },
+    { primary: ['delt-front'], secondary: ['triceps'], minor: ['delt-side'], tertiary: ['traps'] },
+  ),
+
+  // Seitheben
+  ...same(
+    [
+      'Cable_Seated_Lateral_Raise',
+      'Lateral_Raise_-_With_Bands',
+      'Lying_One-Arm_Lateral_Raise',
+      'One-Arm_Incline_Lateral_Raise',
+      'One-Arm_Side_Laterals',
+      'Seated_Side_Lateral_Raise',
+      'Side_Lateral_Raise',
+      'Standing_Low-Pulley_Deltoid_Raise',
+    ],
+    { primary: ['delt-side'], secondary: [], minor: ['traps'], tertiary: [] },
+  ),
+
+  // Reverse Flys und Face Pulls
+  ...same(
+    [
+      'Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench',
+      'Bent_Over_Low-Pulley_Side_Lateral',
+      'Cable_Rear_Delt_Fly',
+      'Dumbbell_Lying_One-Arm_Rear_Lateral_Raise',
+      'Dumbbell_Lying_Rear_Lateral_Raise',
+      'Face_Pull',
+      'Lying_Rear_Delt_Raise',
+      'Reverse_Flyes',
+      'Reverse_Flyes_With_External_Rotation',
+      'Reverse_Machine_Flyes',
+      'Seated_Bent-Over_Rear_Delt_Raise',
+    ],
+    { primary: ['delt-rear'], secondary: [], minor: ['traps'], tertiary: ['middle back'] },
   ),
 
   // Aufrechtes Rudern
@@ -69,7 +107,6 @@ export const MUSCLE_OVERRIDES: Record<string, MuscleAssignment> = Object.fromEnt
 
   // Weitere Schulter
   ...same(['Side_Laterals_to_Front_Raise'], { primary: ['delt-side'], secondary: ['delt-front'], tertiary: ['traps'] }),
-  ...same(['Face_Pull'], { primary: ['delt-rear'], secondary: ['middle back', 'traps'], tertiary: [] }),
   ...same(['Cuban_Press'], { primary: ['rotator cuff'], secondary: ['delt-rear', 'delt-side'], tertiary: ['traps'] }),
   ...same(
     [
@@ -110,12 +147,17 @@ export const MUSCLE_OVERRIDES: Record<string, MuscleAssignment> = Object.fromEnt
       'Close-Grip_EZ-Bar_Press',
       'Smith_Machine_Close-Grip_Bench_Press',
     ],
-    { primary: ['triceps', 'chest'], secondary: ['delt-front'], tertiary: [] },
+    { primary: ['triceps'], secondary: ['chest', 'delt-front'], tertiary: [] },
   ),
   ...same(['Reverse_Band_Bench_Press'], {
     primary: ['triceps'],
     secondary: ['chest', 'delt-front'],
     tertiary: ['forearms', 'lats'],
+  }),
+  ...same(['Parallel_Bar_Dip', 'Ring_Dips'], {
+    primary: ['chest'],
+    secondary: ['triceps', 'delt-front'],
+    tertiary: [],
   }),
   ...same(['Reverse_Triceps_Bench_Press'], { primary: ['triceps'], secondary: ['chest', 'delt-front'], tertiary: [] }),
   ...same(
@@ -149,13 +191,19 @@ export const MUSCLE_OVERRIDES: Record<string, MuscleAssignment> = Object.fromEnt
   ),
 
   // Maschinen und einbeinig
+  ...same(['Hack_Squat', 'Narrow_Stance_Hack_Squats'], {
+    primary: ['quadriceps'],
+    secondary: ['glutes', 'adductors'],
+    tertiary: ['hamstrings'],
+  }),
+  ...same(['Leg_Press', 'Narrow_Stance_Leg_Press', 'Smith_Machine_Leg_Press'], {
+    primary: ['quadriceps'],
+    secondary: [],
+    minor: ['glutes'],
+    tertiary: ['adductors', 'hamstrings'],
+  }),
   ...same(
     [
-      'Hack_Squat',
-      'Narrow_Stance_Hack_Squats',
-      'Leg_Press',
-      'Narrow_Stance_Leg_Press',
-      'Smith_Machine_Leg_Press',
       'Barbell_Lunge',
       'Dumbbell_Lunges',
       'Barbell_Walking_Lunge',
@@ -166,7 +214,7 @@ export const MUSCLE_OVERRIDES: Record<string, MuscleAssignment> = Object.fromEnt
       'Barbell_Step_Ups',
       'Dumbbell_Step_Ups',
     ],
-    { primary: ['quadriceps'], secondary: ['glutes', 'adductors'], tertiary: ['hamstrings'] },
+    { primary: ['quadriceps'], secondary: ['glutes'], tertiary: ['adductors', 'hamstrings'] },
   ),
   ...same(['Barbell_Hack_Squat'], {
     primary: ['quadriceps'],
@@ -180,8 +228,9 @@ export const MUSCLE_OVERRIDES: Record<string, MuscleAssignment> = Object.fromEnt
     ['Barbell_Deadlift', 'Deficit_Deadlift', 'Deadlift_with_Bands', 'Deadlift_with_Chains', 'Reverse_Band_Deadlift'],
     {
       primary: ['glutes', 'lower back'],
-      secondary: ['hamstrings', 'adductors', 'quadriceps', 'traps'],
-      tertiary: ['forearms', 'lats', 'middle back'],
+      secondary: ['hamstrings', 'adductors'],
+      minor: ['quadriceps', 'traps', 'forearms'],
+      tertiary: ['lats', 'middle back'],
     },
   ),
   ...same(['Sumo_Deadlift', 'Sumo_Deadlift_with_Bands', 'Sumo_Deadlift_with_Chains', 'Reverse_Band_Sumo_Deadlift'], {
@@ -202,11 +251,17 @@ export const MUSCLE_OVERRIDES: Record<string, MuscleAssignment> = Object.fromEnt
   ...same(
     [
       'Romanian_Deadlift',
+      'Romanian_Deadlift_from_Deficit',
       'Stiff-Legged_Barbell_Deadlift',
       'Stiff-Legged_Dumbbell_Deadlift',
       'Smith_Machine_Stiff-Legged_Deadlift',
     ],
-    { primary: ['hamstrings'], secondary: ['glutes', 'lower back'], tertiary: ['adductors', 'forearms'] },
+    {
+      primary: ['hamstrings'],
+      secondary: ['glutes', 'lower back'],
+      minor: ['traps', 'forearms'],
+      tertiary: ['adductors'],
+    },
   ),
   ...same(['Stiff_Leg_Barbell_Good_Morning'], {
     primary: ['hamstrings'],
@@ -218,29 +273,159 @@ export const MUSCLE_OVERRIDES: Record<string, MuscleAssignment> = Object.fromEnt
     secondary: ['glutes', 'hamstrings'],
     tertiary: [],
   }),
-  ...same(['Barbell_Hip_Thrust', 'Barbell_Glute_Bridge'], {
-    primary: ['glutes'],
-    secondary: ['hamstrings'],
-    tertiary: ['quadriceps', 'adductors'],
+  ...same(
+    [
+      'Barbell_Hip_Thrust',
+      'Barbell_Glute_Bridge',
+      'Butt_Lift_Bridge',
+      'Single_Leg_Glute_Bridge',
+      'Physioball_Hip_Bridge',
+    ],
+    { primary: ['glutes'], secondary: [], minor: ['hamstrings'], tertiary: ['quadriceps', 'adductors'] },
+  ),
+  // Beinbeuger isoliert
+  ...same(['Ball_Leg_Curl', 'Glute_Ham_Raise'], {
+    primary: ['hamstrings'],
+    secondary: [],
+    tertiary: ['glutes', 'calves'],
   }),
+  ...same(['Natural_Glute_Ham_Raise'], { primary: ['hamstrings'], secondary: ['lower back'], tertiary: ['glutes'] }),
   ...same(['Reverse_Hyperextension'], { primary: ['glutes'], secondary: ['hamstrings'], tertiary: ['lower back'] }),
   ...same(['Cable_Hip_Adduction'], { primary: ['adductors'], secondary: [], tertiary: [] }),
   ...same(['Flutter_Kicks', 'Leg_Lift'], { primary: ['abdominals'], secondary: [], tertiary: [] }),
+  ...same(['Hanging_Leg_Raise', 'Hanging_Pike'], {
+    primary: ['abdominals'],
+    secondary: [],
+    minor: ['forearms'],
+    tertiary: [],
+  }),
 
   // Rücken
-  ...same(['One_Arm_Chin-Up', 'Mixed_Grip_Chin'], {
+  // Klimmzüge und Latziehen
+  ...same(
+    [
+      'Pullups',
+      'Chin-Up',
+      'Band_Assisted_Pull-Up',
+      'Close-Grip_Front_Lat_Pulldown',
+      'Full_Range-Of-Motion_Lat_Pulldown',
+      'Gironda_Sternum_Chins',
+      'Mixed_Grip_Chin',
+      'One_Arm_Chin-Up',
+      'One_Arm_Lat_Pulldown',
+      'Rocky_Pull-Ups_Pulldowns',
+      'Side_To_Side_Chins',
+      'Underhand_Cable_Pulldowns',
+      'V-Bar_Pulldown',
+      'V-Bar_Pullup',
+      'Wide-Grip_Lat_Pulldown',
+      'Wide-Grip_Pulldown_Behind_The_Neck',
+      'Wide-Grip_Rear_Pull-Up',
+    ],
+    { primary: ['lats'], secondary: ['biceps'], minor: ['delt-rear', 'forearms'], tertiary: ['middle back'] },
+  ),
+  ...same(['Muscle_Up', 'Kipping_Muscle_Up'], {
     primary: ['lats'],
-    secondary: ['biceps', 'middle back'],
-    tertiary: ['forearms'],
+    secondary: ['biceps', 'triceps'],
+    minor: ['chest'],
+    tertiary: ['middle back'],
   }),
-  ...same(['Side_To_Side_Chins'], {
-    primary: ['lats'],
-    secondary: ['biceps', 'middle back'],
-    tertiary: ['delt-rear', 'forearms'],
-  }),
+  // Rudern: Hauptmuskel wie in der Datenbank (Oberer Rücken bzw. Latissimus)
+  ...same(
+    [
+      'Bent_Over_Barbell_Row',
+      'Bent_Over_One-Arm_Long_Bar_Row',
+      'Bent_Over_Two-Arm_Long_Bar_Row',
+      'Bent_Over_Two-Dumbbell_Row',
+      'Bent_Over_Two-Dumbbell_Row_With_Palms_In',
+      'Bodyweight_Mid_Row',
+      'Dumbbell_Incline_Row',
+      'Inverted_Row',
+      'Inverted_Row_with_Straps',
+      'Leverage_High_Row',
+      'Lying_Cambered_Barbell_Row',
+      'Lying_T-Bar_Row',
+      'One-Arm_Dumbbell_Row',
+      'One-Arm_Long_Bar_Row',
+      'Reverse_Grip_Bent-Over_Rows',
+      'Seated_Cable_Rows',
+      'Seated_One-arm_Cable_Pulley_Rows',
+      'Smith_Machine_Bent_Over_Row',
+      'Straight_Bar_Bench_Mid_Rows',
+      'Suspended_Row',
+      'T-Bar_Row_with_Handle',
+    ],
+    { primary: ['middle back'], secondary: ['biceps', 'delt-rear', 'traps'], minor: ['forearms'], tertiary: ['lats'] },
+  ),
+  ...same(
+    [
+      'Elevated_Cable_Rows',
+      'Kneeling_High_Pulley_Row',
+      'Kneeling_Single-Arm_High_Pulley_Row',
+      'Leverage_Iso_Row',
+      'Shotgun_Row',
+    ],
+    { primary: ['lats'], secondary: ['biceps', 'delt-rear', 'traps'], minor: ['forearms'], tertiary: ['middle back'] },
+  ),
+  // Shrugs
+  ...same(
+    [
+      'Barbell_Shrug',
+      'Barbell_Shrug_Behind_The_Back',
+      'Cable_Shrugs',
+      'Calf-Machine_Shoulder_Shrug',
+      'Dumbbell_Shrug',
+      'Leverage_Shrug',
+      'Smith_Machine_Behind_the_Back_Shrug',
+    ],
+    { primary: ['traps'], secondary: [], minor: ['forearms'], tertiary: [] },
+  ),
   ...same(['Bent-Arm_Barbell_Pullover'], { primary: ['lats'], secondary: ['chest'], tertiary: ['triceps'] }),
 
   // Arme
+  ...same(
+    [
+      'Alternate_Incline_Dumbbell_Curl',
+      'Barbell_Curl',
+      'Barbell_Curls_Lying_Against_An_Incline',
+      'Cable_Preacher_Curl',
+      'Close-Grip_EZ_Bar_Curl',
+      'Close-Grip_EZ-Bar_Curl_with_Band',
+      'Close-Grip_Standing_Barbell_Curl',
+      'Concentration_Curls',
+      'Drag_Curl',
+      'Dumbbell_Alternate_Bicep_Curl',
+      'Dumbbell_Bicep_Curl',
+      'Dumbbell_Prone_Incline_Curl',
+      'EZ-Bar_Curl',
+      'Flexor_Incline_Dumbbell_Curls',
+      'High_Cable_Curls',
+      'Incline_Dumbbell_Curl',
+      'Incline_Inner_Biceps_Curl',
+      'Lying_Cable_Curl',
+      'Lying_Close-Grip_Bar_Curl_On_High_Pulley',
+      'Lying_High_Bench_Barbell_Curl',
+      'Lying_Supine_Dumbbell_Curl',
+      'Machine_Bicep_Curl',
+      'Machine_Preacher_Curls',
+      'One_Arm_Dumbbell_Preacher_Curl',
+      'Overhead_Cable_Curl',
+      'Preacher_Curl',
+      'Seated_Close-Grip_Concentration_Barbell_Curl',
+      'Seated_Dumbbell_Curl',
+      'Seated_Dumbbell_Inner_Biceps_Curl',
+      'Spider_Curl',
+      'Standing_Biceps_Cable_Curl',
+      'Standing_Concentration_Curl',
+      'Standing_Inner-Biceps_Curl',
+      'Standing_One-Arm_Cable_Curl',
+      'Standing_One-Arm_Dumbbell_Curl_Over_Incline_Bench',
+      'Two-Arm_Dumbbell_Preacher_Curl',
+      'Wide-Grip_Standing_Barbell_Curl',
+      'extra-bayesian-curl-cable',
+    ],
+    { primary: ['biceps'], secondary: [], minor: ['forearms'], tertiary: [] },
+  ),
   ...same(
     [
       'Hammer_Curls',
