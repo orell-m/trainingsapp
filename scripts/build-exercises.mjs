@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const COMMIT = 'f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5'
+const COMMIT = 'f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5'
 const SOURCE = `https://raw.githubusercontent.com/yuhonas/free-exercise-db/${COMMIT}/dist/exercises.json`
 const BATCH_SIZE = 45
 

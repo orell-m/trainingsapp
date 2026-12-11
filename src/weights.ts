@@ -1,11 +1,15 @@
 import type { BarId, Exercise, ExercisePrefs, SetEntry, WeightUnit } from './types'
-import { LBS_PER_KG, uid } from './utils'
+import { fmtNum, LBS_PER_KG, round1, uid } from './utils'
 
 // Gewichte werden immer in kg gespeichert; die Einheit betrifft nur Anzeige und Eingabe.
-export { LBS_PER_KG }
+export function toUnit(kg: number, unit: WeightUnit): number
+export function toUnit(kg: number | null | undefined, unit: WeightUnit): number | null
+export function toUnit(kg: number | null | undefined, unit: WeightUnit) {
+  return kg == null ? null : unit === 'lbs' ? kg * LBS_PER_KG : kg
+}
 
-export const toUnit = (kg: number | null | undefined, unit: WeightUnit) =>
-  kg == null ? null : unit === 'lbs' ? kg * LBS_PER_KG : kg
+/** Gewicht für die Anzeige: in die Einheit umgerechnet, auf eine Nachkommastelle, mit Einheit. */
+export const fmtWeight = (kg: number, unit: WeightUnit) => `${fmtNum(round1(toUnit(kg, unit)))} ${unit}`
 
 export const fromUnit = (value: number | null, unit: WeightUnit) =>
   value == null ? null : unit === 'lbs' ? value / LBS_PER_KG : value
@@ -28,7 +32,7 @@ export const BAR_TYPES: BarType[] = [
 const defaultBar = (equipment: string | null | undefined): BarId =>
   equipment === 'barbell' ? 'olympic' : equipment === 'e-z curl bar' ? 'ez' : 'none'
 
-export interface ResolvedPrefs {
+interface ResolvedPrefs {
   unit: WeightUnit
   bar: BarType
   stickyNote: string
@@ -46,12 +50,12 @@ export function resolvePrefs(exercise: Exercise | undefined, prefs: ExercisePref
 
 export const barWeight = (bar: BarType, unit: WeightUnit) => (unit === 'kg' ? bar.kg : bar.lbs)
 
-export const PLATES: Record<WeightUnit, number[]> = {
+const PLATES: Record<WeightUnit, number[]> = {
   kg: [25, 20, 15, 10, 5, 2.5, 1.25],
   lbs: [45, 35, 25, 10, 5, 2.5],
 }
 
-export interface PlateResult {
+interface PlateResult {
   /** Scheiben pro Seite, schwerste zuerst. */
   perSide: number[]
   /** Gewicht (gesamt), das sich mit den Scheiben nicht abbilden lässt. */
@@ -92,7 +96,7 @@ export function warmupSets(workingKg: number | null, count: 1 | 2 | 3, unit: Wei
   return WARMUP_SCHEMES[count].map(([pct, reps]) => {
     let weight: number | null = null
     if (workingKg) {
-      const rounded = Math.max(Math.round(toUnit(workingKg * pct, unit)! / step) * step, barWeight(bar, unit))
+      const rounded = Math.max(Math.round(toUnit(workingKg * pct, unit) / step) * step, barWeight(bar, unit))
       weight = rounded > 0 ? fromUnit(rounded, unit) : null
     }
     return { id: uid(), type: 'warmup', weight, reps, done: false }

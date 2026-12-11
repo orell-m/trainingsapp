@@ -6,10 +6,10 @@ import type { CoachMessage } from './store'
 import { COACH_TOOLS, runTool, toolLabel } from './tools'
 
 /** Höchstens so viele Runden (Anfrage → Werkzeuge → Anfrage) pro Frage. */
-export const MAX_ROUNDS = 10
+const MAX_ROUNDS = 10
 
 /** Ergebnis einer Frage: alle neuen API-Nachrichten und der anzuzeigende Text. */
-export interface CoachReply {
+interface CoachReply {
   /** In dieser Reihenfolge an den Verlauf anhängen: Antworten und tool_result-Nachrichten. */
   messages: CoachMessage[]
   text: string
@@ -111,7 +111,6 @@ export function askCoach(messages: CoachMessage[], context: string, { onText, on
       history.push(toolMessage)
       added.push(toolMessage)
     }
-    onStatus(null)
     return { messages: added, text: texts.join('\n\n'), note }
   }
 

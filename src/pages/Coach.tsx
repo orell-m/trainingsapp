@@ -59,6 +59,15 @@ function KeyForm({ hasKey, onDone, onCancel }: { hasKey: boolean; onDone: () => 
 }
 
 /** Tab «Coach»: Chat mit dem KI-Coach. */
+/**
+ * Text, den der Coach sieht: im laufenden Gespräch der gespeicherte (bleibt für den Cache unverändert),
+ * sonst eine frisch gebaute Übersicht.
+ */
+function currentContext() {
+  const { messages, context } = useCoach.getState()
+  return messages.length && context ? context : buildCoachContext(useStore.getState())
+}
+
 export function Coach() {
   const lines = useCoach((s) => s.lines)
   const [hasKey, setHasKey] = useState(() => !!getApiKey())
@@ -71,7 +80,6 @@ export function Coach() {
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const request = useRef<CoachRequest | null>(null)
-  const area = useRef<HTMLTextAreaElement>(null)
 
   // Auto-Scroll ans Ende bei neuen Nachrichten und während die Antwort eintrifft.
   useEffect(() => {
@@ -87,8 +95,7 @@ export function Coach() {
     const store = useCoach.getState()
     const userMessage = { role: 'user' as const, content: text }
     const history = [...store.messages, userMessage]
-    // Die Übersicht wird zu Beginn eines Gesprächs gebaut und bleibt danach unverändert (Cache).
-    const context = store.messages.length && store.context ? store.context : buildCoachContext(useStore.getState())
+    const context = currentContext()
     if (context !== store.context) store.setContext(context)
     setError(null)
     setLive('')
@@ -121,11 +128,7 @@ export function Coach() {
     setError(null)
   }
 
-  /** Text, den der Coach sieht: im laufenden Gespräch der gespeicherte, sonst der aktuelle. */
-  const showData = () => {
-    const { messages, context } = useCoach.getState()
-    setDataText(messages.length && context ? context : buildCoachContext(useStore.getState()))
-  }
+  const showData = () => setDataText(currentContext())
 
   const removeKey = async () => {
     if (!(await ask('API-Schlüssel von diesem Gerät löschen?', { confirmLabel: 'Löschen', danger: true }))) return
@@ -142,7 +145,7 @@ export function Coach() {
     <div className="page coach-page">
       <div className="page-head">
         <h1>Coach</h1>
-        {hasKey && !showKeyForm && (
+        {!showKeyForm && (
           <button className="icon-btn" aria-label="Coach-Optionen" onClick={() => setMenu(true)}>
             •••
           </button>
@@ -195,7 +198,6 @@ export function Coach() {
             }}
           >
             <textarea
-              ref={area}
               rows={1}
               placeholder="Frage an den Coach"
               aria-label="Nachricht"

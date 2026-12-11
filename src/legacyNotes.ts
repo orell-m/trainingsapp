@@ -1,7 +1,7 @@
 import type { Workout } from './types'
 
 /** Wörtlich gespeicherte "\n" (Backslash + n) werden zu echten Zeilenumbrüchen. */
-export const unescapeNewlines = (s: string) => s.replace(/\\n/g, '\n')
+const unescapeNewlines = (s: string) => s.replace(/\\n/g, '\n')
 
 /**
  * Strong-Notizen sind nach Vorlage aufgebaut ("Ort: …", "Leistung: …", danach freier Text).

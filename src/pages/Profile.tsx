@@ -10,11 +10,12 @@ import {
   setsPerGroupByWeek,
   setsPerGroupInRange,
   workoutStreak,
+  weekStart,
   workoutsPerWeek,
 } from '../profileStats'
 import { MAX_FOCUS_MUSCLES, VOLUME_LANDMARKS, ZONE_LABEL, zoneOf, type VolumeZone } from '../data/volumeLandmarks'
 import { useExerciseMap, useStore } from '../store'
-import { fmtNum, fmtSets, useNow } from '../utils'
+import { fmtNum, fmtSets, round1, useNow } from '../utils'
 
 const shortDate = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'short' })
 const axisDate = new Intl.DateTimeFormat('de-CH', { day: '2-digit', month: '2-digit' })
@@ -31,8 +32,6 @@ const MAX_WEEKS = 26
 /** Mindestbreite der Satzskala (höchste Fokus-Obergrenze ist 30). */
 const MIN_SCALE = 32
 const ZONES: VolumeZone[] = ['below', 'maintain', 'grow', 'focus', 'over']
-
-const round1 = (v: number) => Math.round(v * 10) / 10
 
 /** «30. Nov. – 6. Dez.» für die Woche, die am Montag `start` beginnt. */
 const weekLabel = (start: number) => {
@@ -56,7 +55,8 @@ export function Profile() {
   // Ändert sich nur beim Wechsel von Tag bzw. Woche, auch wenn die App offen bleibt.
   const now = useNow(60_000)
   const today = dayStart(now)
-  const allWeeks = useMemo(() => lastWeeks(now, MAX_WEEKS), [now])
+  const monday = weekStart(now)
+  const allWeeks = useMemo(() => lastWeeks(monday, MAX_WEEKS), [monday])
   const thisWeek = allWeeks[allWeeks.length - 1]
 
   const [editing, setEditing] = useState(false)
@@ -87,8 +87,9 @@ export function Profile() {
         : (setsByWeek.get(shownWeek) ?? {}),
     [mode, workouts, exMap, today, setsByWeek, shownWeek],
   )
-  const groups = groupsIn(setsByWeek.values()).concat(groupsIn([weekSets]).filter((g) => !groupsIn(setsByWeek.values()).includes(g)))
-  const sorted = [...groups].sort((a, b) => (weekSets[b] ?? 0) - (weekSets[a] ?? 0) || groups.indexOf(a) - groups.indexOf(b))
+  const groups = groupsIn([...setsByWeek.values(), weekSets])
+  // sort ist stabil: Gleichstände behalten die Reihenfolge von groups.
+  const sorted = [...groups].sort((a, b) => (weekSets[b] ?? 0) - (weekSets[a] ?? 0))
   const scale = Math.max(MIN_SCALE, ...groups.map((g) => (weekSets[g] ?? 0) * 1.05))
   const pct = (v: number) => `${(Math.min(v, scale) / scale) * 100}%`
   const focusCount = groups.filter((g) => zoneFor(g, weekSets[g] ?? 0) === 'focus').length

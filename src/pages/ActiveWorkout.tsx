@@ -11,7 +11,8 @@ import { RestTimerBar } from '../components/Rest'
 import { computePrs, type Pr } from '../prs'
 import type { WeightUnit, WorkoutReview } from '../types'
 import { newExercise, templateDiffers, usePrevious, useStore } from '../store'
-import { fmtDuration, fmtNum, useNow, volume } from '../utils'
+import { Elapsed } from '../components/Elapsed'
+import { doneOnly, fmtNum, volume } from '../utils'
 
 export function ActiveWorkout() {
   const active = useStore((s) => s.active)
@@ -24,19 +25,17 @@ export function ActiveWorkout() {
   const stopRest = useStore((s) => s.stopRest)
   const previous = usePrevious()
   const nav = useNavigate()
-  const now = useNow(1000)
   const [picker, setPicker] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [details, setDetails] = useState(false)
-  /** Gesetzt, sobald die Review-Abfrage offen ist; enthält die Wahl zum Routine-Update. */
   /** Neue PRs des gerade beendeten Trainings; offen, bis der Dialog geschlossen wird. */
-  const [newPrs, setNewPrs] = useState<Pr[] | null>(null)
-  const [newPrsUnit, setNewPrsUnit] = useState<WeightUnit | undefined>()
+  const [newPrs, setNewPrs] = useState<{ prs: Pr[]; unit?: WeightUnit } | null>(null)
+  /** Gesetzt, sobald die Review-Abfrage offen ist; enthält die Wahl zum Routine-Update. */
   const [reviewFor, setReviewFor] = useState<{ update: boolean } | null>(null)
 
   // Beim Beenden sorgt die Seite selbst für das Ziel (Verlauf); nur sonst zurück zur Startseite.
   if (!active) {
-    if (newPrs?.length) {
+    if (newPrs) {
       return (
         <div className="overlay center">
           <div className="preview review">
@@ -46,7 +45,7 @@ export function ActiveWorkout() {
               <span />
             </div>
             <div className="preview-list">
-              <PrList prs={newPrs} unit={newPrsUnit} />
+              <PrList prs={newPrs.prs} unit={newPrs.unit} />
             </div>
             <button className="btn-primary wide" onClick={() => nav('/verlauf')}>
               Weiter
@@ -60,7 +59,7 @@ export function ActiveWorkout() {
 
   const allSets = active.exercises.flatMap((e) => e.sets)
   const doneSets = allSets.filter((s) => s.done)
-  const doneVolume = volume(active.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })))
+  const doneVolume = volume(doneOnly(active.exercises))
 
   const discard = async () => {
     if (!(await ask('Training verwerfen? Alle Eingaben gehen verloren.', { confirmLabel: 'Verwerfen', danger: true })))
@@ -99,16 +98,10 @@ export function ActiveWorkout() {
   const saveWorkout = (review: WorkoutReview | null) => {
     setLeaving(true)
     // PRs mit den abgehakten Sets dieses Trainings gegen den bisherigen Verlauf prüfen.
-    const done = {
-      ...active,
-      exercises: active.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })),
-    }
+    const done = { ...active, exercises: doneOnly(active.exercises) }
     const prs = computePrs([...useStore.getState().workouts, done]).get(active.id) ?? []
     finishWorkout(reviewFor?.update ?? false, review)
-    if (prs.length) {
-      setNewPrsUnit(active.unit)
-      setNewPrs(prs)
-    }
+    if (prs.length) setNewPrs({ prs, unit: active.unit })
     else nav('/verlauf')
   }
 
@@ -119,7 +112,7 @@ export function ActiveWorkout() {
           ⌄
         </button>
         <div className="topbar-title" aria-label="Laufende Dauer">
-          {fmtDuration((now - active.startedAt) / 1000)}
+          <Elapsed since={active.startedAt} />
         </div>
         <button className="btn-primary" onClick={finish}>
           Beenden
@@ -143,7 +136,7 @@ export function ActiveWorkout() {
       />
 
       <div className="summary-line">
-        {fmtDuration((now - active.startedAt) / 1000)} · {fmtNum(doneVolume)} kg · {doneSets.length}/{allSets.length} Sets
+        <Elapsed since={active.startedAt} /> · {fmtNum(doneVolume)} kg · {doneSets.length}/{allSets.length} Sets
       </div>
 
       <button className="details-toggle" aria-expanded={details} onClick={() => setDetails((v) => !v)}>

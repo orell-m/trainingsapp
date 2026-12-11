@@ -10,7 +10,7 @@ import {
   type StatSet,
 } from '../stats'
 import { useExerciseMap, useStore } from '../store'
-import { fmtNum, fmtSeconds } from '../utils'
+import { DAY_MS, fmtNum, fmtSeconds, round1, TYPE_SUFFIX } from '../utils'
 import { resolvePrefs, toUnit } from '../weights'
 import { LineChart } from './LineChart'
 
@@ -19,7 +19,6 @@ export type StatsTab = 'history' | 'records' | 'charts'
 const dateFmt = new Intl.DateTimeFormat('de-CH', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
 const shortDate = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'short', year: 'numeric' })
 
-const DAY = 86_400_000
 const RANGES = [
   { label: '1 Monat', days: 30 },
   { label: '3 Monate', days: 91 },
@@ -38,7 +37,7 @@ export function ExerciseStats({ exerciseId, tab }: { exerciseId: string; tab: St
         <div className="range-bar" role="group" aria-label="Zeitspanne">
           {RANGES.map((r) => (
             <button key={r.days} className={`chip small${range.days === r.days ? ' on' : ''}`}
-              onClick={() => setRange({ days: r.days, since: r.days ? Date.now() - r.days * DAY : 0 })}>
+              onClick={() => setRange({ days: r.days, since: r.days ? Date.now() - r.days * DAY_MS : 0 })}>
               {r.label}
             </button>
           ))}
@@ -84,8 +83,7 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
                 {s.sets.map((x) => (
                   <li key={x.id}>
                     {fmtSeconds(x.seconds)}
-                    {x.type === 'failure' && ' (F)'}
-                    {x.type === 'drop' && ' (D)'}
+                    {TYPE_SUFFIX[x.type]}
                     {timeRecords.longest?.id === x.id && <span className="pr-badge">Rekord</span>}
                   </li>
                 ))}
@@ -136,8 +134,7 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
                 {s.sets.map((x) => (
                   <li key={x.id}>
                     {x.reps} Wdh.
-                    {x.type === 'failure' && ' (F)'}
-                    {x.type === 'drop' && ' (D)'}
+                    {TYPE_SUFFIX[x.type]}
                     {repRecords.mostReps?.id === x.id && <span className="pr-badge">Rekord</span>}
                   </li>
                 ))}
@@ -193,8 +190,7 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
                 {s.sets.map((x) => (
                   <li key={x.id}>
                     {setText(x)}
-                    {x.type === 'failure' && ' (F)'}
-                    {x.type === 'drop' && ' (D)'}
+                    {TYPE_SUFFIX[x.type]}
                     {recordIds.has(x.id) && <span className="pr-badge">Rekord</span>}
                   </li>
                 ))}
@@ -255,7 +251,7 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
     // Diagramme: ein Punkt pro Training, älteste zuerst.
     const asc = recent([...sessions].reverse())
     const series = (pick: (s: (typeof asc)[number]) => number) =>
-      asc.map((s) => ({ t: s.date, v: Math.round((toUnit(pick(s), unit) ?? 0) * 10) / 10 }))
+      asc.map((s) => ({ t: s.date, v: round1(toUnit(pick(s), unit)) }))
     const fmt = (v: number) => `${fmtNum(v)} ${unit}`
     return (
       <div>

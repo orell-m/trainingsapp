@@ -8,7 +8,7 @@ import { Sheet } from '../components/Sheet'
 import { dayStart, weekStart } from '../profileStats'
 import { useStore } from '../store'
 import { useStartWorkout } from '../useStartWorkout'
-import { uid } from '../utils'
+import { DAY_MS, uid } from '../utils'
 
 const DAY_LETTERS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
@@ -69,7 +69,7 @@ export function Home() {
           <Icon name="save" size={18} />
           <span className="backup-text">
             {lastBackupAt
-              ? `Export vor ${Math.floor((now - lastBackupAt) / 86_400_000)} Tagen`
+              ? `Export vor ${Math.floor((now - lastBackupAt) / DAY_MS)} Tagen`
               : 'Noch nie gesichert'}
           </span>
           <button className="text-btn" onClick={exportAll}>

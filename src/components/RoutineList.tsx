@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ask } from '../dialogs'
 import { dayStart } from '../profileStats'
+import { exerciseName } from '../data/exercises'
 import { cloneExercises, useExerciseMap, useStore } from '../store'
 import type { Template } from '../types'
-import { uid } from '../utils'
+import { DAY_MS, uid } from '../utils'
 import { useStartWorkout } from '../useStartWorkout'
 import { Icon } from './Icon'
 import { RoutinePreview } from './RoutinePreview'
@@ -14,7 +15,7 @@ const MAX_EXERCISES = 3
 
 /** «heute», «gestern», «vor 3 Tagen» nach Kalendertagen. */
 function ago(from: number, now: number) {
-  const days = Math.round((dayStart(now) - dayStart(from)) / 86_400_000)
+  const days = Math.round((dayStart(now) - dayStart(from)) / DAY_MS)
   if (days <= 0) return 'heute'
   if (days === 1) return 'gestern'
   return `vor ${days} Tagen`
@@ -91,7 +92,7 @@ export function RoutineList({ templates }: { templates: Template[] }) {
               <ul className="routine-list">
                 {shown.map((e) => (
                   <li key={e.id}>
-                    {e.sets.length} × {exMap.get(e.exerciseId)?.name ?? 'Unbekannte Übung'}
+                    {e.sets.length} × {exerciseName(exMap, e.exerciseId)}
                   </li>
                 ))}
                 {more > 0 && <li className="muted">+{more} weitere</li>}

@@ -26,7 +26,7 @@ export const MUSCLES = [
  * «shoulders» fehlt hier: Die Datenbank kennt keine Schulterköpfe, die Gruppe wird aus dem
  * Übungsnamen geschätzt (siehe `muscleGroupOf`).
  */
-export const MUSCLE_GROUP: Record<string, string> = {
+const MUSCLE_GROUP: Record<string, string> = {
   chest: 'Brust',
   lats: 'Latissimus',
   'middle back': 'Oberer Rücken',
@@ -70,7 +70,7 @@ const BACK_KEYS = new Set(['lats', 'middle back', 'traps'])
  * Schulterkopf, geschätzt aus dem Übungsnamen. Passt kein Muster: hintere Schulter bei
  * Rückenübungen (Rudern, Ziehen), sonst vordere Schulter (Drücken).
  */
-export function shoulderGroup(name: string, primary: readonly string[] = []): string {
+function shoulderGroup(name: string, primary: readonly string[] = []): string {
   const n = name.toLowerCase()
   if (/rear|reverse|face pull|back fl|pull apart|bent over|external rotation|hintere/.test(n)) return 'Hintere Schulter'
   if (/lateral|side|deltoid raise|upright|row to neck|scaption|crucifix|iron cross|seitheben|seitlich/.test(n)) return 'Seitliche Schulter'
@@ -98,7 +98,7 @@ export function splitOldGroup(muscle: string, name: string): string {
   return 'Oberer Rücken'
 }
 
-export const MUSCLE_LABELS: Record<string, string> = {
+const MUSCLE_LABELS: Record<string, string> = {
   chest: 'Brust',
   lats: 'Latissimus',
   'middle back': 'Oberer Rücken',
@@ -188,6 +188,20 @@ export const EXERCISES: Exercise[] = [
 ]
 
 if (import.meta.env.DEV) checkOverrideIds(EXERCISES.map((e) => e.id))
+
+const mapCache = new WeakMap<Exercise[], Map<string, Exercise>>()
+
+/** Alle Übungen (Bibliothek und eigene) nach ID; je Liste eigener Übungen nur einmal aufgebaut. */
+export function buildExerciseMap(custom: Exercise[]): Map<string, Exercise> {
+  let map = mapCache.get(custom)
+  if (!map) {
+    map = new Map([...EXERCISES, ...custom].map((e) => [e.id, e]))
+    mapCache.set(custom, map)
+  }
+  return map
+}
+
+export const exerciseName = (map: Map<string, Exercise>, id: string) => map.get(id)?.name ?? 'Unbekannte Übung'
 
 let instructionsPromise: Promise<Record<string, string[]>> | null = null
 

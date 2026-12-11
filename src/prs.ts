@@ -1,5 +1,6 @@
 import { e1rm } from './stats'
 import type { Workout } from './types'
+import { isWorkSet } from './utils'
 
 /**
  * Persönliche Bestleistungen (PRs). Gezählt werden nur eindeutige Verbesserungen gegenüber früheren
@@ -44,7 +45,7 @@ export function computePrs(workouts: Workout[]): Map<string, Pr[]> {
     for (const e of w.exercises) {
       const g = byEx.get(e.exerciseId) ?? { weighted: [], reps: [], secs: [] }
       for (const s of e.sets) {
-        if (s.type === 'warmup' || s.outlier) continue
+        if (!isWorkSet(s)) continue
         if (s.seconds != null && s.seconds > 0) g.secs.push(s.seconds)
         else if (s.reps != null && s.reps > 0) {
           if (s.weight != null && s.weight > 0) g.weighted.push({ w: s.weight, r: s.reps })

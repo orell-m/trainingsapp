@@ -8,13 +8,12 @@ import { ReviewDialog } from '../components/ReviewDialog'
 import { RoutineMeta } from '../components/RoutineMeta'
 import { UnitSelect } from '../components/UnitSelect'
 import { computePrs } from '../prs'
-import { toUnit } from '../weights'
+import { fmtWeight } from '../weights'
 import { newExercise, useStore } from '../store'
 import type { Workout, WorkoutReview } from '../types'
 import { useLeaveGuard } from '../useLeaveGuard'
-import { fmtNum, trainingLoad, volume } from '../utils'
+import { doneOnly, durationMinutes, stars, trainingLoad, volume } from '../utils'
 
-const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
 const noPrevious = () => null
 
 /** Lokale Zeit im Format von <input type="datetime-local">. */
@@ -40,7 +39,7 @@ export function WorkoutEditor() {
   if (!original || !draft) return leaving ? null : <Navigate to="/verlauf" replace />
 
   const patch = (p: Partial<Workout>) => setDraft((d) => (d ? { ...d, ...p } : d))
-  const minutes = Math.round(((draft.finishedAt ?? draft.startedAt) - draft.startedAt) / 60000)
+  const minutes = Math.round(durationMinutes(draft) ?? 0)
   const allSets = draft.exercises.flatMap((e) => e.sets)
   const kept = allSets.filter((s) => s.done)
   const r = draft.review
@@ -125,7 +124,7 @@ export function WorkoutEditor() {
       <div className="stats">
         <div>
           <small>Volumen</small>
-          {fmtNum(Math.round((toUnit(volume(draft.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))), draft.unit ?? 'kg') ?? 0) * 10) / 10)} {draft.unit ?? 'kg'}
+          {fmtWeight(volume(doneOnly(draft.exercises)), draft.unit ?? 'kg')}
         </div>
         <div>
           <small>Sets</small>

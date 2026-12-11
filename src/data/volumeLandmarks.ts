@@ -47,7 +47,7 @@ export const VOLUME_LANDMARKS: Record<string, VolumeRange> = {
 }
 
 /** Über diesem Wert ist kein Zusatznutzen mehr zu erwarten, für jeden Muskel. */
-export const GLOBAL_UPPER_LIMIT = 30
+const GLOBAL_UPPER_LIMIT = 30
 
 /** Höchstens so viele Muskeln gleichzeitig im Fokus; die übrigen Richtung Erhalt. */
 export const MAX_FOCUS_MUSCLES = 2

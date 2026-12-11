@@ -1,5 +1,6 @@
 import { MUSCLES, muscleGroupOf } from './data/exercises'
 import type { Exercise, Workout } from './types'
+import { isWorkSet } from './utils'
 
 /** Montag 00:00 (Ortszeit) der Woche, in die der Zeitpunkt fällt. */
 export function weekStart(t: number): number {
@@ -33,15 +34,15 @@ export function workoutsPerWeek(workouts: Workout[], weeks: number[]): number[] 
  * Gewicht eines Satzes pro Muskelstufe (Pelland et al. 2024: Diese Zählweise sagt das
  * Muskelwachstum am besten vorher). Leicht beteiligte (tertiäre) Muskeln zählen nicht.
  */
-export const WEIGHT_PRIMARY = 1
-export const WEIGHT_SECONDARY = 0.5
+const WEIGHT_PRIMARY = 1
+const WEIGHT_SECONDARY = 0.5
 
 /**
  * Muskelgruppe → Gewicht eines Satzes dieser Übung: Hauptmuskel 1, sekundär 0.5, tertiär 0.
  * Pro Gruppe zählt nur das höchste Gewicht (zwei Hauptmuskeln derselben Gruppe zählen einmal 1).
  * Eigene Übungen ohne Muskelangaben: ihre Muskelgruppe zählt 1.
  */
-export function groupWeights(ex: Exercise | undefined): Map<string, number> {
+function groupWeights(ex: Exercise | undefined): Map<string, number> {
   const m = new Map<string, number>()
   if (!ex) return m
   const add = (key: string, w: number) => {
@@ -57,7 +58,7 @@ export function groupWeights(ex: Exercise | undefined): Map<string, number> {
 /** Addiert die gewichteten Sätze eines Trainings (ohne Aufwärm- und Ausreisser-Sätze) zu `acc`. */
 function addWorkoutSets(acc: Record<string, number>, w: Workout, exMap: Map<string, Exercise>) {
   for (const e of w.exercises) {
-    const n = e.sets.filter((s) => s.type !== 'warmup' && !s.outlier).length
+    const n = e.sets.filter(isWorkSet).length
     if (!n) continue
     for (const [group, w] of groupWeights(exMap.get(e.exerciseId))) acc[group] = (acc[group] ?? 0) + n * w
   }

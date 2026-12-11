@@ -1,14 +1,13 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { EQUIPMENT_LABELS, MUSCLES } from '../data/exercises'
 import type { Exercise, ExerciseEntry, SetEntry, Template, Workout } from '../types'
-import { fmtNum, fmtRest, fmtSeconds } from '../utils'
-import { exerciseCounts, exerciseMapOf, recordText, type CoachData } from './context'
+import { fmtNum, fmtRest, fmtSeconds, TYPE_SUFFIX } from '../utils'
+import { exerciseName } from '../data/exercises'
+import { dateFull, dateShort, exerciseCounts, exerciseMapOf, recordText, workoutMeta, type CoachData } from './context'
 
 /** Längere Ergebnisse werden auf so viele Einträge gekürzt (mit Hinweis). */
 const MAX_ENTRIES = 50
 
-const dateFull = new Intl.DateTimeFormat('de-CH', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })
-const dateOnly = new Intl.DateTimeFormat('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
 // --- Werkzeug-Definitionen ----------------------------------------------------------
 
@@ -106,18 +105,17 @@ function validate(schema: Schema, input: unknown): Record<string, unknown> {
 
 // --- Hilfen für Text und Suche -----------------------------------------------------
 
-const SET_SUFFIX = { normal: '', warmup: ' (W)', failure: ' (F)', drop: ' (D)' } as const
 const LEGEND = '(W) = Aufwärmsatz, (F) = bis zum Versagen, (D) = Dropsatz, [Ausreisser] = zählt in keiner Auswertung. Gewichte in kg.'
 
 /** Ein Satz mit Einheit: «80 kg×8», bei Körpergewicht «12 Wdh.», bei Zeitübungen «45 s». */
-export function fmtSet(s: SetEntry): string {
+function fmtSet(s: SetEntry): string {
   const base =
     s.seconds != null
       ? fmtSeconds(s.seconds)
       : (s.weight ?? 0) > 0
         ? `${fmtNum(s.weight)} kg×${s.reps ?? '–'}`
         : `${s.reps ?? '–'} Wdh.`
-  return `${base}${SET_SUFFIX[s.type]}${s.outlier ? ' [Ausreisser]' : ''}`
+  return `${base}${TYPE_SUFFIX[s.type]}${s.outlier ? ' [Ausreisser]' : ''}`
 }
 
 const norm = (s: string) =>
@@ -129,16 +127,14 @@ const norm = (s: string) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
 
-/** Gängige deutsche Begriffe (Wortanfang) → englische Suchwörter der Bibliothek. */
-const DE_EN: [string, string[]][] = [
+/** Gängige deutsche Begriffe (Wortanfang) → englische Suchwörter der Bibliothek; Stämme werden wie die Suche normalisiert. */
+const DE_EN = ([
   ['bankdruck', ['bench', 'press']],
   ['schrägbank', ['incline', 'press']],
-  ['schragbank', ['incline', 'press']],
   ['kniebeug', ['squat']],
   ['kreuzheb', ['deadlift']],
   ['rumanisch', ['romanian', 'deadlift']],
   ['klimmzug', ['pull', 'up']],
-  ['klimmzuge', ['pull', 'up']],
   ['latzug', ['lat', 'pulldown']],
   ['rudern', ['row']],
   ['schulterdruck', ['shoulder', 'press']],
@@ -161,16 +157,15 @@ const DE_EN: [string, string[]][] = [
   ['bauch', ['crunch']],
   ['schulterzucken', ['shrug']],
   ['hüftheben', ['hip', 'thrust']],
-  ['huftheben', ['hip', 'thrust']],
   ['dips', ['dip']],
   ['unterarm', ['forearm']],
-]
+] as [string, string[]][]).map(([stem, words]): [string, string[]] => [norm(stem), words])
 
 /** Suchwörter: deutsche Begriffe werden ersetzt, alles andere bleibt. */
 function queryTokens(query: string): string[] {
   const out: string[] = []
   for (const t of norm(query).split(' ').filter(Boolean)) {
-    const hit = DE_EN.find(([stem]) => t.startsWith(norm(stem)))
+    const hit = DE_EN.find(([stem]) => t.startsWith(stem))
     out.push(...(hit ? hit[1] : [t]))
   }
   return out
@@ -227,13 +222,7 @@ function parseDay(text: string, end: boolean): number {
 const note = (label: string, text?: string | null) => (text?.trim() ? [`${label}: ${text.trim().replace(/\s+/g, ' ')}`] : [])
 
 function workoutText(w: Workout, name: (id: string) => string): string[] {
-  const meta: string[] = []
-  if (w.finishedAt) meta.push(`${Math.round((w.finishedAt - w.startedAt) / 60000)} min`)
-  if (w.location) meta.push(w.location)
-  if (w.review?.rpe != null) meta.push(`RPE ${fmtNum(w.review.rpe)}/10`)
-  if (w.review?.rating != null) meta.push(`Bewertung ${w.review.rating}/5`)
-  if (w.review?.energy != null) meta.push(`Energie ${w.review.energy}/5`)
-  const out = [`### ${dateFull.format(w.startedAt)} – ${w.name}${meta.length ? ` (${meta.join(', ')})` : ''}`]
+  const out = [`### ${dateShort.format(w.startedAt)} – ${w.name}${workoutMeta(w, true)}`]
   out.push(...note('Notiz', w.note), ...note('Rückmeldung', w.review?.note))
   for (const e of w.exercises) {
     out.push(`- ${name(e.exerciseId)}: ${e.sets.map(fmtSet).join(', ') || '(keine Sätze)'}${note(' – Notiz', e.note).join('')}`)
@@ -248,11 +237,11 @@ function getWorkouts(data: CoachData, from: string, to: string): string {
   const end = parseDay(to, true)
   if (end <= start) throw new Error('«to» liegt vor «from».')
   const exMap = exerciseMapOf(data)
-  const name = (id: string) => exMap.get(id)?.name ?? 'Unbekannte Übung'
+  const name = (id: string) => exerciseName(exMap, id)
   const all = data.workouts.filter((w) => w.startedAt >= start && w.startedAt < end).sort((a, b) => a.startedAt - b.startedAt)
-  if (!all.length) return `Keine Trainings zwischen ${dateOnly.format(start)} und ${dateOnly.format(end - 1)}.`
+  if (!all.length) return `Keine Trainings zwischen ${dateFull.format(start)} und ${dateFull.format(end - 1)}.`
   const shown = all.slice(-MAX_ENTRIES)
-  const out = [`${all.length} Trainings zwischen ${dateOnly.format(start)} und ${dateOnly.format(end - 1)} (ältestes zuerst).`, LEGEND]
+  const out = [`${all.length} Trainings zwischen ${dateFull.format(start)} und ${dateFull.format(end - 1)} (ältestes zuerst).`, LEGEND]
   if (shown.length < all.length) out.push(`GEKÜRZT: Es werden nur die neuesten ${MAX_ENTRIES} gezeigt; frage einen kleineren Zeitraum ab, um die älteren zu sehen.`)
   for (const w of shown) out.push(...workoutText(w, name))
   return out.join('\n')
@@ -280,7 +269,7 @@ function getExerciseHistory(data: CoachData, query: string): string {
   if (shown.length < sessions.length) out.push(`GEKÜRZT: Es werden nur die neuesten ${MAX_ENTRIES} von ${sessions.length} Trainings gezeigt.`)
   for (const w of shown) {
     const sets = w.exercises.filter((e) => e.exerciseId === id).flatMap((e) => e.sets)
-    out.push(`- ${dateFull.format(w.startedAt)}: ${sets.map(fmtSet).join(', ')}`)
+    out.push(`- ${dateShort.format(w.startedAt)}: ${sets.map(fmtSet).join(', ')}`)
   }
   return out.join('\n')
 }
@@ -314,7 +303,7 @@ function routineText(t: Template, data: CoachData, name: (id: string) => string)
 function getRoutine(data: CoachData, query: string): string {
   const q = norm(query)
   const exMap = exerciseMapOf(data)
-  const name = (id: string) => exMap.get(id)?.name ?? 'Unbekannte Übung'
+  const name = (id: string) => exerciseName(exMap, id)
   const exact = data.templates.filter((t) => norm(t.name) === q)
   const partial = data.templates.filter((t) => norm(t.name).includes(q) || q.includes(norm(t.name)))
   const found = exact.length ? exact : partial

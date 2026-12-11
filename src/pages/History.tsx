@@ -6,10 +6,8 @@ import { Sheet, type SheetAction } from '../components/Sheet'
 import { computePrs } from '../prs'
 import { useExerciseMap, useStore } from '../store'
 import type { Workout } from '../types'
-import { fmtDuration, fmtNum, volume } from '../utils'
-import { toUnit } from '../weights'
-
-const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
+import { fmtDuration, stars, volume } from '../utils'
+import { fmtWeight } from '../weights'
 
 const dateFmt = new Intl.DateTimeFormat('de-CH', { weekday: 'short', day: 'numeric', month: 'short' })
 const monthFmt = new Intl.DateTimeFormat('de-CH', { month: 'long', year: 'numeric' })
@@ -112,7 +110,7 @@ export function History() {
                 </p>
                 <p className="history-figures">
                   {fmtDuration(((w.finishedAt ?? w.startedAt) - w.startedAt) / 1000)} ·{' '}
-                  {fmtNum(Math.round((toUnit(volume(w.exercises), unit) ?? 0) * 10) / 10)} {unit} · {sets} Sets
+                  {fmtWeight(volume(w.exercises), unit)} · {sets} Sets
                   {wPrs && (
                     <span className="pr-badge-small" title="Bestleistungen">
                       🏆 {wPrs.length}

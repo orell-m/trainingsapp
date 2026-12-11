@@ -1,6 +1,9 @@
 import { cleanWorkoutText } from './legacyNotes'
 import { MUSCLES, splitOldGroup } from './data/exercises'
 import { useStore } from './store'
+import { GOAL_FOCI } from './goals'
+import { DAY_MS } from './utils'
+import { BAR_TYPES } from './weights'
 import type {
   BarId,
   Exercise,
@@ -36,7 +39,7 @@ const inRange = (x: unknown, min: number, max: number) =>
   typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max ? x : null
 
 /** Liest eine Review robust: fehlend oder kaputt → undefined, einzelne ungültige Werte → null. */
-export function parseReview(raw: unknown): WorkoutReview | undefined {
+function parseReview(raw: unknown): WorkoutReview | undefined {
   if (!isObj(raw)) return undefined
   const review: WorkoutReview = {
     rpe: inRange(raw.rpe, 0, 10),
@@ -49,7 +52,7 @@ export function parseReview(raw: unknown): WorkoutReview | undefined {
     : review
 }
 
-export function buildBackup(s: {
+function buildBackup(s: {
   templates: Template[]
   folders: Folder[]
   goals: Goal[]
@@ -79,7 +82,7 @@ const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : n
 const strList = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : [])
 
 const SET_TYPES: readonly SetType[] = ['normal', 'warmup', 'failure', 'drop']
-const BAR_IDS: readonly BarId[] = ['olympic', 'women', 'ez', 'trap', 'none']
+const BAR_IDS = BAR_TYPES.map((b) => b.id)
 
 /** done: Vorgabe, falls das Feld fehlt (Sets abgeschlossener Trainings gelten als erledigt). */
 function parseSet(x: Record<string, unknown> & { id: string }, done: boolean): SetEntry {
@@ -133,7 +136,7 @@ function parseFolder(f: Record<string, unknown> & { id: string }): Folder {
   return { id: f.id, name: str(f.name)?.trim() || 'Ordner', active: f.active === true, createdAt: num(f.createdAt) ?? Date.now() }
 }
 
-const GOAL_FOCI: readonly GoalFocus[] = ['muscle', 'strength', 'fatloss', 'maintain', 'comeback', 'custom']
+const FOCUS_IDS = GOAL_FOCI.map((f) => f.value)
 
 function parseGoal(g: Record<string, unknown> & { id: string }): Goal | null {
   const startedAt = num(g.startedAt)
@@ -141,7 +144,7 @@ function parseGoal(g: Record<string, unknown> & { id: string }): Goal | null {
   const endedAt = num(g.endedAt)
   return {
     id: g.id,
-    focus: GOAL_FOCI.includes(g.focus as GoalFocus) ? (g.focus as GoalFocus) : 'custom',
+    focus: FOCUS_IDS.includes(g.focus as GoalFocus) ? (g.focus as GoalFocus) : 'custom',
     text: str(g.text)?.trim() || undefined,
     note: str(g.note)?.trim() || undefined,
     startedAt,
@@ -225,7 +228,7 @@ export function parseBackup(text: string): Omit<BackupData, 'app' | 'version' | 
   }
 }
 
-export function downloadBackup(data: BackupData) {
+function downloadBackup(data: BackupData) {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -242,10 +245,9 @@ export function exportAll() {
   s.markBackup()
 }
 
-const DAY = 86_400_000
 /** Ab so vielen Tagen ohne Export erscheint die Erinnerung; «Später» blendet sie so lange aus. */
-export const BACKUP_REMIND_DAYS = 14
-export const BACKUP_SNOOZE_DAYS = 7
+const BACKUP_REMIND_DAYS = 14
+const BACKUP_SNOOZE_DAYS = 7
 
 /** true, wenn an eine Sicherung erinnert werden soll. */
 export function backupDue(
@@ -253,6 +255,6 @@ export function backupDue(
   now: number,
 ) {
   if (!s.workouts.length) return false
-  if (s.backupSnoozedAt != null && now - s.backupSnoozedAt < BACKUP_SNOOZE_DAYS * DAY) return false
-  return s.lastBackupAt == null || now - s.lastBackupAt >= BACKUP_REMIND_DAYS * DAY
+  if (s.backupSnoozedAt != null && now - s.backupSnoozedAt < BACKUP_SNOOZE_DAYS * DAY_MS) return false
+  return s.lastBackupAt == null || now - s.lastBackupAt >= BACKUP_REMIND_DAYS * DAY_MS
 }

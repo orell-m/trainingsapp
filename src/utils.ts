@@ -11,10 +11,17 @@ const pad = (n: number) => String(n).padStart(2, '0')
 export const fmtNum = (n: number | null | undefined) =>
   n == null ? '' : String(Math.round(n * 100) / 100)
 
+export const round1 = (n: number) => Math.round(n * 10) / 10
+
+export const DAY_MS = 86_400_000
+
+/** Bewertung als fünf Sterne: «★★★☆☆». */
+export const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
+
 const setsFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 })
 
 /** Satzzahl mit höchstens einer Nachkommastelle und Komma: 7,5 bzw. 8. */
-export const fmtSets = (n: number) => setsFormat.format(Math.round(n * 10) / 10)
+export const fmtSets = (n: number) => setsFormat.format(round1(n))
 
 export function fmtDuration(totalSeconds: number) {
   const s = Math.max(0, Math.round(totalSeconds))
@@ -32,7 +39,7 @@ export const fmtRest = (sec: number) => (sec <= 0 ? 'Aus' : `${Math.floor(sec / 
 
 export const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300]
 
-const TYPE_SUFFIX = { normal: '', warmup: ' (W)', failure: ' (F)', drop: ' (D)' } as const
+export const TYPE_SUFFIX = { normal: '', warmup: ' (W)', failure: ' (F)', drop: ' (D)' } as const
 
 /** Kurzform für die Spalte «Vorherige»: «76.5×10», ohne Einheit (steht in der Spaltenüberschrift). */
 export function fmtSetShort(s: SetEntry, unit: WeightUnit = 'kg') {
@@ -66,6 +73,17 @@ export function matchPrevious(sets: SetEntry[], previous: SetEntry[] | null): (S
   return sets.map((s) => (isWarmup(s) ? prevWarmup[w++] : prevWork[k++]))
 }
 
+/** Arbeitssatz: zählt für Statistik, Rekorde und Profil (kein Aufwärmen, kein Ausreisser). */
+export const isWorkSet = (s: SetEntry) => s.type !== 'warmup' && !s.outlier
+
+/** Nur die abgehakten Sets; nur diese werden beim Speichern eines Trainings übernommen. */
+export const doneOnly = (exercises: ExerciseEntry[]) =>
+  exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))
+
+/** Dauer eines abgeschlossenen Trainings in Minuten (ungerundet); null, solange es läuft. */
+export const durationMinutes = (w: Pick<Workout, 'startedAt' | 'finishedAt'>) =>
+  w.finishedAt == null ? null : (w.finishedAt - w.startedAt) / 60000
+
 export const volume = (exercises: ExerciseEntry[]) =>
   exercises.reduce(
     (sum, e) => sum + e.sets.reduce((s, x) => s + (x.outlier ? 0 : (x.weight ?? 0) * (x.reps ?? 0)), 0),
@@ -75,8 +93,9 @@ export const volume = (exercises: ExerciseEntry[]) =>
 /** Trainingslast = RPE × Dauer in Minuten. Wird nicht gespeichert, sondern bei Bedarf berechnet. */
 export function trainingLoad(w: Pick<Workout, 'startedAt' | 'finishedAt' | 'review'>): number | null {
   const rpe = w.review?.rpe
-  if (rpe == null || w.finishedAt == null) return null
-  return Math.round(rpe * ((w.finishedAt - w.startedAt) / 60000))
+  const minutes = durationMinutes(w)
+  if (rpe == null || minutes == null) return null
+  return Math.round(rpe * minutes)
 }
 
 export function useNow(intervalMs: number | null) {

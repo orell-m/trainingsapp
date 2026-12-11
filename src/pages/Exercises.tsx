@@ -7,6 +7,8 @@ import { useLibrary, useStore } from '../store'
 
 const PAGE = 100
 const norm = (s: string) => s.toLowerCase().replace(/[-_()]/g, ' ')
+/** Wie localeCompare, aber einmal erstellt (schneller bei rund 680 Übungen). */
+const byName = new Intl.Collator().compare
 const dateFmt = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'short', year: '2-digit' })
 
 type Done = 'alle' | 'gemacht' | 'nie'
@@ -28,7 +30,11 @@ export function Exercises() {
   const library = useLibrary()
   const workouts = useStore((s) => s.workouts)
 
-  const all = useMemo(() => library.map((e) => ({ e, search: norm(e.name) })), [library])
+  // Einmal nach Name sortiert; die Filter behalten diese Reihenfolge.
+  const all = useMemo(
+    () => library.map((e) => ({ e, search: norm(e.name) })).sort((a, b) => byName(a.e.name, b.e.name)),
+    [library],
+  )
   // Nur Equipment, zu dem es (sichtbare) Übungen gibt.
   const equipmentOptions = useMemo(
     () => Object.entries(EQUIPMENT_LABELS).filter(([k]) => library.some((e) => e.equipment === k)),
@@ -78,25 +84,23 @@ export function Exercises() {
     strengthOnly && { key: 'strength', label: 'Nur Kraftübungen', clear: () => reset(setStrengthOnly)(false) },
   ].filter((t) => t !== false)
 
-  const words = norm(query).split(/\s+/).filter(Boolean)
-  const filtered = all
-    .filter(
-      ({ e, search }) =>
-        (muscle === 'Alle' || e.muscle === muscle) &&
-        (equipment === 'alle' || e.equipment === equipment) &&
-        (!strengthOnly || isStrength(e)) &&
-        (done === 'alle' || (done === 'gemacht') === usage.has(e.id)) &&
-        words.every((w) => search.includes(w)),
-    )
-    .map(({ e }) => e)
-    .sort((a, b) => {
-      const ua = usage.get(a.id)
-      const ub = usage.get(b.id)
-      const byName = a.name.localeCompare(b.name)
-      if (sort === 'haeufig') return (ub?.count ?? 0) - (ua?.count ?? 0) || byName
-      if (sort === 'zuletzt') return (ub?.last ?? 0) - (ua?.last ?? 0) || byName
-      return byName
-    })
+  const filtered = useMemo(() => {
+    const words = norm(query).split(/\s+/).filter(Boolean)
+    const list = all
+      .filter(
+        ({ e, search }) =>
+          (muscle === 'Alle' || e.muscle === muscle) &&
+          (equipment === 'alle' || e.equipment === equipment) &&
+          (!strengthOnly || isStrength(e)) &&
+          (done === 'alle' || (done === 'gemacht') === usage.has(e.id)) &&
+          words.every((w) => search.includes(w)),
+      )
+      .map(({ e }) => e)
+    // sort ist stabil: bei Gleichstand bleibt die Namensreihenfolge.
+    if (sort === 'haeufig') list.sort((a, b) => (usage.get(b.id)?.count ?? 0) - (usage.get(a.id)?.count ?? 0))
+    if (sort === 'zuletzt') list.sort((a, b) => (usage.get(b.id)?.last ?? 0) - (usage.get(a.id)?.last ?? 0))
+    return list
+  }, [all, query, muscle, equipment, strengthOnly, done, usage, sort])
 
   return (
     <div className="page">

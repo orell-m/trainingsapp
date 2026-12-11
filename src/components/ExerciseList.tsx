@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ask, notice } from '../dialogs'
+import { exerciseName } from '../data/exercises'
 import { useExerciseMap, useStore } from '../store'
 import type { ExerciseEntry, RestTimer, SetEntry, SetType, WeightUnit } from '../types'
 import { REST_OPTIONS, fmtNum, fmtRest, fmtSetShort, matchPrevious, setBadge, uid, unlockAudio } from '../utils'
@@ -151,7 +152,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
     const p = resolvePrefs(exMap.get(exerciseId), allPrefs[exerciseId])
     return unitOverride ? { ...p, unit: unitOverride } : p
   }
-  const nameOf = (exerciseId: string) => exMap.get(exerciseId)?.name ?? 'Unbekannte Übung'
+  const nameOf = (exerciseId: string) => exerciseName(exMap, exerciseId)
 
   const updateEx = (ei: number, fn: (e: ExerciseEntry) => ExerciseEntry) =>
     onChange(exercises.map((e, i) => (i === ei ? fn(e) : e)))

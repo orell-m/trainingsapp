@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { EXERCISES, LEGACY_IDS, splitLegGroup, splitOldGroup } from './data/exercises'
+import { buildExerciseMap, EXERCISES, LEGACY_IDS, splitLegGroup, splitOldGroup } from './data/exercises'
 import type {
   Exercise,
   ExerciseEntry,
@@ -17,7 +17,7 @@ import type {
 } from './types'
 import type { BackupData } from './backup'
 import { cleanWorkoutText } from './legacyNotes'
-import { uid } from './utils'
+import { doneOnly, uid } from './utils'
 
 export type CustomExerciseInput = Pick<Exercise, 'name' | 'muscle' | 'equipment' | 'description' | 'photoId' | 'tracking'>
 
@@ -125,6 +125,19 @@ const signature = (exercises: ExerciseEntry[]) =>
 
 export const templateDiffers = (t: Template, w: Workout) => signature(t.exercises) !== signature(w.exercises)
 
+/** Was von einem Training gespeichert wird: getrimmte Texte, nur abgehakte Sets, keine leeren Übungen. */
+const cleanWorkout = (w: Workout): Workout => ({
+  ...w,
+  note: w.note?.trim() || undefined,
+  location: w.location?.trim() || undefined,
+  review: w.review ? { ...w.review, note: w.review.note?.trim() || null } : undefined,
+  exercises: doneOnly(w.exercises).filter((e) => e.sets.length > 0),
+})
+
+/** Ersetzt den Eintrag mit gleicher ID oder hängt ihn an. */
+const upsert = <T extends { id: string }>(xs: T[], x: T) =>
+  xs.some((y) => y.id === x.id) ? xs.map((y) => (y.id === x.id ? x : y)) : [...xs, x]
+
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
@@ -205,16 +218,14 @@ export const useStore = create<State>()(
 
       saveTemplate: (t) =>
         set((s) => ({
-          templates: s.templates.some((x) => x.id === t.id)
-            ? s.templates.map((x) => (x.id === t.id ? t : x))
-            : [...s.templates, t],
+          templates: upsert(s.templates, t),
         })),
 
       deleteTemplate: (id) => set((s) => ({ templates: s.templates.filter((t) => t.id !== id) })),
 
       saveFolder: (f) =>
         set((s) => ({
-          folders: s.folders.some((x) => x.id === f.id) ? s.folders.map((x) => (x.id === f.id ? f : x)) : [...s.folders, f],
+          folders: upsert(s.folders, f),
         })),
 
       deleteFolder: (id) =>
@@ -263,16 +274,7 @@ export const useStore = create<State>()(
       finishWorkout: (updateTemplate, review) => {
         const w = get().active
         if (!w) return
-        const finished: Workout = {
-          ...w,
-          note: w.note?.trim() || undefined,
-          location: w.location?.trim() || undefined,
-          finishedAt: Date.now(),
-          review: review ? { ...review, note: review.note?.trim() || null } : undefined,
-          exercises: w.exercises
-            .map((e) => ({ ...e, sets: e.sets.filter((x) => x.done) }))
-            .filter((e) => e.sets.length > 0),
-        }
+        const finished = cleanWorkout({ ...w, finishedAt: Date.now(), review: review ?? undefined })
         set((s) => ({
           active: null,
           rest: null,
@@ -284,8 +286,8 @@ export const useStore = create<State>()(
                     ? {
                         ...t,
                         exercises: cloneExercises(w.exercises),
-                        note: w.note?.trim() || undefined,
-                        location: w.location?.trim() || undefined,
+                        note: finished.note,
+                        location: finished.location,
                         updatedAt: Date.now(),
                       }
                     : t,
@@ -300,15 +302,7 @@ export const useStore = create<State>()(
 
       updateWorkout: (w) =>
         set((s) => {
-          const cleaned: Workout = {
-            ...w,
-            note: w.note?.trim() || undefined,
-            location: w.location?.trim() || undefined,
-            review: w.review ? { ...w.review, note: w.review.note?.trim() || null } : undefined,
-            exercises: w.exercises
-              .map((e) => ({ ...e, sets: e.sets.filter((x) => x.done) }))
-              .filter((e) => e.sets.length > 0),
-          }
+          const cleaned = cleanWorkout(w)
           return {
             workouts: s.workouts.map((x) => (x.id === w.id ? cleaned : x)).sort((a, b) => b.startedAt - a.startedAt),
           }
@@ -470,7 +464,7 @@ export function useKnownLocations() {
 
 export function useExerciseMap() {
   const custom = useStore((s) => s.customExercises)
-  return useMemo(() => new Map([...EXERCISES, ...custom].map((e) => [e.id, e])), [custom])
+  return buildExerciseMap(custom)
 }
 
 /** Übungen für Liste und Auswahl: eigene zuerst, dann die Datenbank. */
@@ -482,16 +476,21 @@ export function useLibrary() {
 /** Liefert die Sets der zuletzt gespeicherten Ausführung einer Übung. */
 export function usePrevious() {
   const workouts = useStore((s) => s.workouts)
-  return useCallback(
-    (exerciseId: string): SetEntry[] | null => {
-      for (const w of workouts) {
-        const e = w.exercises.find((x) => x.exerciseId === exerciseId)
+  const latest = useMemo(() => {
+    const map = new Map<string, SetEntry[]>()
+    for (const w of workouts) {
+      // Wie bisher zählt pro Training nur der erste Eintrag einer Übung.
+      const seen = new Set<string>()
+      for (const e of w.exercises) {
+        if (seen.has(e.exerciseId)) continue
+        seen.add(e.exerciseId)
+        if (map.has(e.exerciseId)) continue
         // Ausreisser dienen nicht als Vorgabe; Trainings, die nur daraus bestehen, werden übersprungen.
-        const sets = e?.sets.filter((s) => !s.outlier)
-        if (sets?.length) return sets
+        const sets = e.sets.filter((s) => !s.outlier)
+        if (sets.length) map.set(e.exerciseId, sets)
       }
-      return null
-    },
-    [workouts],
-  )
+    }
+    return map
+  }, [workouts])
+  return useCallback((exerciseId: string): SetEntry[] | null => latest.get(exerciseId) ?? null, [latest])
 }

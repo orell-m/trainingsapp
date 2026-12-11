@@ -23,17 +23,16 @@ import { Profile } from './pages/Profile'
 import { RoutineEditor } from './pages/RoutineEditor'
 import { WorkoutEditor } from './pages/WorkoutEditor'
 import { useStore } from './store'
-import { fmtDuration, useNow } from './utils'
+import { Elapsed } from './components/Elapsed'
 
 function ActiveBanner() {
   const active = useStore((s) => s.active)
-  const now = useNow(active ? 1000 : null)
   const nav = useNavigate()
   if (!active) return null
   return (
     <button className="active-banner" onClick={() => nav('/training')}>
       <span>
-        <strong>{active.name}</strong> läuft · {fmtDuration((now - active.startedAt) / 1000)}
+        <strong>{active.name}</strong> läuft · <Elapsed since={active.startedAt} />
       </span>
       <span>Fortsetzen ›</span>
     </button>

@@ -23,3 +23,5 @@ Wenn Claude beim Programmieren einen Fehler macht und ihn bemerkt (beim Testen, 
 - **Zahlenformat `de-CH`:** Schreibt Dezimalzahlen mit Punkt («7.5»). Wo ein Komma gewünscht ist (Satzzahlen), `fmtSets` bzw. `de-DE` verwenden.
 - **Lange Gruppennamen im Profil:** «Rotatorenmanschette» wurde in der schmalen Spalte abgeschnitten. Neue Namen bei 375 px Breite ansehen; die Spalte bricht mit `hyphens: auto` um.
 - **Rangfolge mit `indexOf`:** Ein unbekannter Schlüssel ergab `-1` und rutschte damit nach vorne statt nach hinten. `-1` immer ausdrücklich behandeln.
+- **Typumwandlung mit spitzen Klammern:** `<T>[...]` ist wegen `erasableSyntaxOnly` verboten. Immer `[...] as T` schreiben.
+- **`sed -E` mit `\b` auf macOS:** BSD-sed kennt keine Wortgrenzen, die Ersetzung lief still ins Leere. Für Regex-Ersetzungen `perl -pi -e` verwenden und das Ergebnis mit `grep` prüfen.

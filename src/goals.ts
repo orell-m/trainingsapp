@@ -1,4 +1,5 @@
 import type { Goal, GoalFocus } from './types'
+import { DAY_MS } from './utils'
 
 export const GOAL_FOCI: { value: GoalFocus; label: string }[] = [
   { value: 'muscle', label: 'Muskelaufbau' },
@@ -9,7 +10,7 @@ export const GOAL_FOCI: { value: GoalFocus; label: string }[] = [
   { value: 'custom', label: 'Eigenes' },
 ]
 
-export const FOCUS_LABEL = Object.fromEntries(GOAL_FOCI.map((f) => [f.value, f.label])) as Record<GoalFocus, string>
+const FOCUS_LABEL = Object.fromEntries(GOAL_FOCI.map((f) => [f.value, f.label])) as Record<GoalFocus, string>
 
 /** Das aktuelle Ziel (ohne Ende), sonst undefined. */
 export const currentGoal = (goals: Goal[]): Goal | undefined => goals.find((g) => g.endedAt == null)
@@ -24,11 +25,10 @@ export const goalDetail = (g: Goal) => (g.focus === 'custom' ? undefined : g.tex
 export const pastGoals = (goals: Goal[]) =>
   goals.filter((g) => g.endedAt != null).sort((a, b) => b.startedAt - a.startedAt)
 
-const DAY = 86_400_000
 
 /** Dauer als Text: «weniger als ein Tag», «5 Tage», «3 Wochen», «11 Monate», «2 Jahre». */
 export function fmtSpan(from: number, to: number): string {
-  const days = Math.max(0, Math.round((to - from) / DAY))
+  const days = Math.max(0, Math.round((to - from) / DAY_MS))
   if (days < 1) return 'weniger als ein Tag'
   if (days < 14) return `${days} ${days === 1 ? 'Tag' : 'Tage'}`
   if (days < 60) return `${Math.round(days / 7)} Wochen`
