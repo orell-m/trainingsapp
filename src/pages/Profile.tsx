@@ -12,6 +12,7 @@ import {
   workoutStreak,
   workoutsPerWeek,
 } from '../profileStats'
+import { MAX_FOCUS_MUSCLES, VOLUME_LANDMARKS, ZONE_LABEL, zoneOf, type VolumeZone } from '../data/volumeLandmarks'
 import { useExerciseMap, useStore } from '../store'
 import { fmtNum, useNow } from '../utils'
 
@@ -27,9 +28,9 @@ const RANGES = [
 ]
 /** Wochen, durch die man im Kalenderwochen-Modus blättern kann. */
 const MAX_WEEKS = 26
-/** Empfohlener Bereich harter Sätze pro Muskelgruppe und Woche für den Muskelaufbau. */
-const TARGET_LOW = 10
-const TARGET_HIGH = 20
+/** Mindestbreite der Satzskala (höchste Fokus-Obergrenze ist 26). */
+const MIN_SCALE = 28
+const ZONES: VolumeZone[] = ['below', 'maintain', 'grow', 'focus', 'over']
 
 const round1 = (v: number) => Math.round(v * 10) / 10
 
@@ -40,8 +41,11 @@ const weekLabel = (start: number) => {
   return `${shortDate.format(start)} – ${shortDate.format(end)}`
 }
 
-/** Farbstufe eines Satzwertes im Verhältnis zum Zielbereich. */
-const level = (v: number) => (v <= 0 ? 'zero' : v < TARGET_LOW ? 'low' : v <= TARGET_HIGH ? 'ok' : 'high')
+/** Stufe einer Muskelgruppe; null für Gruppen ohne Richtwerte (Hüfte, Nacken, Sonstige). */
+const zoneFor = (group: string, sets: number): VolumeZone | null => {
+  const r = VOLUME_LANDMARKS[group]
+  return r ? zoneOf(sets, r) : null
+}
 
 export function Profile() {
   const name = useStore((s) => s.profileName)
@@ -85,7 +89,9 @@ export function Profile() {
   )
   const groups = groupsIn(setsByWeek.values()).concat(groupsIn([weekSets]).filter((g) => !groupsIn(setsByWeek.values()).includes(g)))
   const sorted = [...groups].sort((a, b) => (weekSets[b] ?? 0) - (weekSets[a] ?? 0) || groups.indexOf(a) - groups.indexOf(b))
-  const scale = Math.max(TARGET_HIGH + 4, ...groups.map((g) => (weekSets[g] ?? 0) * 1.05))
+  const scale = Math.max(MIN_SCALE, ...groups.map((g) => (weekSets[g] ?? 0) * 1.05))
+  const pct = (v: number) => `${(Math.min(v, scale) / scale) * 100}%`
+  const focusCount = groups.filter((g) => zoneFor(g, weekSets[g] ?? 0) === 'focus').length
 
   const finishEdit = () => setEditing(false)
 
@@ -155,9 +161,10 @@ export function Profile() {
       </div>
       {info && (
         <p className="info-text">
-          Pro Satz zählt der Hauptmuskel voll, ein Nebenmuskel halb und ein nur leicht beteiligter Muskel ein Viertel.
-          Aufwärm-Sätze zählen nicht. Die Empfehlung für den Muskelaufbau liegt bei {TARGET_LOW}–{TARGET_HIGH} Sätzen pro
-          Muskelgruppe und Woche.
+          Gezählt werden direkte Sätze: Ein Satz zählt nur für die Hauptmuskeln der Übung, Nebenmuskeln zählen nicht.
+          Aufwärm-Sätze zählen nicht. Die Bereiche für Erhalt, Aufbau und Fokus sind grobe Richtwerte pro Muskel und Woche
+          (Renaissance Periodization); die indirekte Arbeit aus Grundübungen ist darin schon eingerechnet. Höchstens{' '}
+          {MAX_FOCUS_MUSCLES} Muskeln gleichzeitig in den Fokus nehmen, die übrigen Richtung Erhalt.
         </p>
       )}
 
@@ -182,51 +189,82 @@ export function Profile() {
         </div>
       )}
 
+      {focusCount > MAX_FOCUS_MUSCLES && (
+        <p className="focus-hint">
+          {focusCount} Muskeln im Fokus. Sinnvoll sind höchstens {MAX_FOCUS_MUSCLES} gleichzeitig; die übrigen Richtung
+          Erhalt.
+        </p>
+      )}
+
       <div className="group-bars">
         {sorted.map((g) => {
           const v = weekSets[g] ?? 0
-          const lv = level(v)
+          const r = VOLUME_LANDMARKS[g]
+          const zone = zoneFor(g, v)
           const expanded = open === g
           return (
             <div key={g}>
-              <button className={`group-row ${lv}`} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : g)}>
-                <span>{g}</span>
+              <button
+                className={`group-row ${zone ?? 'none'}${v <= 0 ? ' zero' : ''}`}
+                aria-expanded={expanded}
+                onClick={() => setOpen(expanded ? null : g)}
+              >
+                <span className="group-name">
+                  {g}
+                  {zone && <small className={`zone-label ${zone}`}>{ZONE_LABEL[zone]}</small>}
+                </span>
                 <div className="group-track">
-                  <div
-                    className="group-target"
-                    style={{ left: `${(TARGET_LOW / scale) * 100}%`, width: `${((TARGET_HIGH - TARGET_LOW) / scale) * 100}%` }}
-                  />
-                  <div className={`group-fill ${lv}`} style={{ width: `${(v / scale) * 100}%` }} />
+                  {r && (
+                    <>
+                      <div
+                        className="zone-band grow"
+                        style={{ left: pct(r.normal[0]), width: `calc(${pct(r.focus?.[0] ?? r.normal[1])} - ${pct(r.normal[0])})` }}
+                      />
+                      {r.focus && (
+                        <div
+                          className="zone-band focus"
+                          style={{ left: pct(r.focus[0]), width: `calc(${pct(r.focus[1])} - ${pct(r.focus[0])})` }}
+                        />
+                      )}
+                      {r.maintenance > 0 && <div className="zone-mark" style={{ left: pct(r.maintenance) }} />}
+                    </>
+                  )}
+                  <div className={`group-fill ${zone ?? 'none'}`} style={{ width: pct(v) }} />
                 </div>
                 <strong>{fmtNum(round1(v))}</strong>
               </button>
               {expanded && (
-                <BarChart
-                  title={`${g}: Sätze pro Woche`}
-                  bars={weeks.map((w) => ({
-                    label: weekLabel(w),
-                    axis: axisDate.format(w),
-                    value: round1(setsByWeek.get(w)?.[g] ?? 0),
-                    current: w === thisWeek,
-                  }))}
-                  format={(x) => `${fmtNum(x)} Sätze`}
-                  guides={[TARGET_LOW, TARGET_HIGH]}
-                />
+                <>
+                  <BarChart
+                    title={`${g}: direkte Sätze pro Woche`}
+                    bars={weeks.map((w) => ({
+                      label: weekLabel(w),
+                      axis: axisDate.format(w),
+                      value: round1(setsByWeek.get(w)?.[g] ?? 0),
+                      current: w === thisWeek,
+                    }))}
+                    format={(x) => `${fmtNum(x)} Sätze`}
+                    guides={r ? [...new Set([r.maintenance, r.normal[0], r.focus?.[0] ?? r.normal[1]])].filter((x) => x > 0) : []}
+                  />
+                  <p className="zone-ranges">
+                    {r
+                      ? `Erhalt ab ${r.maintenance} · Aufbau ${r.normal[0]}–${r.focus?.[0] ?? r.normal[1]} · ${
+                          r.focus ? `Fokus ${r.focus[0]}–${r.focus[1]}` : 'kein Fokus vorgesehen'
+                        }${r.estimated ? ' · Bereiche geschätzt' : ''}`
+                      : 'Für diese Gruppe gibt es keine Richtwerte.'}
+                  </p>
+                </>
               )}
             </div>
           )
         })}
       </div>
       <div className="legend">
-        <span>
-          <i className="dot low" /> unter {TARGET_LOW}
-        </span>
-        <span>
-          <i className="dot ok" /> {TARGET_LOW}–{TARGET_HIGH} (Ziel)
-        </span>
-        <span>
-          <i className="dot high" /> über {TARGET_HIGH}
-        </span>
+        {ZONES.map((z) => (
+          <span key={z}>
+            <i className={`dot ${z}`} /> {ZONE_LABEL[z]}
+          </span>
+        ))}
       </div>
     </div>
   )

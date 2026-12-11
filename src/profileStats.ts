@@ -1,11 +1,6 @@
 import { MUSCLES, muscleGroupOf } from './data/exercises'
 import type { Exercise, Workout } from './types'
 
-/** Gewicht eines Satzes pro Muskel: Hauptmuskel voll, Nebenmuskel halb, leicht beteiligter Muskel ein Viertel. */
-export const WEIGHT_PRIMARY = 1
-export const WEIGHT_SECONDARY = 0.5
-export const WEIGHT_TERTIARY = 0.25
-
 /** Montag 00:00 (Ortszeit) der Woche, in die der Zeitpunkt fällt. */
 export function weekStart(t: number): number {
   const d = new Date(t)
@@ -35,33 +30,31 @@ export function workoutsPerWeek(workouts: Workout[], weeks: number[]): number[] 
 }
 
 /**
- * Muskelgruppe → Gewicht für eine Übung. Mehrere Muskeln derselben Gruppe (z. B. Quadrizeps
- * und Gesäss → Hüfte) zählen nur einmal, mit dem höchsten Gewicht.
+ * Muskelgruppen, für die ein Satz der Übung als direkter Satz zählt: nur die Hauptmuskeln
+ * (Nebenmuskeln nicht, ihre indirekte Arbeit steckt schon in den Richtwerten). Mehrere
+ * Hauptmuskeln derselben Gruppe zählen einmal. Eigene Übungen ohne Muskelangaben: ihre Muskelgruppe.
  */
-export function groupWeights(ex: Exercise | undefined): Map<string, number> {
-  const m = new Map<string, number>()
-  const add = (group: string | undefined, w: number) => {
-    if (group && w > (m.get(group) ?? 0)) m.set(group, w)
+export function directGroups(ex: Exercise | undefined): Set<string> {
+  const groups = new Set<string>()
+  if (!ex) return groups
+  for (const k of ex.primary) {
+    const g = muscleGroupOf(k, ex)
+    if (g) groups.add(g)
   }
-  if (!ex) return m
-  for (const k of ex.primary) add(muscleGroupOf(k, ex), WEIGHT_PRIMARY)
-  for (const k of ex.secondary) add(muscleGroupOf(k, ex), WEIGHT_SECONDARY)
-  for (const k of ex.tertiary ?? []) add(muscleGroupOf(k, ex), WEIGHT_TERTIARY)
-  // Eigene Übungen und solche ohne Muskelangaben: Muskelgruppe der Übung als Hauptmuskel.
-  if (!m.size) add(ex.muscle, WEIGHT_PRIMARY)
-  return m
+  if (!groups.size && ex.muscle) groups.add(ex.muscle)
+  return groups
 }
 
-/** Addiert die gewichteten Sätze eines Trainings (ohne Aufwärm-Sätze) zu `acc`. */
+/** Addiert die direkten Sätze eines Trainings (ohne Aufwärm-Sätze) zu `acc`. */
 function addWorkoutSets(acc: Record<string, number>, w: Workout, exMap: Map<string, Exercise>) {
   for (const e of w.exercises) {
     const n = e.sets.filter((s) => s.type !== 'warmup' && !s.outlier).length
     if (!n) continue
-    for (const [group, weight] of groupWeights(exMap.get(e.exerciseId))) acc[group] = (acc[group] ?? 0) + n * weight
+    for (const group of directGroups(exMap.get(e.exerciseId))) acc[group] = (acc[group] ?? 0) + n
   }
 }
 
-/** Gewichtete Sätze pro Muskelgruppe und Woche (Aufwärm-Sätze zählen nicht). */
+/** Direkte Sätze pro Muskelgruppe und Woche (Aufwärm-Sätze zählen nicht). */
 export function setsPerGroupByWeek(
   workouts: Workout[],
   exMap: Map<string, Exercise>,
@@ -75,7 +68,7 @@ export function setsPerGroupByWeek(
   return result
 }
 
-/** Gewichtete Sätze pro Muskelgruppe für Trainings mit Beginn in [from, to). */
+/** Direkte Sätze pro Muskelgruppe für Trainings mit Beginn in [from, to). */
 export function setsPerGroupInRange(
   workouts: Workout[],
   exMap: Map<string, Exercise>,

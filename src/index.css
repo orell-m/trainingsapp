@@ -1959,11 +1959,11 @@ main.with-tabbar {
 
 .group-row {
   display: grid;
-  grid-template-columns: 86px 1fr 36px;
+  grid-template-columns: 128px 1fr 32px;
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  min-height: 36px;
+  min-height: 40px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1972,8 +1972,20 @@ main.with-tabbar {
   text-align: left;
 }
 
-.group-row.zero {
+.group-row.zero .group-name,
+.group-row.zero strong {
   color: var(--muted);
+}
+
+.group-name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.zone-label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
 }
 
 .group-row strong {
@@ -1988,11 +2000,29 @@ main.with-tabbar {
   overflow: hidden;
 }
 
-.group-target {
+/* Zonen im Hintergrund: Aufbau grün, Fokus blau getönt, Erhalt als Strich */
+.zone-band {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: var(--pill);
+}
+
+.zone-band.grow {
+  background: color-mix(in srgb, var(--done-strong) 22%, var(--pill-light));
+}
+
+.zone-band.focus {
+  background: color-mix(in srgb, var(--accent) 24%, var(--pill-light));
+}
+
+.zone-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--muted);
+  opacity: 0.6;
 }
 
 .group-fill {
@@ -2002,30 +2032,78 @@ main.with-tabbar {
   background: var(--muted);
 }
 
-.group-fill.ok {
+/* Stufenfarben: Balken, Beschriftung und Legende */
+.group-fill.below,
+.legend .dot.below {
+  background: var(--red);
+}
+.zone-label.below {
+  color: var(--red);
+}
+
+.group-fill.maintain,
+.legend .dot.maintain {
+  background: var(--muted);
+}
+.zone-label.maintain {
+  color: var(--muted);
+}
+
+.group-fill.grow,
+.legend .dot.grow {
   background: var(--done-strong);
 }
-
-.group-fill.high {
-  background: var(--orange);
+.zone-label.grow {
+  color: var(--done-strong);
 }
 
-.group-fill.zero {
-  background: transparent;
+.group-fill.focus,
+.legend .dot.focus {
+  background: var(--accent);
+}
+.zone-label.focus {
+  color: var(--accent);
+}
+
+.group-fill.over,
+.legend .dot.over {
+  background: var(--orange);
+}
+.zone-label.over {
+  color: var(--orange);
+}
+
+.group-fill.none {
+  background: color-mix(in srgb, var(--muted) 50%, var(--pill-light));
 }
 
 /* Verschachteltes Wochendiagramm einer Muskelgruppe: flach innerhalb der Karte */
 .group-bars .chart {
-  margin: var(--space-1) 0 var(--space-2);
+  margin: var(--space-1) 0 var(--space-1);
   padding: var(--space-2);
   background: var(--pill-light);
   box-shadow: none;
 }
 
+.zone-ranges {
+  margin: 0 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.focus-hint {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-sm);
+  background: var(--orange-weak);
+  color: var(--orange);
+  font-size: var(--fs-sm);
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
   margin: 0 0 var(--space-4);
   color: var(--muted);
   font-size: var(--fs-xs);
@@ -2037,15 +2115,6 @@ main.with-tabbar {
   height: 8px;
   margin-right: 4px;
   border-radius: 50%;
-  background: var(--muted);
-}
-
-.legend .dot.ok {
-  background: var(--done-strong);
-}
-
-.legend .dot.high {
-  background: var(--orange);
 }
 
 /* --- Verlauf: Karte öffnet den Editor ------------------------------------ */

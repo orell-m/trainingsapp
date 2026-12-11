@@ -144,7 +144,7 @@ function weeklySection(data: CoachData, exMap: Map<string, Exercise>, weeks: num
   const groups = groupsIn(sets.values()).filter((g) => weeks.some((w) => (sets.get(w)?.[g] ?? 0) > 0))
   const out = [
     '## Pro Woche (Wochen beginnen am Montag, die letzte Zeile ist die laufende Woche)',
-    'Sätze pro Muskelgruppe: Hauptmuskel zählt voll, Nebenmuskel halb, leicht beteiligter Muskel ¼; Aufwärmsätze zählen nicht.',
+    'Sätze pro Muskelgruppe: direkte Sätze, d. h. nur wo die Gruppe Hauptmuskel der Übung ist (Nebenmuskeln zählen nicht); Aufwärmsätze zählen nicht.',
     '',
     `| Woche ab | Trainings | ${groups.join(' | ')} |`,
     `|---|---|${groups.map(() => '---').join('|')}|`,
