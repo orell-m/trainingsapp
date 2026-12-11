@@ -16,11 +16,14 @@ export const MUSCLES = [
   'Latissimus', 'Oberer Rücken', 'Trapez', 'Unterer Rücken',
   'Vordere Schulter', 'Seitliche Schulter', 'Hintere Schulter',
   'Bizeps', 'Trizeps', 'Unterarme', 'Quadrizeps', 'Beinbeuger', 'Gesäss', 'Waden', 'Hüfte', 'Core', 'Nacken',
+  'Rotatorenmanschette',
 ] as const
 
 /**
- * Muskel der Datenbank (englischer Schlüssel) → Muskelgruppe. «shoulders» fehlt hier: Die
- * Datenbank kennt keine Schulterköpfe, die Gruppe hängt von der Übung ab (siehe `muscleGroupOf`).
+ * Muskel-Schlüssel → Muskelgruppe. Neben den englischen Schlüsseln der Datenbank gibt es eigene
+ * Schlüssel für die Schulterköpfe und die Rotatorenmanschette (für Korrekturen einzelner Übungen).
+ * «shoulders» fehlt hier: Die Datenbank kennt keine Schulterköpfe, die Gruppe wird aus dem
+ * Übungsnamen geschätzt (siehe `muscleGroupOf`).
  */
 export const MUSCLE_GROUP: Record<string, string> = {
   chest: 'Brust',
@@ -36,9 +39,14 @@ export const MUSCLE_GROUP: Record<string, string> = {
   glutes: 'Gesäss',
   calves: 'Waden',
   adductors: 'Hüfte',
-  abductors: 'Hüfte',
+  // Abduktoren-Übungen trainieren vor allem den Gluteus medius.
+  abductors: 'Gesäss',
   abdominals: 'Core',
   neck: 'Nacken',
+  'delt-front': 'Vordere Schulter',
+  'delt-side': 'Seitliche Schulter',
+  'delt-rear': 'Hintere Schulter',
+  'rotator cuff': 'Rotatorenmanschette',
 }
 
 /**
@@ -49,9 +57,9 @@ export function splitLegGroup(muscle: string, name: string): string {
   if (muscle !== 'Beine') return muscle
   const n = name.toLowerCase()
   if (/calf|calves|wade|toe raise|tibialis/.test(n)) return 'Waden'
-  if (/hip thrust|glute|gesäss|gesass|kickback|bridge|\bpo\b/.test(n)) return 'Gesäss'
+  if (/hip thrust|glute|gesäss|gesass|kickback|bridge|\bpo\b|abduct/.test(n)) return 'Gesäss'
   if (/leg curl|hamstring|nordic|romanian|rumänisch|good morning|beinbeuger/.test(n)) return 'Beinbeuger'
-  if (/adduct|abduct|hüfte|innenschenkel/.test(n)) return 'Hüfte'
+  if (/adduct|hüfte|innenschenkel/.test(n)) return 'Hüfte'
   return 'Quadrizeps'
 }
 
@@ -69,7 +77,7 @@ export function shoulderGroup(name: string, primary: readonly string[] = []): st
   return primary.some((k) => BACK_KEYS.has(k)) ? 'Hintere Schulter' : 'Vordere Schulter'
 }
 
-/** Muskel der Datenbank → Muskelgruppe für diese Übung (bei «shoulders» je nach Übung). */
+/** Muskel-Schlüssel → Muskelgruppe für diese Übung (bei «shoulders» aus dem Namen geschätzt). */
 export function muscleGroupOf(key: string, ex: { name: string; primary: readonly string[] }): string | undefined {
   return key === 'shoulders' ? shoulderGroup(ex.name, ex.primary) : MUSCLE_GROUP[key]
 }
@@ -107,9 +115,13 @@ export const MUSCLE_LABELS: Record<string, string> = {
   abductors: 'Abduktoren',
   abdominals: 'Bauch',
   neck: 'Nacken',
+  'delt-front': 'Vordere Schulter',
+  'delt-side': 'Seitliche Schulter',
+  'delt-rear': 'Hintere Schulter',
+  'rotator cuff': 'Rotatorenmanschette',
 }
 
-/** Anzeigename eines Datenbank-Muskels; bei «shoulders» der geschätzte Schulterkopf. */
+/** Anzeigename eines Muskel-Schlüssels; bei «shoulders» der geschätzte Schulterkopf. */
 export const muscleLabel = (key: string, ex: { name: string; primary: readonly string[] }) =>
   key === 'shoulders' ? shoulderGroup(ex.name, ex.primary) : (MUSCLE_LABELS[key] ?? key)
 
