@@ -8,8 +8,13 @@
  */
 
 export interface MuscleAssignment {
+  /** Zählt 1. */
   primary: string[]
+  /** Stark beteiligt, zählt 0.5. */
   secondary: string[]
+  /** Leicht, aber messbar beteiligt, zählt 0.25 (nur hier, nicht bei der automatischen Aufteilung). */
+  minor?: string[]
+  /** Kaum oder nachweislich nicht beteiligt (z. B. Beinbeuger bei Kniebeugen), zählt 0. */
   tertiary: string[]
 }
 

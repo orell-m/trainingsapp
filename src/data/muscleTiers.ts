@@ -1,7 +1,8 @@
 /**
  * Die Datenbank kennt pro Übung nur Haupt- und Nebenmuskeln (Nebenmuskeln alphabetisch, ohne
  * Gewichtung). Hier werden die Nebenmuskeln in zwei Stufen geteilt:
- *   sekundär = stark beteiligt, tertiär = nur leicht beteiligt.
+ *   sekundär = stark beteiligt (zählt 0.5), tertiär = nur leicht beteiligt (zählt 0, die Datenbank ist
+ *   für feinere Stufen zu ungenau; 0.25 gibt es nur in muscleOverrides.ts).
  * Nebenmuskeln, die auch Hauptmuskel sind, fallen weg. Die übrigen werden nach typischer Beteiligung
  * je Hauptmuskel sortiert: die ersten zwei sind sekundär, der Rest tertiär. Muskeln aus TERTIARY_ONLY
  * sind höchstens tertiär und zählen nicht zu den ersten zwei.

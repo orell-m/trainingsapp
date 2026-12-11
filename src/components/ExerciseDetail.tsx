@@ -58,6 +58,13 @@ export function ExerciseDetail({ exerciseId, onClose }: Props) {
 
   const steps = ex.instructions ?? (loaded?.id === exerciseId ? loaded.steps : null)
   const muscles = ex.primary
+  // Legende nur für die Stufen, die vorkommen; die Zahlen sind das Gewicht in der Satzzählung.
+  const legend = [
+    'Dunkel: Hauptmuskel',
+    ex.secondary.length > 0 && 'Blau: stark beteiligt (½)',
+    !!ex.minor?.length && 'Grau: leicht beteiligt (¼)',
+    !!ex.tertiary?.length && 'Umrandet: kaum beteiligt (zählt nicht)',
+  ].filter(Boolean)
 
   return (
     <div className="modal">
@@ -119,15 +126,18 @@ export function ExerciseDetail({ exerciseId, onClose }: Props) {
               {muscleLabel(m, ex)}
             </span>
           ))}
-          {(ex.tertiary ?? []).map((m) => (
+          {(ex.minor ?? []).map((m) => (
             <span key={m} className="tag light">
               {muscleLabel(m, ex)}
             </span>
           ))}
+          {(ex.tertiary ?? []).map((m) => (
+            <span key={m} className="tag faint">
+              {muscleLabel(m, ex)}
+            </span>
+          ))}
         </div>
-        {(ex.secondary.length > 0 || !!ex.tertiary?.length) && (
-          <p className="muted small tag-legend">Dunkel: Hauptmuskel · Blau: stark beteiligt · Grau: leicht beteiligt</p>
-        )}
+        {legend.length > 1 && <p className="muted small tag-legend">{legend.join(' · ')}</p>}
         <div className="tag-row">
           {ex.equipment && <span className="tag neutral">{EQUIPMENT_LABELS[ex.equipment] ?? ex.equipment}</span>}
           {ex.level && <span className="tag neutral">{LEVEL_LABELS[ex.level] ?? ex.level}</span>}

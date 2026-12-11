@@ -2180,6 +2180,13 @@ main.with-tabbar {
   color: var(--muted);
 }
 
+/* Kaum beteiligt, zählt nicht: nur umrandet. */
+.tag.faint {
+  background: transparent;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--pill);
+}
+
 .tag-legend {
   margin: 2px 0 var(--space-3);
 }

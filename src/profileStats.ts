@@ -31,18 +31,21 @@ export function workoutsPerWeek(workouts: Workout[], weeks: number[]): number[] 
 }
 
 /**
- * Gewicht eines Satzes pro Muskelstufe (Pelland et al. 2024: Diese Zählweise sagt das
- * Muskelwachstum am besten vorher). Leicht beteiligte (tertiäre) Muskeln zählen nicht.
+ * Gewicht eines Satzes pro Muskelstufe. Haupt 1 und sekundär 0.5: Pelland et al. 2025, diese Zählweise
+ * sagt das Muskelwachstum am besten vorher. 0.25 für leicht beteiligte Muskeln ist eine Konvention
+ * (nicht empirisch geprüft) und gilt nur für von Hand geprüfte Zuteilungen (`minor`); die automatisch
+ * abgeleiteten tertiären Muskeln zählen 0.
  */
 const WEIGHT_PRIMARY = 1
 const WEIGHT_SECONDARY = 0.5
+const WEIGHT_MINOR = 0.25
 
 /**
- * Muskelgruppe → Gewicht eines Satzes dieser Übung: Hauptmuskel 1, sekundär 0.5, tertiär 0.
+ * Muskelgruppe → Gewicht eines Satzes dieser Übung: Hauptmuskel 1, sekundär 0.5, minor 0.25, tertiär 0.
  * Pro Gruppe zählt nur das höchste Gewicht (zwei Hauptmuskeln derselben Gruppe zählen einmal 1).
  * Eigene Übungen ohne Muskelangaben: ihre Muskelgruppe zählt 1.
  */
-function groupWeights(ex: Exercise | undefined): Map<string, number> {
+export function groupWeights(ex: Exercise | undefined): Map<string, number> {
   const m = new Map<string, number>()
   if (!ex) return m
   const add = (key: string, w: number) => {
@@ -52,6 +55,7 @@ function groupWeights(ex: Exercise | undefined): Map<string, number> {
   for (const k of ex.primary) add(k, WEIGHT_PRIMARY)
   if (!m.size && ex.muscle) m.set(ex.muscle, WEIGHT_PRIMARY)
   for (const k of ex.secondary) add(k, WEIGHT_SECONDARY)
+  for (const k of ex.minor ?? []) add(k, WEIGHT_MINOR)
   return m
 }
 

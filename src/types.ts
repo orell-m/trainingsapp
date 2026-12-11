@@ -12,7 +12,9 @@ export interface Exercise {
   /** Muskeln als englische Schlüssel der Datenbank, z. B. "quadriceps". */
   primary: string[]
   secondary: string[]
-  /** Nur leicht beteiligte Muskeln (zählen in der Statistik ¼). Fehlt bei eigenen Übungen. */
+  /** Leicht beteiligt, von Hand geprüft (muscleOverrides.ts): zählt in der Statistik ¼. */
+  minor?: string[]
+  /** Kaum beteiligt: wird angezeigt, zählt in der Statistik nicht. Fehlt bei eigenen Übungen. */
   tertiary?: string[]
   /** Relative Bildpfade der Datenbank, siehe imageUrl(). */
   images: string[]
