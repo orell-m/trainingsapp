@@ -7,6 +7,7 @@ import {
   dayStart,
   groupsIn,
   lastWeeks,
+  setsOf,
   setsPerGroupByWeek,
   setsPerGroupInRange,
   workoutStreak,
@@ -89,10 +90,10 @@ export function Profile() {
   )
   const groups = groupsIn([...setsByWeek.values(), weekSets])
   // sort ist stabil: Gleichstände behalten die Reihenfolge von groups.
-  const sorted = [...groups].sort((a, b) => (weekSets[b] ?? 0) - (weekSets[a] ?? 0))
-  const scale = Math.max(MIN_SCALE, ...groups.map((g) => (weekSets[g] ?? 0) * 1.05))
+  const sorted = [...groups].sort((a, b) => setsOf(weekSets, b) - setsOf(weekSets, a))
+  const scale = Math.max(MIN_SCALE, ...groups.map((g) => setsOf(weekSets, g) * 1.05))
   const pct = (v: number) => `${(Math.min(v, scale) / scale) * 100}%`
-  const focusCount = groups.filter((g) => zoneFor(g, weekSets[g] ?? 0) === 'focus').length
+  const focusCount = groups.filter((g) => zoneFor(g, setsOf(weekSets, g)) === 'focus').length
 
   const finishEdit = () => setEditing(false)
 
@@ -200,7 +201,7 @@ export function Profile() {
 
       <div className="group-bars">
         {sorted.map((g) => {
-          const v = weekSets[g] ?? 0
+          const v = setsOf(weekSets, g)
           const r = VOLUME_LANDMARKS[g]
           const zone = zoneFor(g, v)
           const expanded = open === g
@@ -242,7 +243,7 @@ export function Profile() {
                     bars={weeks.map((w) => ({
                       label: weekLabel(w),
                       axis: axisDate.format(w),
-                      value: round1(setsByWeek.get(w)?.[g] ?? 0),
+                      value: round1(setsOf(setsByWeek.get(w), g)),
                       current: w === thisWeek,
                     }))}
                     format={(x) => `${fmtSets(x)} ${x === 1 ? 'Satz' : 'Sätze'}`}

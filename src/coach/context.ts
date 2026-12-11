@@ -3,6 +3,7 @@ import {
   dayStart,
   groupsIn,
   lastWeeks,
+  setsOf,
   setsPerGroupByWeek,
   weekStart,
   workoutsPerWeek,
@@ -147,16 +148,16 @@ function workoutLine(w: Workout, name: (id: string) => string, mode: Mode): stri
 function weeklySection(data: CoachData, exMap: Map<string, Exercise>, weeks: number[]): string[] {
   const perWeek = workoutsPerWeek(data.workouts, weeks)
   const sets = setsPerGroupByWeek(data.workouts, exMap, weeks)
-  const groups = groupsIn(sets.values()).filter((g) => weeks.some((w) => (sets.get(w)?.[g] ?? 0) > 0))
+  const groups = groupsIn(sets.values()).filter((g) => weeks.some((w) => setsOf(sets.get(w), g) > 0))
   const out = [
     '## Pro Woche (Wochen beginnen am Montag, die letzte Zeile ist die laufende Woche)',
-    'Sätze pro Muskelgruppe: Hauptmuskel zählt voll, stark beteiligte Nebenmuskeln halb, leicht beteiligte nicht; Aufwärmsätze zählen nicht.',
+    'Sätze pro Muskelgruppe: Hauptmuskel zählt voll, stark beteiligte Nebenmuskeln halb, leicht beteiligte nicht; Aufwärmsätze zählen nicht. Pro Training zählen pro Muskelgruppe die ersten 10 Sätze voll, weitere halb.',
     '',
     `| Woche ab | Trainings | ${groups.join(' | ')} |`,
     `|---|---|${groups.map(() => '---').join('|')}|`,
   ]
   weeks.forEach((w, i) => {
-    out.push(`| ${dateDay.format(w)} | ${perWeek[i]} | ${groups.map((g) => fmtSets(sets.get(w)?.[g] ?? 0)).join(' | ')} |`)
+    out.push(`| ${dateDay.format(w)} | ${perWeek[i]} | ${groups.map((g) => fmtSets(setsOf(sets.get(w), g))).join(' | ')} |`)
   })
   return out
 }

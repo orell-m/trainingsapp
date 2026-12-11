@@ -55,12 +55,51 @@ function groupWeights(ex: Exercise | undefined): Map<string, number> {
   return m
 }
 
-/** Addiert die gewichteten Sätze eines Trainings (ohne Aufwärm- und Ausreisser-Sätze) zu `acc`. */
-function addWorkoutSets(acc: Record<string, number>, w: Workout, exMap: Map<string, Exercise>) {
+/** Gezählte Sätze einer Muskelgruppe in einem Zeitraum. */
+export interface GroupSets {
+  /** Gewichtete Sätze nach dem Deckel pro Training. */
+  total: number
+  /** Anteil davon aus Sätzen mit Gewicht 1 (Hauptmuskel); der Rest ist indirekt. */
+  direct: number
+  /** In mindestens einem Training lag die Gruppe über SESSION_CAP. */
+  capped: boolean
+}
+export type SetsByGroup = Record<string, GroupSets>
+
+/** Gezählte Sätze einer Gruppe, 0 wenn sie fehlt. */
+export const setsOf = (r: SetsByGroup | undefined, group: string): number => r?.[group]?.total ?? 0
+
+/**
+ * Pro Training und Muskelgruppe zählen die ersten SESSION_CAP gewichteten Sätze voll, weitere nur
+ * halb (Remmert et al. 2026: über ca. 11 fraktionale Sätze pro Einheit kein Zusatznutzen nachweisbar).
+ */
+const SESSION_CAP = 10
+const OVER_CAP_WEIGHT = 0.5
+const capSession = (x: number) => Math.min(x, SESSION_CAP) + Math.max(0, x - SESSION_CAP) * OVER_CAP_WEIGHT
+
+/**
+ * Addiert die gewichteten Sätze eines Trainings (ohne Aufwärm- und Ausreisser-Sätze) zu `acc`:
+ * zuerst pro Gruppe über alle Übungen aufsummieren, dann deckeln. Der direkte Anteil wird im selben
+ * Verhältnis gekürzt.
+ */
+function addWorkoutSets(acc: SetsByGroup, w: Workout, exMap: Map<string, Exercise>) {
+  const session = new Map<string, { total: number; direct: number }>()
   for (const e of w.exercises) {
     const n = e.sets.filter(isWorkSet).length
     if (!n) continue
-    for (const [group, w] of groupWeights(exMap.get(e.exerciseId))) acc[group] = (acc[group] ?? 0) + n * w
+    for (const [group, weight] of groupWeights(exMap.get(e.exerciseId))) {
+      const s = session.get(group) ?? { total: 0, direct: 0 }
+      s.total += n * weight
+      if (weight === WEIGHT_PRIMARY) s.direct += n
+      session.set(group, s)
+    }
+  }
+  for (const [group, s] of session) {
+    const counted = capSession(s.total)
+    const a = (acc[group] ??= { total: 0, direct: 0, capped: false })
+    a.total += counted
+    a.direct += s.total ? (s.direct * counted) / s.total : 0
+    if (s.total > SESSION_CAP) a.capped = true
   }
 }
 
@@ -69,8 +108,8 @@ export function setsPerGroupByWeek(
   workouts: Workout[],
   exMap: Map<string, Exercise>,
   weeks: number[],
-): Map<number, Record<string, number>> {
-  const result = new Map<number, Record<string, number>>(weeks.map((w) => [w, {}]))
+): Map<number, SetsByGroup> {
+  const result = new Map<number, SetsByGroup>(weeks.map((w) => [w, {}]))
   for (const w of workouts) {
     const acc = result.get(weekStart(w.startedAt))
     if (acc) addWorkoutSets(acc, w, exMap)
@@ -84,8 +123,8 @@ export function setsPerGroupInRange(
   exMap: Map<string, Exercise>,
   from: number,
   to: number,
-): Record<string, number> {
-  const acc: Record<string, number> = {}
+): SetsByGroup {
+  const acc: SetsByGroup = {}
   for (const w of workouts) if (w.startedAt >= from && w.startedAt < to) addWorkoutSets(acc, w, exMap)
   return acc
 }
@@ -118,9 +157,9 @@ export function workoutStreak(workouts: Workout[], thisWeek: number): number {
 const ONLY_WHEN_TRAINED = new Set(['Rotatorenmanschette'])
 
 /** Muskelgruppen für die Anzeige; Rotatorenmanschette und «Sonstige» nur, wenn dort Sätze vorkommen. */
-export const groupsIn = (data: Iterable<Record<string, number>>): string[] => {
+export const groupsIn = (data: Iterable<SetsByGroup>): string[] => {
   const seen = new Set<string>()
-  for (const r of data) for (const [g, v] of Object.entries(r)) if (v > 0) seen.add(g)
+  for (const r of data) for (const [g, v] of Object.entries(r)) if (v.total > 0) seen.add(g)
   const fixed = MUSCLES.filter((g) => !ONLY_WHEN_TRAINED.has(g) || seen.has(g))
   return [...fixed, ...[...seen].filter((g) => !(MUSCLES as readonly string[]).includes(g))]
 }
