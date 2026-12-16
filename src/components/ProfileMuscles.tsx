@@ -21,6 +21,7 @@ import { fmtSets, round1 } from '../utils'
 import { axisDate, MAX_WEEKS, weekLabel } from '../weekLabels'
 import { BarChart } from './BarChart'
 import { Icon } from './Icon'
+import { RangePicker } from './RangePicker'
 import { Segmented } from './Segmented'
 
 /** Mindestbreite der Satzskala (höchste Fokus-Obergrenze ist 30). */
@@ -35,8 +36,17 @@ const zoneFor = (group: string, sets: number): VolumeZone | null => {
   return r ? zoneOf(sets, r) : null
 }
 
-/** Profil, Bereich «Muskeln»: Sätze pro Muskelgruppe. `weeks`: Wochen der Zeitraum-Wahl. */
-export function ProfileMuscles({ weeks, allWeeks, today }: { weeks: number[]; allWeeks: number[]; today: number }) {
+interface Props {
+  /** Wochen der Zeitraum-Wahl; die Wahl steht beim Wochendiagramm der aufgeklappten Gruppe. */
+  weeks: number[]
+  weeksBack: number
+  onWeeksBack: (weeks: number) => void
+  allWeeks: number[]
+  today: number
+}
+
+/** Profil, Bereich «Muskeln»: Sätze pro Muskelgruppe. */
+export function ProfileMuscles({ weeks, weeksBack, onWeeksBack, allWeeks, today }: Props) {
   const workouts = useStore((s) => s.workouts)
   const exMap = useExerciseMap()
   const thisWeek = allWeeks[allWeeks.length - 1]
@@ -155,6 +165,7 @@ export function ProfileMuscles({ weeks, allWeeks, today }: { weeks: number[]; al
               </button>
               {expanded && (
                 <>
+                  <RangePicker value={weeksBack} onChange={onWeeksBack} />
                   <BarChart
                     title={t('{group}: Sätze pro Woche', { group: t(g) })}
                     bars={weeks.map((w) => ({

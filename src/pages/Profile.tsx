@@ -5,7 +5,6 @@ import { ProfileMuscles } from '../components/ProfileMuscles'
 import { ProfileOverview, type ProfileArea } from '../components/ProfileOverview'
 import { ProfileProgress } from '../components/ProfileProgress'
 import { ProfileWellbeing } from '../components/ProfileWellbeing'
-import { RangePicker } from '../components/RangePicker'
 import { Segmented } from '../components/Segmented'
 import { LOCALE, t } from '../i18n'
 import { dayStart, lastWeeks, workoutStreak, weekStart, workoutsPerWeek } from '../profileStats'
@@ -114,10 +113,7 @@ export function Profile() {
       )}
       {area === 'fortschritt' && <ProfileProgress now={now} />}
       {area === 'muskeln' && (
-        <>
-          <RangePicker value={weeksBack} onChange={setWeeksBack} />
-          <ProfileMuscles weeks={weeks} allWeeks={allWeeks} today={today} />
-        </>
+        <ProfileMuscles weeks={weeks} weeksBack={weeksBack} onWeeksBack={setWeeksBack} allWeeks={allWeeks} today={today} />
       )}
       {area === 'befinden' && <ProfileWellbeing weeks={weeks} weeksBack={weeksBack} onWeeksBack={setWeeksBack} now={now} />}
     </div>
