@@ -35,7 +35,7 @@ const signedFormat = new Intl.NumberFormat(LANG === 'en' ? 'en-GB' : 'de-DE', {
 export const fmtFixed1 = (n: number) => fixed1Format.format(n)
 
 /** Veränderung als Prozent mit Vorzeichen: 0.024 → «+2,4 %». */
-export const fmtPercent = (ratio: number) => `${signedFormat.format(ratio * 100)} %`
+export const fmtPercent = (ratio: number) => `${signedFormat.format(ratio * 100)}\u00a0%`
 
 /** Differenz mit Vorzeichen und einer Nachkommastelle: «+0,4». */
 export const fmtDelta = (n: number) => signedFormat.format(n)

@@ -14,6 +14,7 @@ npm run lint
 ## Aufbau
 
 - `src/store.ts`: Zustand (zustand + localStorage): Routinen, Trainings, laufendes Training, Pausen-Timer
+- `src/profileStats.ts`, `src/progress.ts`: Auswertungen im Profil (Muskelsätze bzw. Progression, Stillstand, Befinden)
 - `src/types.ts`: Datenmodell
 - `src/data/exercises.ts`: Übungsbibliothek (Mappings, deutsche Labels, Migration alter IDs)
 - `src/data/exercises.generated.json`, `src/data/instructions.de.json`, `src/data/instructions.en.json`: generiert, nicht von Hand ändern
