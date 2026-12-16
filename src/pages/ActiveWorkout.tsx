@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { ask } from '../dialogs'
@@ -43,14 +44,14 @@ export function ActiveWorkout() {
           <div className="preview review">
             <div className="preview-head">
               <span />
-              <h3>🏆 Neue Bestleistungen</h3>
+              <h3>🏆 {t('Neue Bestleistungen')}</h3>
               <span />
             </div>
             <div className="preview-list">
               <PrList prs={newPrs.prs} unit={newPrs.unit} />
             </div>
             <button className="btn-primary wide" onClick={() => nav('/verlauf')}>
-              Weiter
+              {t('Weiter')}
             </button>
           </div>
         </div>
@@ -64,7 +65,7 @@ export function ActiveWorkout() {
   const doneVolume = volume(doneOnly(active.exercises))
 
   const discard = async () => {
-    if (!(await ask('Training verwerfen? Alle Eingaben gehen verloren.', { confirmLabel: 'Verwerfen', danger: true })))
+    if (!(await ask(t('Training verwerfen? Alle Eingaben gehen verloren.'), { confirmLabel: t('Verwerfen'), danger: true })))
       return
     discardWorkout()
     nav('/')
@@ -72,7 +73,7 @@ export function ActiveWorkout() {
 
   const finish = async () => {
     if (doneSets.length === 0) {
-      if (await ask('Noch kein Set abgehakt. Training verwerfen?', { confirmLabel: 'Verwerfen', danger: true })) {
+      if (await ask(t('Noch kein Set abgehakt. Training verwerfen?'), { confirmLabel: t('Verwerfen'), danger: true })) {
         discardWorkout()
         nav('/')
       }
@@ -81,8 +82,8 @@ export function ActiveWorkout() {
     const open = allSets.length - doneSets.length
     if (
       open > 0 &&
-      !(await ask(`${open} Set(s) sind nicht abgehakt und werden nicht gespeichert. Training beenden?`, {
-        confirmLabel: 'Beenden',
+      !(await ask(t('{n} Set(s) sind nicht abgehakt und werden nicht gespeichert. Training beenden?', { n: open }), {
+        confirmLabel: t('Beenden'),
       }))
     )
       return
@@ -90,9 +91,9 @@ export function ActiveWorkout() {
     const update =
       !!tpl &&
       templateDiffers(tpl, active) &&
-      (await ask(`Routine „${tpl.name}“ mit den Werten dieses Trainings aktualisieren?`, {
-        confirmLabel: 'Aktualisieren',
-        cancelLabel: 'Nicht ändern',
+      (await ask(t('Routine „{name}“ mit den Werten dieses Trainings aktualisieren?', { name: tpl.name }), {
+        confirmLabel: t('Aktualisieren'),
+        cancelLabel: t('Nicht ändern'),
       }))
     setReviewFor({ update })
   }
@@ -110,19 +111,19 @@ export function ActiveWorkout() {
   return (
     <div className={`page full${rest ? ' with-rest-bar' : ''}`}>
       <header className="topbar">
-        <button className="icon-btn close" aria-label="Minimieren" onClick={() => nav('/')}>
+        <button className="icon-btn close" aria-label={t('Minimieren')} onClick={() => nav('/')}>
           ⌄
         </button>
-        <div className="topbar-title" aria-label="Laufende Dauer">
+        <div className="topbar-title" aria-label={t('Laufende Dauer')}>
           <Elapsed since={active.startedAt} />
         </div>
         <button className="btn-primary" onClick={finish}>
-          Beenden
+          {t('Beenden')}
         </button>
         <div
           className="progress"
           role="progressbar"
-          aria-label="Abgehakte Sets"
+          aria-label={t('Abgehakte Sets')}
           aria-valuemin={0}
           aria-valuemax={allSets.length}
           aria-valuenow={doneSets.length}
@@ -142,10 +143,10 @@ export function ActiveWorkout() {
       </div>
 
       <button className="details-toggle" aria-expanded={details} onClick={() => setDetails((v) => !v)}>
-        <span>Details</span>
+        <span>{t('Details')}</span>
         <span className="muted">
-          {active.location?.trim() || 'Kein Ort'} · {active.unit ?? 'Standard'}
-          {active.note?.trim() ? ' · Notiz' : ''}
+          {active.location?.trim() || t('Kein Ort')} · {active.unit ?? t('Standard')}
+          {active.note?.trim() ? ` · ${t('Notiz')}` : ''}
         </span>
         <span className={`chev${details ? ' open' : ''}`} aria-hidden="true">
           ›
@@ -176,10 +177,10 @@ export function ActiveWorkout() {
       />
 
       <button className="btn-accent-soft wide" onClick={() => setPicker(true)}>
-        + Übung hinzufügen
+        {t('+ Übung hinzufügen')}
       </button>
       <button className="btn-danger-soft wide" onClick={discard}>
-        Training verwerfen
+        {t('Training verwerfen')}
       </button>
 
       <RestTimerBar />

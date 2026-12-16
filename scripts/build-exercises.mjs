@@ -80,6 +80,9 @@ const index = selected.map((e) => ({
 
 writeFileSync(join(dataDir, 'exercises.generated.json'), JSON.stringify(index) + '\n')
 writeFileSync(join(dataDir, 'instructions.de.json'), JSON.stringify(instructions) + '\n')
+// Englische Anleitungen (Originaltext) für dieselbe Auswahl.
+const english = Object.fromEntries(selected.map((e) => [e.id, e.instructions]))
+writeFileSync(join(dataDir, 'instructions.en.json'), JSON.stringify(english) + '\n')
 
 console.log(`${index.length} Übungen geschrieben.`)
 if (problems.length) {

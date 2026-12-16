@@ -1,10 +1,11 @@
+import { t } from '../i18n'
 import { useState } from 'react'
 
 /** Kleiner Dialog zum Eingeben eines Namens (z. B. für einen Routinenordner). */
 export function NameDialog({
   title,
   initial = '',
-  confirmLabel = 'Speichern',
+  confirmLabel = t('Speichern'),
   onDone,
   onCancel,
 }: {
@@ -27,10 +28,10 @@ export function NameDialog({
         }}
       >
         <h3>{title}</h3>
-        <input autoFocus value={name} placeholder="Name" onChange={(e) => setName(e.target.value)} />
+        <input autoFocus value={name} placeholder={t('Name')} onChange={(e) => setName(e.target.value)} />
         <div className="row-gap">
           <button type="button" className="btn-secondary" onClick={onCancel}>
-            Abbrechen
+            {t('Abbrechen')}
           </button>
           <button type="submit" className="btn-primary" disabled={!ok}>
             {confirmLabel}

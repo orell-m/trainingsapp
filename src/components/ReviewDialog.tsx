@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState } from 'react'
 import type { WorkoutReview } from '../types'
 import { NoteField } from './ExerciseList'
@@ -46,7 +47,7 @@ function Choice({
               key={v}
               className={`review-btn${on ? ' on' : ''}${stars ? ' star' : ''}`}
               aria-pressed={value === v}
-              aria-label={stars ? `${v} Sterne` : String(v)}
+              aria-label={stars ? t('{n} Sterne', { n: v }) : String(v)}
               onClick={() => onChange(value === v ? null : v)}
             >
               {stars ? '★' : v}
@@ -59,7 +60,7 @@ function Choice({
 }
 
 /** Kurze Rückmeldung nach dem Training: Anstrengung, Bewertung, Energie, Notiz. */
-export function ReviewDialog({ onDone, onBack, initial, skipLabel = 'Überspringen' }: Props) {
+export function ReviewDialog({ onDone, onBack, initial, skipLabel = t('Überspringen') }: Props) {
   const [rpe, setRpe] = useState<number | null>(initial?.rpe ?? null)
   const [rating, setRating] = useState<number | null>(initial?.rating ?? null)
   const [energy, setEnergy] = useState<number | null>(initial?.energy ?? null)
@@ -72,9 +73,9 @@ export function ReviewDialog({ onDone, onBack, initial, skipLabel = 'Überspring
       <div className="preview review">
         <div className="preview-head">
           <button className="text-btn" onClick={onBack}>
-            Zurück
+            {t('Zurück')}
           </button>
-          <h3>Training bewerten</h3>
+          <h3>{t('Training bewerten')}</h3>
           <button className="text-btn" onClick={() => onDone(null)}>
             {skipLabel}
           </button>
@@ -82,26 +83,26 @@ export function ReviewDialog({ onDone, onBack, initial, skipLabel = 'Überspring
 
         <div className="preview-list">
           <Choice
-            label="Anstrengung"
-            hint="0 = leicht, 10 = maximal hart"
+            label={t('Anstrengung')}
+            hint={t('0 = leicht, 10 = maximal hart')}
             values={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
             value={rpe}
             onChange={setRpe}
           />
-          <Choice label="Bewertung" hint="Wie gut lief das Training?" values={[1, 2, 3, 4, 5]} value={rating} onChange={setRating} stars />
+          <Choice label={t('Bewertung')} hint={t('Wie gut lief das Training?')} values={[1, 2, 3, 4, 5]} value={rating} onChange={setRating} stars />
           <Choice
-            label="Energie zu Beginn"
-            hint="1 = erschöpft, 5 = topfit"
+            label={t('Energie zu Beginn')}
+            hint={t('1 = erschöpft, 5 = topfit')}
             values={[1, 2, 3, 4, 5]}
             value={energy}
             onChange={setEnergy}
           />
           <div className="review-field">
             <div className="review-label">
-              <strong>Notiz</strong>
-              <small>optional</small>
+              <strong>{t('Notiz')}</strong>
+              <small>{t('optional')}</small>
             </div>
-            <NoteField className="note-input" value={note} placeholder="Wie war’s?" onChange={setNote} onBlur={() => {}} />
+            <NoteField className="note-input" value={note} placeholder={t('Wie war’s?')} onChange={setNote} onBlur={() => {}} />
           </div>
         </div>
 
@@ -109,7 +110,7 @@ export function ReviewDialog({ onDone, onBack, initial, skipLabel = 'Überspring
           className="btn-primary wide"
           onClick={() => onDone(empty ? null : { rpe, rating, energy, note: note.trim() || null })}
         >
-          Speichern
+          {t('Speichern')}
         </button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ask, notice } from '../dialogs'
 import { exerciseName } from '../data/exercises'
@@ -36,10 +37,10 @@ interface Props {
 }
 
 const SET_TYPES: { type: SetType; label: string }[] = [
-  { type: 'normal', label: 'Normales Set' },
-  { type: 'warmup', label: 'Aufwärm-Set (W)' },
-  { type: 'failure', label: 'Bis zum Versagen (F)' },
-  { type: 'drop', label: 'Dropset (D)' },
+  { type: 'normal', label: t('Normales Set') },
+  { type: 'warmup', label: t('Aufwärm-Set (W)') },
+  { type: 'failure', label: t('Bis zum Versagen (F)') },
+  { type: 'drop', label: t('Dropset (D)') },
 ]
 
 const SUPERSET_COLORS = ['#8b5cf6', '#f59e0b', '#10b981', '#ec4899', '#06b6d4']
@@ -265,32 +266,32 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
         sheetProps = {
           title: `Set ${si + 1}`,
           actions: [
-            ...SET_TYPES.map((t) => ({
-              label: t.label,
-              selected: current.type === t.type,
-              onClick: () => updateSet(ei, si, { type: t.type }),
+            ...SET_TYPES.map((x) => ({
+              label: x.label,
+              selected: current.type === x.type,
+              onClick: () => updateSet(ei, si, { type: x.type }),
             })),
             ...(prefs.bar.id !== 'none'
-              ? [{ label: 'Scheibenrechner', onClick: () => setPlateFor({ ei, si }) }]
+              ? [{ label: t('Scheibenrechner'), onClick: () => setPlateFor({ ei, si }) }]
               : []),
             ...(mode === 'workout'
               ? [
                   {
-                    label: current.outlier ? 'Ausreisser-Markierung entfernen' : 'Als Ausreisser markieren',
+                    label: current.outlier ? t('Ausreisser-Markierung entfernen') : t('Als Ausreisser markieren'),
                     onClick: () => updateSet(ei, si, { outlier: current.outlier ? undefined : true }),
                   },
                 ]
               : []),
-            { label: 'Set löschen', danger: true, onClick: () => removeSet(ei, si) },
+            { label: t('Set löschen'), danger: true, onClick: () => removeSet(ei, si) },
           ],
         }
         break
       }
       case 'rest':
         sheetProps = {
-          title: 'Ruhezeit',
+          title: t('Ruhezeit'),
           actions: REST_OPTIONS.map((sec) => ({
-            label: sec === 0 ? 'Keine Pause' : fmtRest(sec),
+            label: sec === 0 ? t('Keine Pause') : fmtRest(sec),
             selected: ex.restSeconds === sec,
             onClick: () => updateEx(ei, (e) => ({ ...e, restSeconds: sec })),
           })),
@@ -298,7 +299,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
         break
       case 'warmup':
         sheetProps = {
-          title: 'Warm-up-Sets (ersetzt bestehende W-Sets)',
+          title: t('Warm-up-Sets (ersetzt bestehende W-Sets)'),
           actions: warmupSchemes(warmupMethod, customWarmup).map((scheme) => ({
             label: fmtWarmup(scheme),
             onClick: () => addWarmups(ei, scheme),
@@ -308,9 +309,9 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
       case 'superset': {
         const candidates = exercises.map((e, i) => ({ e, i })).filter(({ i }) => i !== ei)
         sheetProps = {
-          title: 'Supersatz mit …',
+          title: t('Supersatz mit …'),
           actions: candidates.map(({ e, i }) => ({
-            label: `${nameOf(e.exerciseId)}${e.supersetId ? ` (Supersatz ${groups.get(e.supersetId)?.letter})` : ''}`,
+            label: `${nameOf(e.exerciseId)}${e.supersetId ? ` (${t('Supersatz')} ${groups.get(e.supersetId)?.letter})` : ''}`,
             onClick: () => onChange(joinSuperset(exercises, ei, i)),
           })),
         }
@@ -318,18 +319,18 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
       }
       case 'prefs':
         sheetProps = {
-          title: 'Präferenzen',
+          title: t('Präferenzen'),
           actions: [
             ...(unitOverride
               ? []
-              : [{ label: 'Gewichtseinheit', icon: 'scale' as const, detail: prefs.unit, onClick: () => setSheet({ kind: 'unit', ei }) }]),
-            { label: 'Bar-Typ', icon: 'bar', detail: prefs.bar.label, onClick: () => setSheet({ kind: 'bar', ei }) },
+              : [{ label: t('Gewichtseinheit'), icon: 'scale' as const, detail: prefs.unit, onClick: () => setSheet({ kind: 'unit', ei }) }]),
+            { label: t('Bar-Typ'), icon: 'bar', detail: prefs.bar.label, onClick: () => setSheet({ kind: 'bar', ei }) },
           ],
         }
         break
       case 'unit':
         sheetProps = {
-          title: 'Gewichtseinheit',
+          title: t('Gewichtseinheit'),
           actions: (['kg', 'lbs'] as WeightUnit[]).map((u) => ({
             label: u,
             selected: prefs.unit === u,
@@ -339,7 +340,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
         break
       case 'bar':
         sheetProps = {
-          title: 'Bar-Typ (für den Scheibenrechner)',
+          title: t('Bar-Typ (für den Scheibenrechner)'),
           actions: BAR_TYPES.map((b) => ({
             label: b.id === 'none' ? b.label : `${b.label} (${barWeight(b, prefs.unit)} ${prefs.unit})`,
             selected: prefs.bar.id === b.id,
@@ -352,39 +353,39 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
           title: nameOf(ex.exerciseId),
           actions: [
             {
-              label: ex.note?.trim() ? 'Notiz bearbeiten' : 'Notiz hinzufügen',
+              label: ex.note?.trim() ? t('Notiz bearbeiten') : t('Notiz hinzufügen'),
               icon: 'note',
               onClick: () => setNoteOpen(ex.id),
             },
             {
-              label: prefs.stickyNote ? 'Haftnotiz bearbeiten' : 'Haftnotiz hinzufügen',
+              label: prefs.stickyNote ? t('Haftnotiz bearbeiten') : t('Haftnotiz hinzufügen'),
               icon: 'pin',
               onClick: () => setStickyOpen(ex.id),
             },
             ...(exMap.get(ex.exerciseId)?.tracking === 'time'
               ? []
-              : [{ label: 'Warm-up-Sets hinzufügen', icon: 'warmup' as const, onClick: () => setSheet({ kind: 'warmup', ei }) }]),
+              : [{ label: t('Warm-up-Sets hinzufügen'), icon: 'warmup' as const, onClick: () => setSheet({ kind: 'warmup', ei }) }]),
             {
-              label: 'Ruhezeiten aktualisieren',
+              label: t('Ruhezeiten aktualisieren'),
               icon: 'timer',
               detail: fmtRest(ex.restSeconds),
               onClick: () => setSheet({ kind: 'rest', ei }),
             },
-            { label: 'Übung ersetzen', icon: 'replace', onClick: () => setReplaceFor(ei) },
+            { label: t('Übung ersetzen'), icon: 'replace', onClick: () => setReplaceFor(ei) },
             ex.supersetId
-              ? { label: 'Supersatz auflösen', icon: 'superset', onClick: () => leaveSuperset(ei) }
+              ? { label: t('Supersatz auflösen'), icon: 'superset', onClick: () => leaveSuperset(ei) }
               : {
-                  label: 'Supersatz erstellen',
+                  label: t('Supersatz erstellen'),
                   icon: 'superset',
-                  onClick: () => (exercises.length > 1 ? setSheet({ kind: 'superset', ei }) : void notice('Füge zuerst eine weitere Übung hinzu.')),
+                  onClick: () => (exercises.length > 1 ? setSheet({ kind: 'superset', ei }) : void notice(t('Füge zuerst eine weitere Übung hinzu.'))),
                 },
-            { label: 'Präferenzen', icon: 'sliders', detail: '', onClick: () => setSheet({ kind: 'prefs', ei }) },
-            { label: 'Ausführung anzeigen', icon: 'info', onClick: () => setDetail(ex.exerciseId) },
-            ...(ei > 0 ? [{ label: 'Nach oben verschieben', icon: 'up' as const, onClick: () => moveEx(ei, -1) }] : []),
+            { label: t('Präferenzen'), icon: 'sliders', detail: '', onClick: () => setSheet({ kind: 'prefs', ei }) },
+            { label: t('Ausführung anzeigen'), icon: 'info', onClick: () => setDetail(ex.exerciseId) },
+            ...(ei > 0 ? [{ label: t('Nach oben verschieben'), icon: 'up' as const, onClick: () => moveEx(ei, -1) }] : []),
             ...(ei < exercises.length - 1
-              ? [{ label: 'Nach unten verschieben', icon: 'down' as const, onClick: () => moveEx(ei, 1) }]
+              ? [{ label: t('Nach unten verschieben'), icon: 'down' as const, onClick: () => moveEx(ei, 1) }]
               : []),
-            { label: 'Übung löschen', icon: 'close', danger: true, onClick: () => removeEx(ei) },
+            { label: t('Übung löschen'), icon: 'close', danger: true, onClick: () => removeEx(ei) },
           ],
         }
         break
@@ -410,18 +411,20 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
             key={ex.id}
             style={group ? ({ '--group-color': group.color } as React.CSSProperties) : undefined}
           >
-            {group && <div className="superset-label">Supersatz {group.letter}</div>}
+            {group && <div className="superset-label">
+              {t('Supersatz')} {group.letter}
+            </div>}
             <div className="exercise-head">
               <button className="exercise-title" onClick={() => setDetail(ex.exerciseId)}>
                 <ExerciseThumb exercise={exMap.get(ex.exerciseId)} />
                 <h3>{nameOf(ex.exerciseId)}</h3>
                 {mode === 'workout' && allDone && (
-                  <span className="done-mark" role="img" aria-label="Übung fertig">
+                  <span className="done-mark" role="img" aria-label={t('Übung fertig')}>
                     ✓
                   </span>
                 )}
               </button>
-              <button className="icon-btn" aria-label="Übungsoptionen" onClick={() => setSheet({ kind: 'exercise', ei })}>
+              <button className="icon-btn" aria-label={t('Übungsoptionen')} onClick={() => setSheet({ kind: 'exercise', ei })}>
                 •••
               </button>
             </div>
@@ -432,7 +435,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                 <NoteField
                   className="sticky-input"
                   value={prefs.stickyNote}
-                  placeholder="Haftnotiz – erscheint überall bei dieser Übung"
+                  placeholder={t('Haftnotiz – erscheint überall bei dieser Übung')}
                   autoFocus={stickyOpen === ex.id}
                   onChange={(v) => setPref(ex.exerciseId, { stickyNote: v })}
                   onBlur={() => setStickyOpen(null)}
@@ -444,7 +447,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
               <NoteField
                 className="note-input"
                 value={ex.note ?? ''}
-                placeholder="Notiz hinzufügen …"
+                placeholder={t('Notiz hinzufügen …')}
                 autoFocus={noteOpen === ex.id}
                 onChange={(v) => updateEx(ei, (e) => ({ ...e, note: v }))}
                 onBlur={() => {
@@ -456,13 +459,13 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
 
             <div className="set-row header">
               <span>Set</span>
-              <span>Vorherige</span>
+              <span>{t('Vorherige')}</span>
               {time ? (
-                <span className="span-2">Zeit (Sek.)</span>
+                <span className="span-2">{t('Zeit (Sek.)')}</span>
               ) : (
                 <>
                   <span>{unit}</span>
-                  <span>Wiederh.</span>
+                  <span>{t('Wiederh.')}</span>
                 </>
               )}
               <span>{mode === 'workout' ? '✓' : ''}</span>
@@ -518,25 +521,25 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                     {mode === 'workout' ? (
                       <button
                         className={`check${s.done ? ' on' : ''}${shake === s.id ? ' shake' : ''}`}
-                        aria-label="Set abhaken"
+                        aria-label={t('Set abhaken')}
                         onClick={() => toggleDone(ei, si)}
                       >
                         ✓
                       </button>
                     ) : (
-                      <button className="remove" aria-label="Set löschen" onClick={() => removeSet(ei, si)}>
+                      <button className="remove" aria-label={t('Set löschen')} onClick={() => removeSet(ei, si)}>
                         —
                       </button>
                     )}
                   </div>
-                  {s.outlier && <div className="outlier-hint">Ausreisser – zählt in keiner Auswertung</div>}
+                  {s.outlier && <div className="outlier-hint">{t('Ausreisser – zählt in keiner Auswertung')}</div>}
                   {plates && (
                     <div className="plate-hint">
                       {plates.perSide.length
-                        ? `Pro Seite: ${plates.perSide.map(fmtNum).join(' + ')}`
-                        : 'Nur die Stange'}{' '}
+                        ? t('Pro Seite: {plates}', { plates: plates.perSide.map(fmtNum).join(' + ') })
+                        : t('Nur die Stange')}{' '}
                       ({bar.label} {fmtNum(barWeight(bar, unit))} {unit})
-                      {plates.remainder > 0 && ` · ${fmtNum(plates.remainder)} ${unit} nicht ladbar`}
+                      {plates.remainder > 0 && ` · ${t('{weight} nicht ladbar', { weight: `${fmtNum(plates.remainder)} ${unit}` })}`}
                     </div>
                   )}
                   {ex.restSeconds > 0 && (
@@ -571,8 +574,8 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
             const done = exercises[ei]?.sets.filter((s) => s.done).length ?? 0
             if (
               done > 0 &&
-              !(await ask(`${done} abgehakte(s) Set(s) werden geleert. Übung trotzdem ersetzen?`, {
-                confirmLabel: 'Ersetzen',
+              !(await ask(t('{n} abgehakte(s) Set(s) werden geleert. Übung trotzdem ersetzen?', { n: done }), {
+                confirmLabel: t('Ersetzen'),
                 danger: true,
               }))
             )

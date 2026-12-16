@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 /**
  * Richtwerte für effektive Sätze pro Muskelgruppe und Woche, gezählt wie in profileStats.ts:
  * Hauptmuskel 1, stark beteiligter Nebenmuskel 0.5, leicht beteiligter (von Hand geprüft) 0.25,
@@ -36,43 +37,43 @@ export const VOLUME_LANDMARKS: Record<string, VolumeRange> = {
     maintenance: [0, 3],
     normal: [4, 12],
     focus: [12, 18],
-    note: 'Meist durch Rudern und Kreuzheben abgedeckt.',
+    note: t('Meist durch Rudern und Kreuzheben abgedeckt.'),
   },
   'Unterer Rücken': {
     maintenance: [2, 4],
     normal: [6, 12],
     focus: null,
-    note: 'Hohe Gesamtermüdung durch Kreuzheben und Kniebeugen, deshalb nicht als Fokus vorgesehen.',
+    note: t('Hohe Gesamtermüdung durch Kreuzheben und Kniebeugen, deshalb nicht als Fokus vorgesehen.'),
   },
   'Vordere Schulter': {
     maintenance: [0, 2],
     normal: [6, 12],
     focus: [12, 18],
-    note: 'Bei viel Drücken meist keine Direktarbeit nötig.',
+    note: t('Bei viel Drücken meist keine Direktarbeit nötig.'),
   },
   'Seitliche Schulter': {
     maintenance: [3, 6],
     normal: [10, 20],
     focus: [20, 28],
-    note: 'Erhält kaum indirekte Arbeit, fast nur Seitheben zählt.',
+    note: t('Erhält kaum indirekte Arbeit, fast nur Seitheben zählt.'),
   },
-  'Hintere Schulter': { maintenance: [2, 4], normal: [6, 14], focus: [14, 22], note: 'Rudern zählt bereits halb.' },
+  'Hintere Schulter': { maintenance: [2, 4], normal: [6, 14], focus: [14, 22], note: t('Rudern zählt bereits halb.') },
   Bizeps: { maintenance: [3, 5], normal: [10, 18], focus: [18, 26] },
   Trizeps: {
     maintenance: [3, 5],
     normal: [10, 18],
     focus: [18, 26],
-    note: 'Drückübungen zählen halb. Mindestens eine Überkopfübung pro Woche für den langen Kopf.',
+    note: t('Drückübungen zählen halb. Mindestens eine Überkopfübung pro Woche für den langen Kopf.'),
   },
   Unterarme: { maintenance: [0, 2], normal: [4, 10], focus: [10, 16] },
-  Quadrizeps: { maintenance: [4, 6], normal: [10, 18], focus: [18, 26], note: 'Gross, ermüdet stark.' },
+  Quadrizeps: { maintenance: [4, 6], normal: [10, 18], focus: [18, 26], note: t('Gross, ermüdet stark.') },
   Beinbeuger: {
     maintenance: [3, 6],
     normal: [8, 16],
     focus: [16, 22],
-    note: 'Kniebeugen und Beinpresse zählen nicht. Beinbeuger sitzend bevorzugen.',
+    note: t('Kniebeugen und Beinpresse zählen nicht. Beinbeuger sitzend bevorzugen.'),
   },
-  Gesäss: { maintenance: [3, 6], normal: [8, 16], focus: [16, 24], note: 'Tiefe Kniebeugen zählen halb.' },
+  Gesäss: { maintenance: [3, 6], normal: [8, 16], focus: [16, 24], note: t('Tiefe Kniebeugen zählen halb.') },
   Hüfte: { maintenance: [2, 4], normal: [8, 16], focus: [16, 22] },
   Waden: { maintenance: [3, 6], normal: [8, 16], focus: [16, 24] },
   Core: { maintenance: [0, 3], normal: [4, 12], focus: [12, 16] },
@@ -87,11 +88,11 @@ export const MAX_FOCUS_MUSCLES = 2
 export type VolumeZone = 'below' | 'maintain' | 'grow' | 'focus' | 'over'
 
 export const ZONE_LABEL: Record<VolumeZone, string> = {
-  below: 'Unter Erhalt',
-  maintain: 'Erhalt',
-  grow: 'Aufbau',
-  focus: 'Fokus',
-  over: 'Zu viel',
+  below: t('Unter Erhalt'),
+  maintain: t('Erhalt'),
+  grow: t('Aufbau'),
+  focus: t('Fokus'),
+  over: t('Zu viel'),
 }
 
 /**

@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { del, get, set } from 'idb-keyval'
 import { useEffect, useState } from 'react'
 import { uid } from './utils'
@@ -16,7 +17,7 @@ async function shrink(file: File): Promise<Blob> {
   canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Bild konnte nicht verarbeitet werden'))), 'image/jpeg', 0.75),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(t('Bild konnte nicht verarbeitet werden')))), 'image/jpeg', 0.75),
   )
 }
 

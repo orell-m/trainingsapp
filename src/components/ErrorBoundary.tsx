@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { useNavigate, useRouteError } from 'react-router-dom'
 import { exportAll } from '../backup'
@@ -14,19 +15,18 @@ const exportData = () => {
 function ErrorScreen({ message, onHome }: { message: string; onHome: () => void }) {
   return (
     <div className="page error-page">
-      <h1>Etwas ist schiefgelaufen</h1>
+      <h1>{t('Etwas ist schiefgelaufen')}</h1>
       <p className="muted">
-        Diese Ansicht konnte nicht angezeigt werden. Deine Daten sind weiterhin gespeichert. Exportiere sie zur
-        Sicherheit, bevor du weitermachst.
+        {t('Diese Ansicht konnte nicht angezeigt werden. Deine Daten sind weiterhin gespeichert. Exportiere sie zur Sicherheit, bevor du weitermachst.')}
       </p>
       <button className="btn-primary wide" onClick={exportData}>
-        Daten exportieren
+        {t('Daten exportieren')}
       </button>
       <button className="btn-secondary wide" onClick={onHome}>
-        Zur Startseite
+        {t('Zur Startseite')}
       </button>
       <button className="btn-secondary wide" onClick={() => window.location.reload()}>
-        Neu laden
+        {t('Neu laden')}
       </button>
       <pre className="error-detail">{message}</pre>
     </div>

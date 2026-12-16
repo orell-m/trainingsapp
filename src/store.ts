@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useCallback, useMemo } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
@@ -250,7 +251,7 @@ export const useStore = create<State>()(
         const s = get()
         const src = s.folders.find((f) => f.id === id)
         if (!src) return null
-        const copy: Folder = { id: uid(), name: `${src.name} (Kopie)`, createdAt: Date.now() }
+        const copy: Folder = { id: uid(), name: `${src.name} (${t('Kopie')})`, createdAt: Date.now() }
         const now = Date.now()
         const templates = s.templates
           .filter((t) => t.folderId === id)

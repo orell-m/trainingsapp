@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useId } from 'react'
 import { useKnownLocations } from '../store'
 import { NoteField } from './ExerciseList'
@@ -15,10 +16,10 @@ export function RoutineMeta({ location, note, onChange }: Props) {
   return (
     <div className="routine-meta">
       <label>
-        <span className="label">Ort</span>
+        <span className="label">{t('Ort')}</span>
         <input
           list={listId}
-          placeholder="z. B. Gym oder Zuhause"
+          placeholder={t('z. B. Gym oder Zuhause')}
           value={location}
           onChange={(e) => onChange({ location: e.target.value })}
         />
@@ -29,11 +30,11 @@ export function RoutineMeta({ location, note, onChange }: Props) {
         </datalist>
       </label>
       <label>
-        <span className="label">Notizen</span>
+        <span className="label">{t('Notizen')}</span>
         <NoteField
           className="note-input"
           value={note}
-          placeholder="Notizen zur ganzen Routine …"
+          placeholder={t('Notizen zur ganzen Routine …')}
           onChange={(v) => onChange({ note: v })}
           onBlur={() => {}}
         />

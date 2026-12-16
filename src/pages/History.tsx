@@ -1,3 +1,4 @@
+import { LOCALE, plural, t } from '../i18n'
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { exportAll, importFile } from '../backup'
@@ -8,8 +9,8 @@ import type { Workout } from '../types'
 import { fmtDuration, stars, volume } from '../utils'
 import { fmtWeight } from '../weights'
 
-const dateFmt = new Intl.DateTimeFormat('de-CH', { weekday: 'short', day: 'numeric', month: 'short' })
-const monthFmt = new Intl.DateTimeFormat('de-CH', { month: 'long', year: 'numeric' })
+const dateFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })
+const monthFmt = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' })
 const MAX_EXERCISES = 3
 
 export function History() {
@@ -36,15 +37,15 @@ export function History() {
 
 
   const menuActions: SheetAction[] = [
-    { label: 'Exportieren', onClick: exportAll },
-    { label: 'Importieren', onClick: () => fileInput.current?.click() },
+    { label: t('Exportieren'), onClick: exportAll },
+    { label: t('Importieren'), onClick: () => fileInput.current?.click() },
   ]
 
   return (
     <div className="page">
       <div className="page-head">
-        <h1>Verlauf</h1>
-        <button className="icon-btn" aria-label="Mehr" onClick={() => setMenu(true)}>
+        <h1>{t('Verlauf')}</h1>
+        <button className="icon-btn" aria-label={t('Mehr')} onClick={() => setMenu(true)}>
           •••
         </button>
       </div>
@@ -59,12 +60,12 @@ export function History() {
         }}
       />
       {menu && <Sheet actions={menuActions} onClose={() => setMenu(false)} />}
-      {workouts.length === 0 && <p className="empty">Noch keine abgeschlossenen Trainings.</p>}
+      {workouts.length === 0 && <p className="empty">{t('Noch keine abgeschlossenen Trainings.')}</p>}
 
       {months.map((m) => (
         <section key={m.key}>
           <h2 className="month-title">
-            {m.title} · {m.items.length} {m.items.length === 1 ? 'Training' : 'Trainings'}
+            {m.title} · {plural(m.items.length, t('{n} Training'), t('{n} Trainings'))}
           </h2>
           {m.items.map((w) => {
             const sets = w.exercises.reduce((n, e) => n + e.sets.length, 0)
@@ -95,7 +96,7 @@ export function History() {
                   {fmtDuration(((w.finishedAt ?? w.startedAt) - w.startedAt) / 1000)} ·{' '}
                   {fmtWeight(volume(w.exercises), unit)} · {sets} Sets
                   {wPrs && (
-                    <span className="pr-badge-small" title="Bestleistungen">
+                    <span className="pr-badge-small" title={t('Bestleistungen')}>
                       🏆 {wPrs.length}
                     </span>
                   )}
@@ -107,7 +108,7 @@ export function History() {
                       {e.sets.length} × {exMap.get(e.exerciseId)?.name}
                     </li>
                   ))}
-                  {more > 0 && <li className="muted">+{more} weitere</li>}
+                  {more > 0 && <li className="muted">{t('+{n} weitere', { n: more })}</li>}
                 </ul>
               </article>
             )

@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { WeightUnit } from '../types'
 import { fmtNum } from '../utils'
 import { type BarType, barWeight, calcPlates } from '../weights'
@@ -30,15 +31,15 @@ export function PlateCalculator({ total, unit, bar, onClose }: Props) {
     <div className="overlay" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-group plate-calc">
-          <div className="sheet-title">Scheibenrechner</div>
+          <div className="sheet-title">{t('Scheibenrechner')}</div>
           <div className="plate-total">
-            {total != null ? `${fmtNum(total)} ${unit}` : 'Kein Gewicht eingetragen'}
+            {total != null ? `${fmtNum(total)} ${unit}` : t('Kein Gewicht eingetragen')}
             <small>
               {bar.label} ({fmtNum(barWeight(bar, unit))} {unit})
             </small>
           </div>
 
-          {total != null && !result && <p className="muted center">Leichter als die Stange.</p>}
+          {total != null && !result && <p className="muted center">{t('Leichter als die Stange.')}</p>}
 
           {result && (
             <>
@@ -59,19 +60,19 @@ export function PlateCalculator({ total, unit, bar, onClose }: Props) {
               </div>
               <p className="plate-list">
                 {result.perSide.length
-                  ? `Pro Seite: ${result.perSide.map(fmtNum).join(' + ')} ${unit}`
-                  : 'Nur die Stange'}
+                  ? t('Pro Seite: {plates}', { plates: `${result.perSide.map(fmtNum).join(' + ')} ${unit}` })
+                  : t('Nur die Stange')}
               </p>
               {result.remainder > 0 && (
                 <p className="plate-warn">
-                  Nicht exakt ladbar – es fehlen {fmtNum(result.remainder)} {unit}.
+                  {t('Nicht exakt ladbar – es fehlen {weight}.', { weight: `${fmtNum(result.remainder)} ${unit}` })}
                 </p>
               )}
             </>
           )}
         </div>
         <button className="sheet-btn cancel" onClick={onClose}>
-          Schliessen
+          {t('Schliessen')}
         </button>
       </div>
     </div>

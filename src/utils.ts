@@ -1,3 +1,4 @@
+import { t, LANG } from './i18n'
 import { useEffect, useState } from 'react'
 import type { ExerciseEntry, SetEntry, Workout, WeightUnit } from './types'
 
@@ -18,7 +19,7 @@ export const DAY_MS = 86_400_000
 /** Bewertung als fünf Sterne: «★★★☆☆». */
 export const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
 
-const setsFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 })
+const setsFormat = new Intl.NumberFormat(LANG === 'en' ? 'en-GB' : 'de-DE', { maximumFractionDigits: 1 })
 
 /** Satzzahl mit höchstens einer Nachkommastelle und Komma: 7,5 bzw. 8. */
 export const fmtSets = (n: number) => setsFormat.format(round1(n))
@@ -35,7 +36,7 @@ export function fmtDuration(totalSeconds: number) {
 export const fmtSeconds = (sec: number) =>
   sec < 60 ? `${fmtNum(sec)} s` : `${Math.floor(sec / 60)}:${pad(Math.round(sec % 60))} min`
 
-export const fmtRest = (sec: number) => (sec <= 0 ? 'Aus' : `${Math.floor(sec / 60)}:${pad(sec % 60)}`)
+export const fmtRest = (sec: number) => (sec <= 0 ? t('Aus') : `${Math.floor(sec / 60)}:${pad(sec % 60)}`)
 
 export const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300]
 

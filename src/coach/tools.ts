@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type Anthropic from '@anthropic-ai/sdk'
 import { EQUIPMENT_LABELS, MUSCLES } from '../data/exercises'
 import type { Exercise, ExerciseEntry, SetEntry, Template, Workout } from '../types'
@@ -344,14 +345,14 @@ export function toolLabel(name: string, input: unknown): string {
   }
   switch (name) {
     case 'get_workouts':
-      return `Schaut Trainings vom ${day('from')} bis ${day('to')} an …`
+      return t('Schaut Trainings vom {from} bis {to} an …', { from: day('from'), to: day('to') })
     case 'get_exercise_history':
-      return `Schaut Verlauf von ${s('exercise')} an …`
+      return t('Schaut Verlauf von {name} an …', { name: s('exercise') })
     case 'search_exercises':
-      return `Sucht Übungen zu «${s('query')}» …`
+      return t('Sucht Übungen zu «{query}» …', { query: s('query') })
     case 'get_routine':
-      return `Schaut Routine «${s('name')}» an …`
+      return t('Schaut Routine «{name}» an …', { name: s('name') })
     default:
-      return 'Schaut in deinen Daten nach …'
+      return t('Schaut in deinen Daten nach …')
   }
 }

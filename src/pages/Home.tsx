@@ -1,3 +1,4 @@
+import { t, plural } from '../i18n'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { backupDue, exportAll } from '../backup'
@@ -10,7 +11,7 @@ import { useStore } from '../store'
 import { useStartWorkout } from '../useStartWorkout'
 import { DAY_MS, uid } from '../utils'
 
-const DAY_LETTERS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+const DAY_LETTERS = [t('Mo'), t('Di'), t('Mi'), t('Do'), t('Fr'), t('Sa'), t('So')]
 
 export function Home() {
   const templates = useStore((s) => s.templates)
@@ -46,21 +47,21 @@ export function Home() {
 
   return (
     <div className="page">
-      <h1>Training</h1>
+      <h1>{t('Training')}</h1>
 
-      <section className="week-card" aria-label="Wochenübersicht">
+      <section className="week-card" aria-label={t('Wochenübersicht')}>
         <div className="week-dots">
           {week.days.map((d) => (
             <div key={d.letter} className={`week-day${d.today ? ' today' : ''}${d.future ? ' future' : ''}`}>
-              <span className={`dot${d.done ? ' on' : ''}`} aria-label={d.done ? 'trainiert' : 'kein Training'} />
+              <span className={`dot${d.done ? ' on' : ''}`} aria-label={d.done ? t('trainiert') : t('kein Training')} />
               <small>{d.letter}</small>
             </div>
           ))}
         </div>
         <p className="week-text">
           {week.count === 0
-            ? 'Noch kein Training diese Woche'
-            : `${week.count} ${week.count === 1 ? 'Training' : 'Trainings'} diese Woche`}
+            ? t('Noch kein Training diese Woche')
+            : plural(week.count, t('{n} Training diese Woche'), t('{n} Trainings diese Woche'))}
         </p>
       </section>
 
@@ -69,31 +70,31 @@ export function Home() {
           <Icon name="save" size={18} />
           <span className="backup-text">
             {lastBackupAt
-              ? `Export vor ${Math.floor((now - lastBackupAt) / DAY_MS)} Tagen`
-              : 'Noch nie gesichert'}
+              ? t('Export vor {n} Tagen', { n: Math.floor((now - lastBackupAt) / DAY_MS) })
+              : t('Noch nie gesichert')}
           </span>
           <button className="text-btn" onClick={exportAll}>
-            Exportieren
+            {t('Exportieren')}
           </button>
           <button className="text-btn muted" onClick={snooze}>
-            Später
+            {t('Später')}
           </button>
         </div>
       )}
 
       <div className="section-head top">
-        <h2>Routinen</h2>
+        <h2>{t('Routinen')}</h2>
         <button className="text-btn" onClick={() => setNewMenu(true)}>
-          + Neu
+          {t('+ Neu')}
         </button>
       </div>
 
       {templates.length === 0 && folders.length === 0 && (
         <div className="empty-card">
-          <p>Noch keine Routinen.</p>
-          <p className="muted">Erstelle einen Ordner wie „Push Pull Leg“ und darin Routinen wie „Push“ mit deinen Übungen und Sets.</p>
+          <p>{t('Noch keine Routinen.')}</p>
+          <p className="muted">{t('Erstelle einen Ordner wie „Push Pull Leg“ und darin Routinen wie „Push“ mit deinen Übungen und Sets.')}</p>
           <button className="btn-primary" onClick={() => setNaming(true)}>
-            Ersten Ordner erstellen
+            {t('Ersten Ordner erstellen')}
           </button>
         </div>
       )}
@@ -103,14 +104,14 @@ export function Home() {
           <button className="folder-head" onClick={() => nav(`/ordner/${activeFolder.id}`)}>
             <Icon name="book" size={20} />
             <span className="folder-name">{activeFolder.name}</span>
-            <span className="badge-active">Aktiv</span>
+            <span className="badge-active">{t('Aktiv')}</span>
             <span className="chev" aria-hidden="true">
               ›
             </span>
           </button>
           <div className="folder-body">
             {inFolder(activeFolder.id).length === 0 ? (
-              <p className="muted">Noch keine Routinen in diesem Ordner.</p>
+              <p className="muted">{t('Noch keine Routinen in diesem Ordner.')}</p>
             ) : (
               <RoutineList templates={inFolder(activeFolder.id)} />
             )}
@@ -125,7 +126,7 @@ export function Home() {
               <Icon name="book" size={20} />
               <span className="folder-name">{f.name}</span>
               <span className="muted">
-                {inFolder(f.id).length} {inFolder(f.id).length === 1 ? 'Routine' : 'Routinen'}
+                {plural(inFolder(f.id).length, t('{n} Routine'), t('{n} Routinen'))}
               </span>
               <span className="chev" aria-hidden="true">
                 ›
@@ -137,30 +138,30 @@ export function Home() {
 
       {unfiled.length > 0 && (
         <>
-          {folders.length > 0 && <h3 className="unfiled-title">Ohne Ordner</h3>}
+          {folders.length > 0 && <h3 className="unfiled-title">{t('Ohne Ordner')}</h3>}
           <RoutineList templates={unfiled} />
         </>
       )}
 
       <button className="text-btn wide start-empty" onClick={() => start(null)}>
-        + Leeres Training starten
+        {t('+ Leeres Training starten')}
       </button>
 
       {newMenu && (
         <Sheet
-          title="Neu"
+          title={t('Neu')}
           onClose={() => setNewMenu(false)}
           actions={[
-            { label: activeFolder ? `Neue Routine in „${activeFolder.name}“` : 'Neue Routine', onClick: () => nav(newRoutinePath) },
-            { label: 'Neuer Ordner', onClick: () => setNaming(true) },
+            { label: activeFolder ? t('Neue Routine in „{name}“', { name: activeFolder.name }) : t('Neue Routine'), onClick: () => nav(newRoutinePath) },
+            { label: t('Neuer Ordner'), onClick: () => setNaming(true) },
           ]}
         />
       )}
 
       {naming && (
         <NameDialog
-          title="Neuer Ordner"
-          confirmLabel="Erstellen"
+          title={t('Neuer Ordner')}
+          confirmLabel={t('Erstellen')}
           onCancel={() => setNaming(false)}
           onDone={(name) => {
             const id = uid()

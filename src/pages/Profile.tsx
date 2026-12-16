@@ -4,7 +4,7 @@ import { BarChart } from '../components/BarChart'
 import { GoalSection } from '../components/GoalSection'
 import { Icon } from '../components/Icon'
 import { Segmented } from '../components/Segmented'
-import { t } from '../i18n'
+import { LOCALE, plural, t } from '../i18n'
 import {
   dayStart,
   groupsIn,
@@ -28,9 +28,9 @@ import {
 import { useExerciseMap, useStore } from '../store'
 import { fmtNum, fmtSets, round1, useNow } from '../utils'
 
-const shortDate = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'short' })
-const axisDate = new Intl.DateTimeFormat('de-CH', { day: '2-digit', month: '2-digit' })
-const longDate = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'long', year: 'numeric' })
+const shortDate = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' })
+const axisDate = new Intl.DateTimeFormat(LOCALE, { day: '2-digit', month: '2-digit' })
+const longDate = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })
 
 const RANGES = [
   { value: 4, label: '4W' },
@@ -122,90 +122,88 @@ export function Profile() {
           <input
             className="profile-name-input"
             autoFocus
-            aria-label="Dein Name"
-            placeholder="Dein Name"
+            aria-label={t('Dein Name')}
+            placeholder={t('Dein Name')}
             value={name}
             onChange={(e) => setName(e.target.value)}
             onBlur={finishEdit}
             onKeyDown={(e) => e.key === 'Enter' && finishEdit()}
           />
         ) : (
-          <button className="profile-title" onClick={() => setEditing(true)} aria-label="Namen bearbeiten">
-            <h1>{name.trim() || 'Profil'}</h1>
+          <button className="profile-title" onClick={() => setEditing(true)} aria-label={t('Namen bearbeiten')}>
+            <h1>{name.trim() || t('Profil')}</h1>
             <span className="profile-edit">
               <Icon name="edit" size={18} />
-              {!name.trim() && 'Name hinzufügen'}
+              {!name.trim() && t('Name hinzufügen')}
             </span>
           </button>
         )}
-        <p className="muted small">{first ? `${total} Trainings seit ${longDate.format(first)}` : 'Noch keine Trainings'}</p>
+        <p className="muted small">{first ? t('{n} Trainings seit {date}', { n: total, date: longDate.format(first) }) : t('Noch keine Trainings')}</p>
       </div>
 
       <div className="record-grid profile-tiles">
         <div className="record">
-          <small>Diese Woche</small>
+          <small>{t('Diese Woche')}</small>
           <strong>{perWeekAll[perWeekAll.length - 1]}</strong>
         </div>
         <div className="record">
-          <small>Ø pro Woche</small>
+          <small>{t('Ø pro Woche')}</small>
           <strong>{fmtNum(round1(avg))}</strong>
         </div>
         <div className="record">
-          <small>Serie</small>
+          <small>{t('Serie')}</small>
           <strong>{streak}</strong>
-          <span>{streak === 1 ? 'Woche' : 'Wochen'}</span>
+          <span>{streak === 1 ? t('Woche') : t('Wochen')}</span>
         </div>
       </div>
 
       <GoalSection />
 
-      <Segmented label="Zeitraum" options={RANGES} value={weeksBack} onChange={setWeeksBack} />
+      <Segmented label={t('Zeitraum')} options={RANGES} value={weeksBack} onChange={setWeeksBack} />
 
       <BarChart
-        title="Trainings pro Woche"
+        title={t('Trainings pro Woche')}
         bars={weeks.map((w, i) => ({
           label: weekLabel(w),
           axis: axisDate.format(w),
           value: perWeek[i],
           current: i === weeks.length - 1,
         }))}
-        format={(v) => `${v} ${v === 1 ? 'Training' : 'Trainings'}`}
+        format={(v) => plural(v, t('{n} Training'), t('{n} Trainings'))}
         average={avg}
       />
 
       <div className="section-title">
-        <h3>Sätze pro Muskelgruppe</h3>
-        <button className="info-toggle" aria-label="Zählweise erklären" aria-expanded={info} onClick={() => setInfo((v) => !v)}>
+        <h3>{t('Sätze pro Muskelgruppe')}</h3>
+        <button className="info-toggle" aria-label={t('Zählweise erklären')} aria-expanded={info} onClick={() => setInfo((v) => !v)}>
           <Icon name="info" size={20} />
         </button>
       </div>
       {info && (
         <p className="info-text">
-          Hauptmuskel zählt voll, stark beteiligte Nebenmuskeln halb, leicht beteiligte (von Hand geprüft) zu einem
-          Viertel, sonst nicht. Aufwärmsätze zählen nicht. Pro Training zählen pro Muskel die ersten {SESSION_CAP}{' '}
-          Sätze voll, weitere halb. Die Bereiche gelten für harte Sätze nahe am Versagen und sind Startwerte für
-          Fortgeschrittene (Pelland et al. 2025, Remmert et al. 2026, Bickel et al. 2011). Über {GLOBAL_UPPER_LIMIT}{' '}
-          Sätzen ist kein Zusatznutzen nachweisbar. Höchstens {MAX_FOCUS_MUSCLES} Muskeln gleichzeitig im Fokus, die
-          übrigen Richtung Erhalt.
+          {t(
+            'Hauptmuskel zählt voll, stark beteiligte Nebenmuskeln halb, leicht beteiligte (von Hand geprüft) zu einem Viertel, sonst nicht. Aufwärmsätze zählen nicht. Pro Training zählen pro Muskel die ersten {cap} Sätze voll, weitere halb. Die Bereiche gelten für harte Sätze nahe am Versagen und sind Startwerte für Fortgeschrittene (Pelland et al. 2025, Remmert et al. 2026, Bickel et al. 2011). Über {limit} Sätzen ist kein Zusatznutzen nachweisbar. Höchstens {focus} Muskeln gleichzeitig im Fokus, die übrigen Richtung Erhalt.',
+            { cap: SESSION_CAP, limit: GLOBAL_UPPER_LIMIT, focus: MAX_FOCUS_MUSCLES },
+          )}
         </p>
       )}
 
       <Segmented
-        label="Zeitfenster"
+        label={t('Zeitfenster')}
         options={[
-          { value: 'rolling', label: 'Letzte 7 Tage' },
-          { value: 'week', label: 'Kalenderwoche' },
+          { value: 'rolling', label: t('Letzte 7 Tage') },
+          { value: 'week', label: t('Kalenderwoche') },
         ]}
         value={mode}
         onChange={setMode}
       />
       {mode === 'week' && (
         <div className="week-nav">
-          <button aria-label="Vorherige Woche" disabled={weekIdx === 0} onClick={() => setWeekIdx((i) => i - 1)}>
+          <button aria-label={t('Vorherige Woche')} disabled={weekIdx === 0} onClick={() => setWeekIdx((i) => i - 1)}>
             ‹
           </button>
-          <span>{weekIdx === MAX_WEEKS - 1 ? 'Diese Woche' : weekLabel(shownWeek)}</span>
-          <button aria-label="Nächste Woche" disabled={weekIdx === MAX_WEEKS - 1} onClick={() => setWeekIdx((i) => i + 1)}>
+          <span>{weekIdx === MAX_WEEKS - 1 ? t('Diese Woche') : weekLabel(shownWeek)}</span>
+          <button aria-label={t('Nächste Woche')} disabled={weekIdx === MAX_WEEKS - 1} onClick={() => setWeekIdx((i) => i + 1)}>
             ›
           </button>
         </div>
@@ -213,8 +211,10 @@ export function Profile() {
 
       {focusCount > MAX_FOCUS_MUSCLES && (
         <p className="focus-hint">
-          {focusCount} Muskeln im Fokus. Sinnvoll sind höchstens {MAX_FOCUS_MUSCLES} gleichzeitig; die übrigen Richtung
-          Erhalt.
+          {t('{n} Muskeln im Fokus. Sinnvoll sind höchstens {max} gleichzeitig; die übrigen Richtung Erhalt.', {
+            n: focusCount,
+            max: MAX_FOCUS_MUSCLES,
+          })}
         </p>
       )}
 
@@ -235,7 +235,7 @@ export function Profile() {
                 onClick={() => setOpen(expanded ? null : g)}
               >
                 <span className="group-name">
-                  {g}
+                  {t(g)}
                   {zone && <small className={`zone-label ${zone}`}>{ZONE_LABEL[zone]}</small>}
                 </span>
                 <div className="group-track">
@@ -261,45 +261,49 @@ export function Profile() {
               {expanded && (
                 <>
                   <BarChart
-                    title={`${g}: Sätze pro Woche`}
+                    title={t('{group}: Sätze pro Woche', { group: t(g) })}
                     bars={weeks.map((w) => ({
                       label: weekLabel(w),
                       axis: axisDate.format(w),
                       value: round1(setsOf(setsByWeek.get(w), g)),
                       current: w === thisWeek,
                     }))}
-                    format={(x) => `${fmtSets(x)} ${x === 1 ? 'Satz' : 'Sätze'}`}
+                    format={(x) => `${fmtSets(x)} ${x === 1 ? t('Satz') : t('Sätze')}`}
                     valueLabel={fmtSets}
                     guides={r ? [...new Set([r.maintenance[0], r.normal[0], r.focus?.[0] ?? r.normal[1]])].filter((x) => x > 0) : []}
                   />
                   <div className="group-detail">
                     {detail && v > 0 && (
                       <p>
-                        Davon direkt {fmtSets(detail.direct)}, indirekt {fmtSets(round1(v) - round1(detail.direct))}
+                        {t('Davon direkt {direct}, indirekt {indirect}', {
+                          direct: fmtSets(detail.direct),
+                          indirect: fmtSets(round1(v) - round1(detail.direct)),
+                        })}
                       </p>
                     )}
                     <p>
-                      Ø der letzten {AVG_WEEKS} abgeschlossenen Wochen: <strong>{fmtSets(avg4)}</strong>
+                      {t('Ø der letzten {n} abgeschlossenen Wochen:', { n: AVG_WEEKS })} <strong>{fmtSets(avg4)}</strong>
                       {avgZone && <span className={`zone-label ${avgZone}`}> · {ZONE_LABEL[avgZone]}</span>}
                     </p>
                     {detail?.capped && (
                       <p className="detail-hint">
-                        In mindestens einem Training mehr als {SESSION_CAP} Sätze: Zusatznutzen gering, besser auf ein
-                        weiteres Training verteilen.
+                        {t('In mindestens einem Training mehr als {cap} Sätze: Zusatznutzen gering, besser auf ein weiteres Training verteilen.', {
+                          cap: SESSION_CAP,
+                        })}
                       </p>
                     )}
                     {v > GLOBAL_UPPER_LIMIT && (
                       <p className="detail-hint">
-                        Ab ca. {GLOBAL_UPPER_LIMIT} Sätzen pro Woche ist kein Zusatznutzen mehr nachweisbar.
+                        {t('Ab ca. {limit} Sätzen pro Woche ist kein Zusatznutzen mehr nachweisbar.', { limit: GLOBAL_UPPER_LIMIT })}
                       </p>
                     )}
                   </div>
                   <p className="zone-ranges">
                     {r
-                      ? `Erhalt ${r.maintenance[0]}–${r.maintenance[1]} · Aufbau ${r.normal[0]}–${r.normal[1]} · ${
-                          r.focus ? `Fokus ${r.focus[0]}–${r.focus[1]}` : 'kein Fokus vorgesehen'
+                      ? `${t('Erhalt')} ${r.maintenance[0]}–${r.maintenance[1]} · ${t('Aufbau')} ${r.normal[0]}–${r.normal[1]} · ${
+                          r.focus ? `${t('Fokus')} ${r.focus[0]}–${r.focus[1]}` : t('kein Fokus vorgesehen')
                         }${r.note ? `. ${r.note}` : ''}`
-                      : 'Für diese Gruppe gibt es keine Richtwerte.'}
+                      : t('Für diese Gruppe gibt es keine Richtwerte.')}
                   </p>
                 </>
               )}

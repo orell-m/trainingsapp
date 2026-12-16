@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useNavigate } from 'react-router-dom'
 import { ask } from './dialogs'
 import { useStore } from './store'
@@ -10,8 +11,8 @@ export function useStartWorkout() {
   return async (templateId: string | null) => {
     if (
       active &&
-      !(await ask('Es läuft bereits ein Training. Verwerfen und neues starten?', {
-        confirmLabel: 'Verwerfen und starten',
+      !(await ask(t('Es läuft bereits ein Training. Verwerfen und neues starten?'), {
+        confirmLabel: t('Verwerfen und starten'),
         danger: true,
       }))
     )

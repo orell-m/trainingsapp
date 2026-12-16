@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useRef } from 'react'
 import {
   Navigate,
@@ -33,9 +34,9 @@ function ActiveBanner() {
   return (
     <button className="active-banner" onClick={() => nav('/training')}>
       <span>
-        <strong>{active.name}</strong> läuft · <Elapsed since={active.startedAt} />
+        <strong>{active.name}</strong> {t('läuft')} · <Elapsed since={active.startedAt} />
       </span>
-      <span>Fortsetzen ›</span>
+      <span>{t('Fortsetzen ›')}</span>
     </button>
   )
 }
@@ -69,7 +70,7 @@ function TabLayout() {
             {({ isActive }) => (
               <>
                 <Icon name="user" size={24} filled={isActive} />
-                Profil
+                {t('Profil')}
               </>
             )}
           </NavLink>
@@ -77,7 +78,7 @@ function TabLayout() {
             {({ isActive }) => (
               <>
                 <Icon name="history" size={24} filled={isActive} />
-                Verlauf
+                {t('Verlauf')}
               </>
             )}
           </NavLink>
@@ -85,7 +86,7 @@ function TabLayout() {
             {({ isActive }) => (
               <>
                 <Icon name="dumbbell" size={24} filled={isActive || inFolder} />
-                Training
+                {t('Training')}
               </>
             )}
           </NavLink>
@@ -93,7 +94,7 @@ function TabLayout() {
             {({ isActive }) => (
               <>
                 <Icon name="chat" size={24} filled={isActive} />
-                Coach
+                {t('Coach')}
               </>
             )}
           </NavLink>
@@ -101,7 +102,7 @@ function TabLayout() {
             {({ isActive }) => (
               <>
                 <Icon name="book" size={24} filled={isActive} />
-                Übungen
+                {t('Übungen')}
               </>
             )}
           </NavLink>

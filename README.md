@@ -16,8 +16,10 @@ npm run lint
 - `src/store.ts`: Zustand (zustand + localStorage): Routinen, Trainings, laufendes Training, Pausen-Timer
 - `src/types.ts`: Datenmodell
 - `src/data/exercises.ts`: Übungsbibliothek (Mappings, deutsche Labels, Migration alter IDs)
-- `src/data/exercises.generated.json`, `src/data/instructions.de.json`: generiert, nicht von Hand ändern
+- `src/data/exercises.generated.json`, `src/data/instructions.de.json`, `src/data/instructions.en.json`: generiert, nicht von Hand ändern
 - `src/photos.ts`: Fotos eigener Übungen (IndexedDB)
+- `src/settings.ts`, `src/pages/Settings.tsx`: Einstellungen (Farbschema, Sprache, Einheiten, Aufwärmen, Pausenton, Export)
+- `src/i18n/`: Deutsch und Englisch. Texte stehen als `t('Deutscher Text')` im Code, die englische Fassung in `en.ts`; `npm run lint` meldet fehlende Übersetzungen
 - `src/components/ExerciseList.tsx`: Set-Tabelle, im Routinen-Editor und im Training verwendet
 - `src/pages/`: Startseite, Routinen-Editor, laufendes Training, Verlauf
 

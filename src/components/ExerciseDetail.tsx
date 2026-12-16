@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useEffect, useState } from 'react'
 import {
   CATEGORY_LABELS,
@@ -13,10 +14,10 @@ import { CustomExerciseForm } from './CustomExerciseForm'
 import { ExerciseStats, type StatsTab } from './ExerciseStats'
 
 const TABS: { id: 'info' | StatsTab; label: string }[] = [
-  { id: 'info', label: 'Ausführung' },
-  { id: 'history', label: 'Verlauf' },
-  { id: 'records', label: 'Rekorde' },
-  { id: 'charts', label: 'Diagramme' },
+  { id: 'info', label: t('Ausführung') },
+  { id: 'history', label: t('Verlauf') },
+  { id: 'records', label: t('Rekorde') },
+  { id: 'charts', label: t('Diagramme') },
 ]
 
 interface Props {
@@ -60,22 +61,22 @@ export function ExerciseDetail({ exerciseId, onClose }: Props) {
   const muscles = ex.primary
   // Legende nur für die Stufen, die vorkommen; die Zahlen sind das Gewicht in der Satzzählung.
   const legend = [
-    'Dunkel: Hauptmuskel',
-    ex.secondary.length > 0 && 'Blau: stark beteiligt (½)',
-    !!ex.minor?.length && 'Grau: leicht beteiligt (¼)',
-    !!ex.tertiary?.length && 'Umrandet: kaum beteiligt (zählt nicht)',
+    t('Dunkel: Hauptmuskel'),
+    ex.secondary.length > 0 && t('Blau: stark beteiligt (½)'),
+    !!ex.minor?.length && t('Grau: leicht beteiligt (¼)'),
+    !!ex.tertiary?.length && t('Umrandet: kaum beteiligt (zählt nicht)'),
   ].filter(Boolean)
 
   return (
     <div className="modal">
       <header className="topbar">
         <button className="text-btn" onClick={onClose}>
-          Schliessen
+          {t('Schliessen')}
         </button>
-        <div className="topbar-title">Übung</div>
+        <div className="topbar-title">{t('Übung')}</div>
         {ex.custom ? (
           <button className="text-btn" onClick={() => setEditing(true)}>
-            Bearbeiten
+            {t('Bearbeiten')}
           </button>
         ) : (
           <span className="topbar-spacer" />
@@ -83,9 +84,9 @@ export function ExerciseDetail({ exerciseId, onClose }: Props) {
       </header>
 
       <div className="detail-tabs" role="tablist">
-        {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
-            {t.label}
+        {TABS.map((x) => (
+          <button key={x.id} role="tab" aria-selected={tab === x.id} className={tab === x.id ? 'on' : ''} onClick={() => setTab(x.id)}>
+            {x.label}
           </button>
         ))}
       </div>
@@ -102,7 +103,7 @@ export function ExerciseDetail({ exerciseId, onClose }: Props) {
           <div
             className="detail-media"
             onClick={() => setPaused((p) => !p)}
-            title={paused ? 'Antippen zum Abspielen' : 'Antippen zum Anhalten'}
+            title={paused ? t('Antippen zum Abspielen') : t('Antippen zum Anhalten')}
           >
             {ex.images.map((img, i) => (
               <img key={img} src={imageUrl(img)} alt="" className={i === frame ? 'on' : ''} />
@@ -120,7 +121,7 @@ export function ExerciseDetail({ exerciseId, onClose }: Props) {
               {muscleLabel(m, ex)}
             </span>
           ))}
-          {!muscles.length && <span className="tag primary">{ex.muscle}</span>}
+          {!muscles.length && <span className="tag primary">{t(ex.muscle)}</span>}
           {ex.secondary.map((m) => (
             <span key={m} className="tag">
               {muscleLabel(m, ex)}
@@ -142,18 +143,18 @@ export function ExerciseDetail({ exerciseId, onClose }: Props) {
           {ex.equipment && <span className="tag neutral">{EQUIPMENT_LABELS[ex.equipment] ?? ex.equipment}</span>}
           {ex.level && <span className="tag neutral">{LEVEL_LABELS[ex.level] ?? ex.level}</span>}
           {ex.category && <span className="tag neutral">{CATEGORY_LABELS[ex.category] ?? ex.category}</span>}
-          {ex.custom && <span className="tag neutral">Eigene Übung</span>}
+          {ex.custom && <span className="tag neutral">{t('Eigene Übung')}</span>}
         </div>
 
-        <h3 className="detail-section">Ausführung</h3>
+        <h3 className="detail-section">{t('Ausführung')}</h3>
         {ex.custom ? (
           ex.description?.trim() ? (
             <p className="description">{ex.description}</p>
           ) : (
-            <p className="muted">Noch keine Beschreibung. Tippe auf „Bearbeiten“, um eine hinzuzufügen.</p>
+            <p className="muted">{t('Noch keine Beschreibung. Tippe auf „Bearbeiten“, um eine hinzuzufügen.')}</p>
           )
         ) : steps === null ? (
-          <p className="muted">Lädt …</p>
+          <p className="muted">{t('Lädt …')}</p>
         ) : steps.length ? (
           <ol className="steps">
             {steps.map((s, i) => (
@@ -161,11 +162,11 @@ export function ExerciseDetail({ exerciseId, onClose }: Props) {
             ))}
           </ol>
         ) : (
-          <p className="muted">Keine Anleitung vorhanden.</p>
+          <p className="muted">{t('Keine Anleitung vorhanden.')}</p>
         )}
 
         {!ex.custom && ex.images.length > 0 && (
-          <p className="source">Bilder und Anleitung: free-exercise-db (Public Domain)</p>
+          <p className="source">{t('Bilder und Anleitung: free-exercise-db (Public Domain)')}</p>
         )}
           </>
         )}

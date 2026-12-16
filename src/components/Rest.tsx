@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useEffect } from 'react'
 import { useStore } from '../store'
 import type { RestTimer } from '../types'
@@ -26,7 +27,7 @@ export function RestSeparator({
     )
   }
   return (
-    <button className="rest-sep" aria-label={`Ruhezeit ${fmtRest(seconds)} ändern`} onClick={onClick}>
+    <button className="rest-sep" aria-label={t('Ruhezeit {time} ändern', { time: fmtRest(seconds) })} onClick={onClick}>
       <span className="t">{fmtRest(seconds)}</span>
     </button>
   )
@@ -44,12 +45,12 @@ export function RestTimerBar() {
     <div className="rest-bar">
       <button onClick={() => adjust(-15)}>−15</button>
       <div className="rest-bar-time">
-        <small>Pause</small>
+        <small>{t('Pause')}</small>
         {fmtDuration(Math.ceil(remaining))}
       </div>
       <button onClick={() => adjust(15)}>+15</button>
       <button className="skip" onClick={stop}>
-        Überspringen
+        {t('Überspringen')}
       </button>
     </div>
   )

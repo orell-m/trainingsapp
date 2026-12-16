@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useRef, useState } from 'react'
 import { EQUIPMENT_LABELS, MUSCLES } from '../data/exercises'
 import { ask } from '../dialogs'
@@ -44,7 +45,7 @@ export function CustomExerciseForm({ exercise, initialName = '', onClose, onSave
       newPhotos.current.push(id)
       setPhotoId(id)
     } catch {
-      setError('Das Bild konnte nicht gelesen werden.')
+      setError(t('Das Bild konnte nicht gelesen werden.'))
     } finally {
       setBusy(false)
     }
@@ -79,7 +80,7 @@ export function CustomExerciseForm({ exercise, initialName = '', onClose, onSave
   }
 
   const del = async () => {
-    if (!exercise || !(await ask(`Übung „${exercise.name}“ löschen?`, { confirmLabel: 'Löschen', danger: true }))) return
+    if (!exercise || !(await ask(t('Übung „{name}“ löschen?', { name: exercise.name }), { confirmLabel: t('Löschen'), danger: true }))) return
     cleanup(null)
     remove(exercise.id)
     onClose()
@@ -89,33 +90,35 @@ export function CustomExerciseForm({ exercise, initialName = '', onClose, onSave
     <div className="modal">
       <header className="topbar">
         <button className="text-btn" onClick={cancel}>
-          Abbrechen
+          {t('Abbrechen')}
         </button>
-        <div className="topbar-title">{exercise ? 'Übung bearbeiten' : 'Eigene Übung'}</div>
+        <div className="topbar-title">{exercise ? t('Übung bearbeiten') : t('Eigene Übung')}</div>
         <button className="btn-primary" disabled={!name.trim() || busy} onClick={save}>
-          Speichern
+          {t('Speichern')}
         </button>
       </header>
 
       <div className="form-body">
         <label>
-          Name
-          <input autoFocus={!exercise} placeholder="z. B. Cable Crossover" value={name} onChange={(e) => setName(e.target.value)} />
+          {t('Name')}
+          <input autoFocus={!exercise} placeholder={t('z. B. Cable Crossover')} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
 
         <div className="form-row">
           <label>
-            Muskelgruppe
+            {t('Muskelgruppe')}
             <select value={muscle} onChange={(e) => setMuscle(e.target.value)}>
               {MUSCLES.map((m) => (
-                <option key={m}>{m}</option>
+                <option key={m} value={m}>
+                  {t(m)}
+                </option>
               ))}
             </select>
           </label>
           <label>
-            Equipment
+            {t('Equipment')}
             <select value={equipment} onChange={(e) => setEquipment(e.target.value)}>
-              <option value="">Keine Angabe</option>
+              <option value="">{t('Keine Angabe')}</option>
               {Object.entries(EQUIPMENT_LABELS).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
@@ -126,25 +129,25 @@ export function CustomExerciseForm({ exercise, initialName = '', onClose, onSave
         </div>
 
         <label>
-          Erfassung
+          {t('Erfassung')}
           <select value={tracking} onChange={(e) => setTracking(e.target.value as '' | 'time')}>
-            <option value="">Gewicht und Wiederholungen</option>
-            <option value="time">Nur Zeit (z. B. Plank)</option>
+            <option value="">{t('Gewicht und Wiederholungen')}</option>
+            <option value="time">{t('Nur Zeit (z. B. Plank)')}</option>
           </select>
         </label>
 
         <label>
-          Ausführung
+          {t('Ausführung')}
           <textarea
             rows={6}
-            placeholder="Wie wird die Übung ausgeführt? Worauf achten?"
+            placeholder={t('Wie wird die Übung ausgeführt? Worauf achten?')}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
         </label>
 
         <div className="photo-field">
-          <span className="label">Foto</span>
+          <span className="label">{t('Foto')}</span>
           {photo && <img src={photo} alt="" />}
           <input
             ref={fileInput}
@@ -158,11 +161,11 @@ export function CustomExerciseForm({ exercise, initialName = '', onClose, onSave
           />
           <div className="row-gap">
             <button className="btn-secondary" disabled={busy} onClick={() => fileInput.current?.click()}>
-              {busy ? 'Wird verarbeitet …' : photoId ? 'Foto ändern' : 'Foto aufnehmen / auswählen'}
+              {busy ? t('Wird verarbeitet …') : photoId ? t('Foto ändern') : t('Foto aufnehmen / auswählen')}
             </button>
             {photoId && (
               <button className="btn-danger-soft" onClick={() => setPhotoId(null)}>
-                Entfernen
+                {t('Entfernen')}
               </button>
             )}
           </div>
@@ -172,10 +175,10 @@ export function CustomExerciseForm({ exercise, initialName = '', onClose, onSave
         {exercise && (
           <>
             <button className="btn-danger-soft wide" disabled={used} onClick={del}>
-              Übung löschen
+              {t('Übung löschen')}
             </button>
             {used && (
-              <p className="muted small">Diese Übung wird in einer Routine oder im Verlauf verwendet und kann nicht gelöscht werden.</p>
+              <p className="muted small">{t('Diese Übung wird in einer Routine oder im Verlauf verwendet und kann nicht gelöscht werden.')}</p>
             )}
           </>
         )}

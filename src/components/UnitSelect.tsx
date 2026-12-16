@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { WeightUnit } from '../types'
 
 /** Gewichtseinheit für ein ganzes Training (z. B. Pfund auf Reisen in den USA). */
@@ -5,11 +6,11 @@ export function UnitSelect({ value, onChange }: { value: WeightUnit | undefined;
   return (
     <div className="routine-meta">
       <label>
-        <span className="label">Gewichtseinheit dieses Trainings</span>
+        <span className="label">{t('Gewichtseinheit dieses Trainings')}</span>
         <select value={value ?? ''} onChange={(e) => onChange((e.target.value || undefined) as WeightUnit | undefined)}>
-          <option value="">Einstellung der Übung (Standard)</option>
-          <option value="kg">Kilogramm (kg)</option>
-          <option value="lbs">Pfund (lbs)</option>
+          <option value="">{t('Einstellung der Übung (Standard)')}</option>
+          <option value="kg">{t('Kilogramm (kg)')}</option>
+          <option value="lbs">{t('Pfund (lbs)')}</option>
         </select>
       </label>
     </div>

@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import type { BarId, Exercise, ExercisePrefs, SetEntry, WeightUnit } from './types'
 import type { WarmupMethod, WarmupStep } from './settings'
 import { useStore } from './store'
@@ -25,11 +26,11 @@ export interface BarType {
 }
 
 export const BAR_TYPES: BarType[] = [
-  { id: 'olympic', label: 'Olympische Bar', kg: 20, lbs: 45 },
-  { id: 'women', label: 'Damen-Bar', kg: 15, lbs: 35 },
-  { id: 'ez', label: 'SZ-Stange', kg: 10, lbs: 25 },
-  { id: 'trap', label: 'Trap Bar', kg: 25, lbs: 55 },
-  { id: 'none', label: 'Keine Stange', kg: 0, lbs: 0 },
+  { id: 'olympic', label: t('Olympische Bar'), kg: 20, lbs: 45 },
+  { id: 'women', label: t('Damen-Bar'), kg: 15, lbs: 35 },
+  { id: 'ez', label: t('SZ-Stange'), kg: 10, lbs: 25 },
+  { id: 'trap', label: t('Trap Bar'), kg: 25, lbs: 55 },
+  { id: 'none', label: t('Keine Stange'), kg: 0, lbs: 0 },
 ]
 
 const defaultBar = (equipment: string | null | undefined): BarId =>

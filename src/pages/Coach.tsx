@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { Markdown } from '../coach/Markdown'
 import { buildCoachContext } from '../coach/context'
@@ -26,32 +27,31 @@ function KeyForm({ hasKey, onDone, onCancel }: { hasKey: boolean; onDone: () => 
         save()
       }}
     >
-      <h2>{hasKey ? 'API-Schlüssel ändern' : 'Coach einrichten'}</h2>
+      <h2>{hasKey ? t('API-Schlüssel ändern') : t('Coach einrichten')}</h2>
       <p>
-        Der Coach nutzt Claude von Anthropic. Dafür brauchst du einen API-Schlüssel, den du auf platform.claude.com
-        erstellst.
+        {t('Der Coach nutzt Claude von Anthropic. Dafür brauchst du einen API-Schlüssel, den du auf platform.claude.com erstellst.')}
       </p>
       <ul>
-        <li>Der Schlüssel wird nur auf diesem Gerät gespeichert, nicht im Daten-Export.</li>
-        <li>Jede Frage kostet einen kleinen Betrag, meist wenige Rappen.</li>
-        <li>Was du schreibst, wird an Anthropic gesendet. Später gehören auch deine Trainingsdaten dazu.</li>
+        <li>{t('Der Schlüssel wird nur auf diesem Gerät gespeichert, nicht im Daten-Export.')}</li>
+        <li>{t('Jede Frage kostet einen kleinen Betrag, meist wenige Rappen.')}</li>
+        <li>{t('Was du schreibst, wird an Anthropic gesendet. Später gehören auch deine Trainingsdaten dazu.')}</li>
       </ul>
       <input
         type="password"
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
-        placeholder="API-Schlüssel (sk-ant-…)"
-        aria-label="API-Schlüssel"
+        placeholder={t('API-Schlüssel (sk-ant-…)')}
+        aria-label={t('API-Schlüssel')}
         value={value}
         onChange={(e) => setValue(e.target.value)}
       />
       <button type="submit" className="btn-primary wide" disabled={!value.trim()}>
-        Speichern
+        {t('Speichern')}
       </button>
       {onCancel && (
         <button type="button" className="text-btn wide" onClick={onCancel}>
-          Abbrechen
+          {t('Abbrechen')}
         </button>
       )}
     </form>
@@ -112,7 +112,7 @@ export function Coach() {
       useCoach.getState().removeLastUser()
       setInput(text)
       const msg = coachErrorMessage(e)
-      if (msg !== 'Abgebrochen') setError(msg)
+      if (msg !== t('Abgebrochen')) setError(msg)
     } finally {
       request.current = null
       setLive('')
@@ -122,7 +122,7 @@ export function Coach() {
   }
 
   const newChat = async () => {
-    if (lines.length && !(await ask('Neues Gespräch beginnen? Der bisherige Verlauf wird gelöscht.', { confirmLabel: 'Neu beginnen', danger: true }))) return
+    if (lines.length && !(await ask(t('Neues Gespräch beginnen? Der bisherige Verlauf wird gelöscht.'), { confirmLabel: t('Neu beginnen'), danger: true }))) return
     request.current?.abort()
     useCoach.getState().reset()
     setError(null)
@@ -131,7 +131,7 @@ export function Coach() {
   const showData = () => setDataText(currentContext())
 
   const removeKey = async () => {
-    if (!(await ask('API-Schlüssel von diesem Gerät löschen?', { confirmLabel: 'Löschen', danger: true }))) return
+    if (!(await ask(t('API-Schlüssel von diesem Gerät löschen?'), { confirmLabel: t('Löschen'), danger: true }))) return
     request.current?.abort()
     clearApiKey()
     setHasKey(false)
@@ -144,9 +144,9 @@ export function Coach() {
   return (
     <div className="page coach-page">
       <div className="page-head">
-        <h1>Coach</h1>
+        <h1>{t('Coach')}</h1>
         {!showKeyForm && (
-          <button className="icon-btn" aria-label="Coach-Optionen" onClick={() => setMenu(true)}>
+          <button className="icon-btn" aria-label={t('Coach-Optionen')} onClick={() => setMenu(true)}>
             •••
           </button>
         )}
@@ -166,10 +166,10 @@ export function Coach() {
         <>
           <div className="chat">
             {lines.length === 0 && !busy && (
-              <p className="chat-empty">Stell dem Coach eine Frage zu Training, Technik oder Aufbau.</p>
+              <p className="chat-empty">{t('Stell dem Coach eine Frage zu Training, Technik oder Aufbau.')}</p>
             )}
             <button type="button" className="text-btn chat-data-btn" onClick={showData}>
-              Welche Daten sieht der Coach?
+              {t('Welche Daten sieht der Coach?')}
             </button>
             {lines.map((l) => (
               <div key={l.id} className={`bubble ${l.role}`}>
@@ -179,7 +179,7 @@ export function Coach() {
             ))}
             {busy && (
               <div className="bubble assistant">
-                {live ? <Markdown text={live} /> : !status && <span className="typing">Der Coach schreibt …</span>}
+                {live ? <Markdown text={live} /> : !status && <span className="typing">{t('Der Coach schreibt …')}</span>}
                 {status && <span className="tool-status">{status}</span>}
               </div>
             )}
@@ -199,8 +199,8 @@ export function Coach() {
           >
             <textarea
               rows={1}
-              placeholder="Frage an den Coach"
-              aria-label="Nachricht"
+              placeholder={t('Frage an den Coach')}
+              aria-label={t('Nachricht')}
               value={input}
               disabled={busy}
               onChange={(e) => setInput(e.target.value)}
@@ -213,11 +213,11 @@ export function Coach() {
             />
             {busy ? (
               <button type="button" className="composer-btn stop" onClick={() => request.current?.abort()}>
-                Abbrechen
+                {t('Abbrechen')}
               </button>
             ) : (
               <button type="submit" className="composer-btn" disabled={!input.trim()}>
-                Senden
+                {t('Senden')}
               </button>
             )}
           </form>
@@ -228,15 +228,16 @@ export function Coach() {
         <div className="overlay" onClick={() => setDataText(null)}>
           <div className="sheet data-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-group">
-              <div className="sheet-title">Das sieht der Coach</div>
+              <div className="sheet-title">{t('Das sieht der Coach')}</div>
               <p className="data-hint">
-                Diese Übersicht wird mit jedem Gespräch an Anthropic gesendet (ca. {Math.round(dataText.length / 3.5 / 100) / 10}k
-                Tokens). Sie bleibt während eines Gesprächs gleich.
+                {t('Diese Übersicht wird mit jedem Gespräch an Anthropic gesendet (ca. {n}k Tokens). Sie bleibt während eines Gesprächs gleich.', {
+                  n: Math.round(dataText.length / 3.5 / 100) / 10,
+                })}
               </p>
               <pre className="data-text">{dataText}</pre>
             </div>
             <button className="sheet-btn cancel" onClick={() => setDataText(null)}>
-              Schliessen
+              {t('Schliessen')}
             </button>
           </div>
         </div>
@@ -246,10 +247,10 @@ export function Coach() {
         <Sheet
           onClose={() => setMenu(false)}
           actions={[
-            { label: 'Neues Gespräch', onClick: () => void newChat() },
-            { label: 'Welche Daten sieht der Coach?', onClick: showData },
-            { label: 'API-Schlüssel ändern', onClick: () => setChangingKey(true) },
-            { label: 'API-Schlüssel löschen', danger: true, onClick: () => void removeKey() },
+            { label: t('Neues Gespräch'), onClick: () => void newChat() },
+            { label: t('Welche Daten sieht der Coach?'), onClick: showData },
+            { label: t('API-Schlüssel ändern'), onClick: () => setChangingKey(true) },
+            { label: t('API-Schlüssel löschen'), danger: true, onClick: () => void removeKey() },
           ]}
         />
       )}

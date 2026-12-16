@@ -1,3 +1,4 @@
+import { LOCALE, t } from '../i18n'
 import { useMemo, useState } from 'react'
 import {
   e1rm,
@@ -16,15 +17,15 @@ import { LineChart } from './LineChart'
 
 export type StatsTab = 'history' | 'records' | 'charts'
 
-const dateFmt = new Intl.DateTimeFormat('de-CH', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
-const shortDate = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'short', year: 'numeric' })
+const dateFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
+const shortDate = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
 
 const RANGES = [
-  { label: '1 Monat', days: 30 },
-  { label: '3 Monate', days: 91 },
-  { label: '6 Monate', days: 182 },
-  { label: '1 Jahr', days: 365 },
-  { label: 'Alles', days: 0 },
+  { label: t('1 Monat'), days: 30 },
+  { label: t('3 Monate'), days: 91 },
+  { label: t('6 Monate'), days: 182 },
+  { label: t('1 Jahr'), days: 365 },
+  { label: t('Alles'), days: 0 },
 ]
 
 /** Verlauf, Rekorde und Diagramme einer Übung; bei den Diagrammen wählbare Zeitspanne. */
@@ -34,7 +35,7 @@ export function ExerciseStats({ exerciseId, tab }: { exerciseId: string; tab: St
   return (
     <div>
       {tab === 'charts' && (
-        <div className="range-bar" role="group" aria-label="Zeitspanne">
+        <div className="range-bar" role="group" aria-label={t('Zeitspanne')}>
           {RANGES.map((r) => (
             <button key={r.days} className={`chip small${range.days === r.days ? ' on' : ''}`}
               onClick={() => setRange({ days: r.days, since: r.days ? Date.now() - r.days * DAY_MS : 0 })}>
@@ -70,7 +71,7 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
 
   if (isTime) {
     if (!timeSessions.length) {
-      return <p className="muted">Noch keine abgeschlossenen Trainings mit dieser Übung. Aufwärm-Sets zählen nicht.</p>
+      return <p className="muted">{t('Noch keine abgeschlossenen Trainings mit dieser Übung. Aufwärm-Sets zählen nicht.')}</p>
     }
     if (tab === 'history') {
       return (
@@ -84,11 +85,11 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
                   <li key={x.id}>
                     {fmtSeconds(x.seconds)}
                     {TYPE_SUFFIX[x.type]}
-                    {timeRecords.longest?.id === x.id && <span className="pr-badge">Rekord</span>}
+                    {timeRecords.longest?.id === x.id && <span className="pr-badge">{t('Rekord')}</span>}
                   </li>
                 ))}
               </ol>
-              <p className="muted">Gesamtzeit: {fmtSeconds(s.total)}</p>
+              <p className="muted">{t('Gesamtzeit: {value}', { value: fmtSeconds(s.total) })}</p>
             </article>
           ))}
         </div>
@@ -99,12 +100,12 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
       return (
         <div className="record-grid">
           <div className="record">
-            <small>Längste Zeit</small>
+            <small>{t('Längste Zeit')}</small>
             <strong>{fmtSeconds(longest!.seconds)}</strong>
             <span>{shortDate.format(longest!.date)}</span>
           </div>
           <div className="record">
-            <small>Meiste Gesamtzeit</small>
+            <small>{t('Meiste Gesamtzeit')}</small>
             <strong>{fmtSeconds(mostTotal!.total)}</strong>
             <span>{shortDate.format(mostTotal!.date)}</span>
           </div>
@@ -114,8 +115,8 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
     const asc = recent([...timeSessions].reverse())
     return (
       <div>
-        <LineChart title="Längste Zeit" points={asc.map((s) => ({ t: s.date, v: s.best }))} format={fmtSeconds} />
-        <LineChart title="Gesamtzeit pro Training" points={asc.map((s) => ({ t: s.date, v: s.total }))} format={fmtSeconds} />
+        <LineChart title={t('Längste Zeit')} points={asc.map((s) => ({ t: s.date, v: s.best }))} format={fmtSeconds} />
+        <LineChart title={t('Gesamtzeit pro Training')} points={asc.map((s) => ({ t: s.date, v: s.total }))} format={fmtSeconds} />
       </div>
     )
   }
@@ -133,13 +134,13 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
               <ol>
                 {s.sets.map((x) => (
                   <li key={x.id}>
-                    {x.reps} Wdh.
+                    {x.reps} {t('Wdh.')}
                     {TYPE_SUFFIX[x.type]}
-                    {repRecords.mostReps?.id === x.id && <span className="pr-badge">Rekord</span>}
+                    {repRecords.mostReps?.id === x.id && <span className="pr-badge">{t('Rekord')}</span>}
                   </li>
                 ))}
               </ol>
-              <p className="muted">Total: {s.total} Wdh.</p>
+              <p className="muted">{t('Total: {n} Wdh.', { n: s.total })}</p>
             </article>
           ))}
         </div>
@@ -150,12 +151,12 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
       return (
         <div className="record-grid">
           <div className="record">
-            <small>Meiste Wdh. in einem Satz</small>
+            <small>{t('Meiste Wdh. in einem Satz')}</small>
             <strong>{mostReps!.reps}</strong>
             <span>{shortDate.format(mostReps!.date)}</span>
           </div>
           <div className="record">
-            <small>Meiste Wdh. in einem Training</small>
+            <small>{t('Meiste Wdh. in einem Training')}</small>
             <strong>{mostTotal!.total}</strong>
             <span>{shortDate.format(mostTotal!.date)}</span>
           </div>
@@ -163,11 +164,11 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
       )
     }
     const asc = recent([...repSessions].reverse())
-    const fmtReps = (v: number) => `${fmtNum(v)} Wdh.`
+    const fmtReps = (v: number) => `${fmtNum(v)} ${t('Wdh.')}`
     return (
       <div>
-        <LineChart title="Meiste Wdh. in einem Satz" points={asc.map((s) => ({ t: s.date, v: s.best }))} format={fmtReps} />
-        <LineChart title="Wdh. pro Training" points={asc.map((s) => ({ t: s.date, v: s.total }))} format={fmtReps} />
+        <LineChart title={t('Meiste Wdh. in einem Satz')} points={asc.map((s) => ({ t: s.date, v: s.best }))} format={fmtReps} />
+        <LineChart title={t('Wdh. pro Training')} points={asc.map((s) => ({ t: s.date, v: s.total }))} format={fmtReps} />
       </div>
     )
   })()
@@ -175,7 +176,7 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
   if (!sessions.length && repView) return repView
   const weighted = (() => {
     if (!sessions.length) {
-      return <p className="muted">Noch keine abgeschlossenen Trainings mit dieser Übung. Aufwärm-Sets zählen nicht.</p>
+      return <p className="muted">{t('Noch keine abgeschlossenen Trainings mit dieser Übung. Aufwärm-Sets zählen nicht.')}</p>
     }
 
     if (tab === 'history') {
@@ -191,11 +192,11 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
                   <li key={x.id}>
                     {setText(x)}
                     {TYPE_SUFFIX[x.type]}
-                    {recordIds.has(x.id) && <span className="pr-badge">Rekord</span>}
+                    {recordIds.has(x.id) && <span className="pr-badge">{t('Rekord')}</span>}
                   </li>
                 ))}
               </ol>
-              <p className="muted">Volumen: {w(s.volume)}</p>
+              <p className="muted">{t('Volumen: {value}', { value: w(s.volume) })}</p>
             </article>
           ))}
         </div>
@@ -209,14 +210,14 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
         <div>
           <div className="record-grid">
             <div className="record">
-              <small>Geschätztes 1RM</small>
+              <small>{t('Geschätztes 1RM')}</small>
               <strong>{w(e1rm(best.weight, best.reps))}</strong>
               <span>
-                aus {setText(best)} · {shortDate.format(best.date)}
+                {t('aus {set}', { set: setText(best) })} · {shortDate.format(best.date)}
               </span>
             </div>
             <div className="record">
-              <small>Höchstes Gewicht</small>
+              <small>{t('Höchstes Gewicht')}</small>
               <strong>{w(max.weight)}</strong>
               <span>
                 {setText(max)} · {shortDate.format(max.date)}
@@ -224,13 +225,13 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
             </div>
           </div>
 
-          <h3 className="detail-section">Bestes Gewicht pro Wiederholungszahl</h3>
+          <h3 className="detail-section">{t('Bestes Gewicht pro Wiederholungszahl')}</h3>
           <table className="record-table">
             <thead>
               <tr>
-                <th>Wdh.</th>
-                <th>Gewicht</th>
-                <th>Datum</th>
+                <th>{t('Wdh.')}</th>
+                <th>{t('Gewicht')}</th>
+                <th>{t('Datum')}</th>
               </tr>
             </thead>
             <tbody>
@@ -243,7 +244,7 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
               ))}
             </tbody>
           </table>
-          <p className="muted small">1RM nach Epley: Gewicht × (1 + Wiederholungen / 30). Aufwärm-Sets zählen nicht.</p>
+          <p className="muted small">{t('1RM nach Epley: Gewicht × (1 + Wiederholungen / 30). Aufwärm-Sets zählen nicht.')}</p>
         </div>
       )
     }
@@ -255,9 +256,9 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
     const fmt = (v: number) => `${fmtNum(v)} ${unit}`
     return (
       <div>
-        <LineChart title="Geschätztes 1RM" points={series((s) => s.bestE1rm)} format={fmt} />
-        <LineChart title="Höchstes Gewicht" points={series((s) => s.maxWeight)} format={fmt} />
-        <LineChart title="Volumen pro Training" points={series((s) => s.volume)} format={fmt} />
+        <LineChart title={t('Geschätztes 1RM')} points={series((s) => s.bestE1rm)} format={fmt} />
+        <LineChart title={t('Höchstes Gewicht')} points={series((s) => s.maxWeight)} format={fmt} />
+        <LineChart title={t('Volumen pro Training')} points={series((s) => s.volume)} format={fmt} />
       </div>
     )
   })()
@@ -266,7 +267,7 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
   return (
     <div>
       {weighted}
-      <h3 className="detail-section">Ohne Zusatzgewicht</h3>
+      <h3 className="detail-section">{t('Ohne Zusatzgewicht')}</h3>
       {repView}
     </div>
   )

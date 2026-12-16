@@ -1,3 +1,4 @@
+import { LOCALE, t } from '../i18n'
 import { useState } from 'react'
 import { currentGoal, fmtSpan, GOAL_FOCI, goalDetail, goalTitle, pastGoals } from '../goals'
 import { ask } from '../dialogs'
@@ -6,8 +7,8 @@ import { useNow } from '../utils'
 import type { Goal, GoalFocus } from '../types'
 import { Segmented } from './Segmented'
 
-const dayFmt = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'short', year: 'numeric' })
-const monthFmt = new Intl.DateTimeFormat('de-CH', { month: 'short', year: 'numeric' })
+const dayFmt = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
+const monthFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric' })
 
 /** «2026-12-07» für ein Datumsfeld (Ortszeit). */
 const toInput = (t: number) => {
@@ -72,12 +73,12 @@ function GoalDialog({ editor, onClose }: { editor: Editor; onClose: () => void }
 
   const remove = async () => {
     if (!target) return
-    if (!(await ask(`Ziel «${goalTitle(target)}» löschen?`, { confirmLabel: 'Löschen', danger: true }))) return
+    if (!(await ask(t('Ziel «{name}» löschen?', { name: goalTitle(target) }), { confirmLabel: t('Löschen'), danger: true }))) return
     deleteGoal(target.id)
     onClose()
   }
 
-  const title = editor.kind === 'edit' ? 'Ziel bearbeiten' : current ? 'Ziel ändern' : 'Ziel festlegen'
+  const title = editor.kind === 'edit' ? t('Ziel bearbeiten') : current ? t('Ziel ändern') : t('Ziel festlegen')
 
   return (
     <div className="overlay center" onClick={onClose}>
@@ -94,23 +95,23 @@ function GoalDialog({ editor, onClose }: { editor: Editor; onClose: () => void }
         {editor.kind === 'new' && current && (
           <>
             <Segmented
-              label="Art der Änderung"
+              label={t('Art der Änderung')}
               options={[
-                { value: 'new', label: 'Neues Ziel' },
-                { value: 'fix', label: 'Korrigieren' },
+                { value: 'new', label: t('Neues Ziel') },
+                { value: 'fix', label: t('Korrigieren') },
               ]}
               value={mode}
               onChange={onMode}
             />
             <p className="goal-hint">
               {mode === 'new'
-                ? `«${goalTitle(current)}» endet heute und bleibt unter «Frühere Ziele» erhalten.`
-                : 'Das aktuelle Ziel wird nur umformuliert, es beginnt nicht neu.'}
+                ? t('«{name}» endet heute und bleibt unter «Frühere Ziele» erhalten.', { name: goalTitle(current) })
+                : t('Das aktuelle Ziel wird nur umformuliert, es beginnt nicht neu.')}
             </p>
           </>
         )}
 
-        <div className="chips wrap" role="group" aria-label="Fokus">
+        <div className="chips wrap" role="group" aria-label={t('Fokus')}>
           {GOAL_FOCI.map((f) => (
             <button
               key={f.value}
@@ -126,21 +127,21 @@ function GoalDialog({ editor, onClose }: { editor: Editor; onClose: () => void }
 
         <input
           value={text}
-          placeholder={custom ? 'Dein Ziel' : 'Genauer (optional), z. B. Brust und Schultern'}
-          aria-label={custom ? 'Dein Ziel' : 'Beschreibung'}
+          placeholder={custom ? t('Dein Ziel') : t('Genauer (optional), z. B. Brust und Schultern')}
+          aria-label={custom ? t('Dein Ziel') : t('Beschreibung')}
           onChange={(e) => setText(e.target.value)}
         />
-        <input value={note} placeholder="Notiz (optional)" aria-label="Notiz" onChange={(e) => setNote(e.target.value)} />
+        <input value={note} placeholder={t('Notiz (optional)')} aria-label={t('Notiz')} onChange={(e) => setNote(e.target.value)} />
 
         {editing && target && (
           <div className="goal-dates">
             <label>
-              Beginn
+              {t('Beginn')}
               <input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
             </label>
             {target.endedAt != null && (
               <label>
-                Ende
+                {t('Ende')}
                 <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
               </label>
             )}
@@ -150,14 +151,14 @@ function GoalDialog({ editor, onClose }: { editor: Editor; onClose: () => void }
         <div className="row-gap">
           {editing && target && (
             <button type="button" className="btn-danger-soft" onClick={() => void remove()}>
-              Löschen
+              {t('Löschen')}
             </button>
           )}
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Abbrechen
+            {t('Abbrechen')}
           </button>
           <button type="submit" className="btn-primary" disabled={!valid || !dateOk}>
-            Speichern
+            {t('Speichern')}
           </button>
         </div>
       </form>
@@ -175,12 +176,12 @@ export function GoalSection() {
   const past = pastGoals(goals)
 
   return (
-    <section className="goal-card card" aria-label="Trainingsziel">
+    <section className="goal-card card" aria-label={t('Trainingsziel')}>
       <div className="goal-head">
-        <small>Aktuelles Ziel</small>
+        <small>{t('Aktuelles Ziel')}</small>
         {current && (
           <button className="text-btn small" onClick={() => setEditor({ kind: 'new' })}>
-            Ändern
+            {t('Ändern')}
           </button>
         )}
       </div>
@@ -190,15 +191,15 @@ export function GoalSection() {
           <h3 className="goal-title">{goalTitle(current)}</h3>
           {goalDetail(current) && <p className="goal-detail">{goalDetail(current)}</p>}
           <p className="muted small">
-            seit {dayFmt.format(current.startedAt)} · {fmtSpan(current.startedAt, now)}
+            {t('seit {date}', { date: dayFmt.format(current.startedAt) })} · {fmtSpan(current.startedAt, now)}
           </p>
           {current.note && <p className="goal-note">{current.note}</p>}
         </>
       ) : (
         <>
-          <p className="goal-detail">Noch kein Ziel festgelegt, zum Beispiel Muskelaufbau oder Kraft.</p>
+          <p className="goal-detail">{t('Noch kein Ziel festgelegt, zum Beispiel Muskelaufbau oder Kraft.')}</p>
           <button className="btn-primary wide" onClick={() => setEditor({ kind: 'new' })}>
-            Ziel festlegen
+            {t('Ziel festlegen')}
           </button>
         </>
       )}
@@ -206,13 +207,13 @@ export function GoalSection() {
       {past.length > 0 && (
         <>
           <button className="goal-toggle" aria-expanded={showPast} onClick={() => setShowPast((v) => !v)}>
-            Frühere Ziele ({past.length})<span aria-hidden="true">{showPast ? '⌃' : '⌄'}</span>
+            {t('Frühere Ziele ({n})', { n: past.length })}<span aria-hidden="true">{showPast ? '⌃' : '⌄'}</span>
           </button>
           {showPast && (
             <ul className="goal-list">
               {past.map((g: Goal) => (
                 <li key={g.id}>
-                  <button onClick={() => setEditor({ kind: 'edit', id: g.id })} aria-label={`${goalTitle(g)} bearbeiten`}>
+                  <button onClick={() => setEditor({ kind: 'edit', id: g.id })} aria-label={t('{name} bearbeiten', { name: goalTitle(g) })}>
                     <strong>{goalTitle(g)}</strong>
                     {goalDetail(g) && <span>{goalDetail(g)}</span>}
                     <small>

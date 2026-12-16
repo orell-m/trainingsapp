@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useCallback, useEffect, useRef } from 'react'
 import { useBlocker } from 'react-router-dom'
 import { ask } from './dialogs'
@@ -16,7 +17,7 @@ export function useLeaveGuard(dirty: boolean) {
 
   useEffect(() => {
     if (blocker.state !== 'blocked') return
-    void ask('Änderungen verwerfen?', { confirmLabel: 'Verwerfen', danger: true }).then((ok) =>
+    void ask(t('Änderungen verwerfen?'), { confirmLabel: t('Verwerfen'), danger: true }).then((ok) =>
       ok ? blocker.proceed() : blocker.reset(),
     )
   }, [blocker])

@@ -1,3 +1,4 @@
+import { LOCALE, t } from '../i18n'
 import { useState } from 'react'
 import { useExerciseMap, useStore } from '../store'
 import type { Template } from '../types'
@@ -11,13 +12,13 @@ interface Props {
   onStart: () => void
 }
 
-const relFmt = new Intl.RelativeTimeFormat('de-CH', { numeric: 'always' })
-const dateFmt = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'long', year: 'numeric' })
+const relFmt = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'always' })
+const dateFmt = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** "vor 3 Stunden", "vor 3 Tagen", ab 30 Tagen als Datum. */
 function fmtAgo(timestamp: number) {
   const sec = (Date.now() - timestamp) / 1000
-  if (sec < 60) return 'gerade eben'
+  if (sec < 60) return t('gerade eben')
   if (sec < 3600) return relFmt.format(-Math.floor(sec / 60), 'minute')
   if (sec < 86400) return relFmt.format(-Math.floor(sec / 3600), 'hour')
   if (sec < 86400 * 30) return relFmt.format(-Math.floor(sec / 86400), 'day')
@@ -36,22 +37,22 @@ export function RoutinePreview({ template, onClose, onEdit, onStart }: Props) {
     <div className="overlay center" onClick={onClose}>
       <div className="preview" onClick={(e) => e.stopPropagation()}>
         <div className="preview-head">
-          <button className="icon-btn close" aria-label="Schliessen" onClick={onClose}>
+          <button className="icon-btn close" aria-label={t('Schliessen')} onClick={onClose}>
             ✕
           </button>
           <h3>{template.name}</h3>
           <button className="text-btn" onClick={onEdit}>
-            Bearbeiten
+            {t('Bearbeiten')}
           </button>
         </div>
 
-        <p className="muted preview-last">Zuletzt durchgeführt: {lastDone ? fmtAgo(lastDone) : 'noch nie'}</p>
+        <p className="muted preview-last">{t('Zuletzt durchgeführt: {when}', { when: lastDone ? fmtAgo(lastDone) : t('noch nie') })}</p>
 
-        {template.location?.trim() && <p className="preview-meta">Ort: {template.location}</p>}
+        {template.location?.trim() && <p className="preview-meta">{t('Ort: {place}', { place: template.location })}</p>}
         {template.note?.trim() && <p className="preview-meta note">{template.note}</p>}
 
         <div className="preview-list">
-          {template.exercises.length === 0 && <p className="empty">Diese Routine hat noch keine Übungen.</p>}
+          {template.exercises.length === 0 && <p className="empty">{t('Diese Routine hat noch keine Übungen.')}</p>}
           {template.exercises.map((e) => {
             const ex = exMap.get(e.exerciseId)
             return (
@@ -60,12 +61,12 @@ export function RoutinePreview({ template, onClose, onEdit, onStart }: Props) {
                   <ExerciseThumb exercise={ex} />
                   <span className="picker-text">
                     <strong>
-                      {e.sets.length} × {ex?.name ?? 'Unbekannte Übung'}
+                      {e.sets.length} × {ex?.name ?? t('Unbekannte Übung')}
                     </strong>
-                    <small>{ex?.muscle}</small>
+                    <small>{ex && t(ex.muscle)}</small>
                   </span>
                 </div>
-                <button className="info-btn" aria-label="Details anzeigen" onClick={() => setDetail(e.exerciseId)}>
+                <button className="info-btn" aria-label={t('Details anzeigen')} onClick={() => setDetail(e.exerciseId)}>
                   ?
                 </button>
               </div>
@@ -74,7 +75,7 @@ export function RoutinePreview({ template, onClose, onEdit, onStart }: Props) {
         </div>
 
         <button className="btn-primary wide" onClick={onStart}>
-          Workout beginnen
+          {t('Workout beginnen')}
         </button>
       </div>
     </div>

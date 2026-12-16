@@ -1,3 +1,4 @@
+import { LOCALE, t } from '../i18n'
 import { useState } from 'react'
 import { niceStep } from '../chartUtils'
 
@@ -29,8 +30,8 @@ const W = 320
 const H = 170
 const PAD = { l: 44, r: 12, t: 12, b: 24 }
 
-const dateFmt = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'short', year: '2-digit' })
-const shortFmt = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'short' })
+const dateFmt = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: '2-digit' })
+const shortFmt = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' })
 
 /** Liniendiagramm über die Zeit: Antippen/Überfahren wählt einen Punkt, der Wert steht darüber. */
 export function LineChart({ title, points, format }: Props) {
@@ -43,8 +44,8 @@ export function LineChart({ title, points, format }: Props) {
       <section className="chart">
         <h4>{title}</h4>
         <p className="muted">
-          {points.length === 1 ? `Ein Training: ${format(points[0].v)}. ` : ''}
-          Zu wenig Daten für ein Diagramm (mindestens zwei Trainings im Zeitraum).
+          {points.length === 1 ? `${t('Ein Training: {value}.', { value: format(points[0].v) })} ` : ''}
+          {t('Zu wenig Daten für ein Diagramm (mindestens zwei Trainings im Zeitraum).')}
         </p>
       </section>
     )
@@ -90,7 +91,7 @@ export function LineChart({ title, points, format }: Props) {
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label={`${title}: ${points.length} Trainings, zuletzt ${format(points[points.length - 1].v)}`}
+        aria-label={t('{title}: {n} Trainings, zuletzt {value}', { title, n: points.length, value: format(points[points.length - 1].v) })}
         onPointerDown={(e) => pick(e.clientX, e.currentTarget.getBoundingClientRect())}
         onPointerMove={(e) => e.buttons || e.pointerType === 'mouse' ? pick(e.clientX, e.currentTarget.getBoundingClientRect()) : undefined}
       >
@@ -116,7 +117,7 @@ export function LineChart({ title, points, format }: Props) {
             y1={y(trend(t0))}
             y2={y(trend(t1))}
             className="chart-trend"
-            aria-label="Trendlinie"
+            aria-label={t('Trendlinie')}
           />
         )}
         <path d={path} className="chart-line" />
@@ -126,7 +127,7 @@ export function LineChart({ title, points, format }: Props) {
       </svg>
       {trend && (
         <p className="chart-legend">
-          <i className="chart-trend-swatch" /> Trend (lineare Regression)
+          <i className="chart-trend-swatch" /> {t('Trend (lineare Regression)')}
         </p>
       )}
     </section>

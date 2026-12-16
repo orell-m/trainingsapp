@@ -1,3 +1,4 @@
+import { t, plural } from '../i18n'
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ask } from '../dialogs'
@@ -25,9 +26,12 @@ export function FolderPage() {
   const remove = async () => {
     const n = templates.length
     const text = n
-      ? `Ordner „${folder.name}“ mit ${n} ${n === 1 ? 'Routine' : 'Routinen'} löschen? Trainings im Verlauf bleiben erhalten.`
-      : `Ordner „${folder.name}“ löschen?`
-    if (!(await ask(text, { confirmLabel: 'Löschen', danger: true }))) return
+      ? t('Ordner „{name}“ mit {routines} löschen? Trainings im Verlauf bleiben erhalten.', {
+          name: folder.name,
+          routines: plural(n, t('{n} Routine'), t('{n} Routinen')),
+        })
+      : t('Ordner „{name}“ löschen?', { name: folder.name })
+    if (!(await ask(text, { confirmLabel: t('Löschen'), danger: true }))) return
     deleteFolder(folder.id)
     nav('/')
   }
@@ -36,36 +40,36 @@ export function FolderPage() {
     <div className="page folder-page">
       <div className="page-head">
         <button className="text-btn back-btn" onClick={() => nav('/')}>
-          ‹ Training
+          ‹ {t('Training')}
         </button>
-        <button className="icon-btn" aria-label="Ordneroptionen" onClick={() => setMenu(true)}>
+        <button className="icon-btn" aria-label={t('Ordneroptionen')} onClick={() => setMenu(true)}>
           •••
         </button>
       </div>
 
       <div className="folder-title">
         <h1>{folder.name}</h1>
-        {folder.active && <span className="badge-active">Aktiv</span>}
+        {folder.active && <span className="badge-active">{t('Aktiv')}</span>}
       </div>
 
       {!folder.active && (
         <button className="btn-secondary wide" onClick={() => setActiveFolder(folder.id)}>
-          Als aktiv markieren
+          {t('Als aktiv markieren')}
         </button>
       )}
 
       <div className="section-head">
-        <h2>Routinen</h2>
+        <h2>{t('Routinen')}</h2>
         <button className="text-btn" onClick={() => nav(`/routine/neu?ordner=${folder.id}`)}>
-          + Neue Routine
+          {t('+ Neue Routine')}
         </button>
       </div>
 
       {templates.length === 0 ? (
         <div className="empty-card">
-          <p>Noch keine Routinen in diesem Ordner.</p>
+          <p>{t('Noch keine Routinen in diesem Ordner.')}</p>
           <button className="btn-primary" onClick={() => nav(`/routine/neu?ordner=${folder.id}`)}>
-            Erste Routine erstellen
+            {t('Erste Routine erstellen')}
           </button>
         </div>
       ) : (
@@ -77,25 +81,25 @@ export function FolderPage() {
           title={folder.name}
           onClose={() => setMenu(false)}
           actions={[
-            { label: 'Umbenennen', onClick: () => setRenaming(true) },
+            { label: t('Umbenennen'), onClick: () => setRenaming(true) },
             folder.active
-              ? { label: 'Aktiv-Markierung entfernen', onClick: () => setActiveFolder(null) }
-              : { label: 'Als aktiv markieren', onClick: () => setActiveFolder(folder.id) },
+              ? { label: t('Aktiv-Markierung entfernen'), onClick: () => setActiveFolder(null) }
+              : { label: t('Als aktiv markieren'), onClick: () => setActiveFolder(folder.id) },
             {
-              label: 'Duplizieren',
+              label: t('Duplizieren'),
               onClick: () => {
                 const copy = duplicateFolder(folder.id)
                 if (copy) nav(`/ordner/${copy}`)
               },
             },
-            { label: 'Löschen', danger: true, onClick: remove },
+            { label: t('Löschen'), danger: true, onClick: remove },
           ]}
         />
       )}
 
       {renaming && (
         <NameDialog
-          title="Ordner umbenennen"
+          title={t('Ordner umbenennen')}
           initial={folder.name}
           onCancel={() => setRenaming(false)}
           onDone={(name) => {

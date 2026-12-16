@@ -1,3 +1,4 @@
+import { LOCALE, plural, t } from '../i18n'
 import { useMemo, useState } from 'react'
 import { EQUIPMENT_LABELS, MUSCLES, isStrength } from '../data/exercises'
 import { CustomExerciseForm } from '../components/CustomExerciseForm'
@@ -9,20 +10,20 @@ const PAGE = 100
 const norm = (s: string) => s.toLowerCase().replace(/[-_()]/g, ' ')
 /** Wie localeCompare, aber einmal erstellt (schneller bei rund 680 Übungen). */
 const byName = new Intl.Collator().compare
-const dateFmt = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'short', year: '2-digit' })
+const dateFmt = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: '2-digit' })
 
 type Done = 'alle' | 'gemacht' | 'nie'
 type Sort = 'name' | 'haeufig' | 'zuletzt'
 
 const DONE: [Done, string][] = [
-  ['alle', 'Alle'],
-  ['gemacht', 'Schon gemacht'],
-  ['nie', 'Noch nie'],
+  ['alle', t('Alle')],
+  ['gemacht', t('Schon gemacht')],
+  ['nie', t('Noch nie')],
 ]
 const SORT: [Sort, string][] = [
-  ['name', 'Name'],
-  ['haeufig', 'Meist gemacht'],
-  ['zuletzt', 'Zuletzt gemacht'],
+  ['name', t('Name')],
+  ['haeufig', t('Meist gemacht')],
+  ['zuletzt', t('Zuletzt gemacht')],
 ]
 
 /** Datenbank aller Übungen: Suche, Filter nach Muskelgruppe, Equipment und Häufigkeit, Details per Antippen. */
@@ -78,11 +79,11 @@ export function Exercises() {
 
   // Aktive Filter als entfernbare Marken unter der Suche.
   const tags = [
-    muscle !== 'Alle' && { key: 'muscle', label: muscle, clear: () => reset(setMuscle)('Alle') },
+    muscle !== 'Alle' && { key: 'muscle', label: t(muscle), clear: () => reset(setMuscle)('Alle') },
     equipment !== 'alle' && { key: 'equipment', label: EQUIPMENT_LABELS[equipment] ?? equipment, clear: () => reset(setEquipment)('alle') },
     done !== 'alle' && { key: 'done', label: DONE.find(([k]) => k === done)![1], clear: () => reset(setDone)('alle') },
-    strengthOnly && { key: 'strength', label: 'Nur Kraftübungen', clear: () => reset(setStrengthOnly)(false) },
-  ].filter((t) => t !== false)
+    strengthOnly && { key: 'strength', label: t('Nur Kraftübungen'), clear: () => reset(setStrengthOnly)(false) },
+  ].filter((x) => x !== false)
 
   const filtered = useMemo(() => {
     const words = norm(query).split(/\s+/).filter(Boolean)
@@ -104,32 +105,32 @@ export function Exercises() {
 
   return (
     <div className="page">
-      <h1>Übungen</h1>
+      <h1>{t('Übungen')}</h1>
       <div className="search-row">
         <input
           className="search"
           type="search"
-          placeholder={`${all.length} Übungen durchsuchen`}
+          placeholder={t('{n} Übungen durchsuchen', { n: all.length })}
           value={query}
           onChange={(e) => reset(setQuery)(e.target.value)}
         />
         <button className={`filter-btn${tags.length ? ' on' : ''}`} onClick={() => setFiltering(true)}>
-          Filtern{tags.length ? ` (${tags.length})` : ''}
+          {t('Filtern')}{tags.length ? ` (${tags.length})` : ''}
         </button>
       </div>
       {tags.length > 0 && (
         <div className="chips">
-          {tags.map((t) => (
-            <button key={t.key} className="chip small on" onClick={t.clear} aria-label={`${t.label} entfernen`}>
-              {t.label} ✕
+          {tags.map((tag) => (
+            <button key={tag.key} className="chip small on" onClick={tag.clear} aria-label={t('{name} entfernen', { name: tag.label })}>
+              {tag.label} ✕
             </button>
           ))}
         </div>
       )}
 
-      <p className="muted small">{filtered.length} Übungen</p>
+      <p className="muted small">{plural(filtered.length, t('{n} Übung'), t('{n} Übungen'))}</p>
       <button className="picker-create" onClick={() => setCreating(true)}>
-        + Eigene Übung erstellen
+        {t('+ Eigene Übung erstellen')}
       </button>
 
       <div className="exercise-db">
@@ -141,12 +142,12 @@ export function Exercises() {
               <span className="picker-text">
                 <strong>{e.name}</strong>
                 <small>
-                  {e.muscle}
+                  {t(e.muscle)}
                   {e.equipment ? ` · ${EQUIPMENT_LABELS[e.equipment] ?? e.equipment}` : ''}
-                  {e.custom ? ' · eigene' : ''}
+                  {e.custom ? ` · ${t('eigene')}` : ''}
                 </small>
                 <small className={u ? 'db-used' : undefined}>
-                  {u ? `${u.count}× gemacht · zuletzt ${dateFmt.format(u.last)}` : 'noch nie gemacht'}
+                  {u ? t('{n}× gemacht · zuletzt {date}', { n: u.count, date: dateFmt.format(u.last) }) : t('noch nie gemacht')}
                 </small>
               </span>
             </button>
@@ -154,10 +155,10 @@ export function Exercises() {
         })}
         {filtered.length > limit && (
           <button className="btn-secondary wide" onClick={() => setLimit((l) => l + PAGE)}>
-            Mehr anzeigen ({filtered.length - limit} weitere)
+            {t('Mehr anzeigen ({n} weitere)', { n: filtered.length - limit })}
           </button>
         )}
-        {filtered.length === 0 && <p className="empty">Keine Übung gefunden.</p>}
+        {filtered.length === 0 && <p className="empty">{t('Keine Übung gefunden.')}</p>}
       </div>
 
       {filtering && (
@@ -174,27 +175,29 @@ export function Exercises() {
                   setLimit(PAGE)
                 }}
               >
-                Zurücksetzen
+                {t('Zurücksetzen')}
               </button>
-              <h3>Filter</h3>
+              <h3>{t('Filter')}</h3>
               <button className="text-btn" onClick={() => setFiltering(false)}>
-                Fertig
+                {t('Fertig')}
               </button>
             </div>
             <div className="preview-list filter-form">
               <label>
-                Muskelgruppe
+                {t('Muskelgruppe')}
                 <select value={muscle} onChange={(e) => reset(setMuscle)(e.target.value)}>
-                  <option value="Alle">Alle</option>
+                  <option value="Alle">{t('Alle')}</option>
                   {MUSCLES.map((m) => (
-                    <option key={m}>{m}</option>
+                    <option key={m} value={m}>
+                      {t(m)}
+                    </option>
                   ))}
                 </select>
               </label>
               <label>
-                Equipment
+                {t('Equipment')}
                 <select value={equipment} onChange={(e) => reset(setEquipment)(e.target.value)}>
-                  <option value="alle">Alle</option>
+                  <option value="alle">{t('Alle')}</option>
                   {equipmentOptions.map(([k, v]) => (
                     <option key={k} value={k}>
                       {v}
@@ -203,7 +206,7 @@ export function Exercises() {
                 </select>
               </label>
               <label>
-                Schon gemacht?
+                {t('Schon gemacht?')}
                 <select value={done} onChange={(e) => reset(setDone)(e.target.value as Done)}>
                   {DONE.map(([k, label]) => (
                     <option key={k} value={k}>
@@ -213,7 +216,7 @@ export function Exercises() {
                 </select>
               </label>
               <label>
-                Sortieren nach
+                {t('Sortieren nach')}
                 <select value={sort} onChange={(e) => reset(setSort)(e.target.value as Sort)}>
                   {SORT.map(([k, label]) => (
                     <option key={k} value={k}>
@@ -224,11 +227,11 @@ export function Exercises() {
               </label>
               <label className="check">
                 <input type="checkbox" checked={strengthOnly} onChange={(e) => reset(setStrengthOnly)(e.target.checked)} />
-                Nur Kraftübungen (ohne Dehnen, Cardio, Plyometrie)
+                {t('Nur Kraftübungen (ohne Dehnen, Cardio, Plyometrie)')}
               </label>
             </div>
             <button className="btn-primary wide" onClick={() => setFiltering(false)}>
-              {filtered.length} Übungen anzeigen
+              {plural(filtered.length, t('{n} Übung anzeigen'), t('{n} Übungen anzeigen'))}
             </button>
           </div>
         </div>

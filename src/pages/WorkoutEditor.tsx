@@ -1,3 +1,4 @@
+import { t, plural } from '../i18n'
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ask } from '../dialogs'
@@ -53,12 +54,12 @@ export function WorkoutEditor() {
     const open = allSets.length - kept.length
     if (
       open > 0 &&
-      !(await ask(`${open} Set(s) sind nicht abgehakt und werden nicht gespeichert. Trotzdem speichern?`, {
-        confirmLabel: 'Speichern',
+      !(await ask(t('{n} Set(s) sind nicht abgehakt und werden nicht gespeichert. Trotzdem speichern?', { n: open }), {
+        confirmLabel: t('Speichern'),
       }))
     )
       return
-    if (kept.length === 0 && !(await ask('Kein Set übrig. Training trotzdem speichern?', { confirmLabel: 'Speichern' })))
+    if (kept.length === 0 && !(await ask(t('Kein Set übrig. Training trotzdem speichern?'), { confirmLabel: t('Speichern') })))
       return
     allowLeave()
     setLeaving(true)
@@ -67,7 +68,7 @@ export function WorkoutEditor() {
   }
 
   const remove = async () => {
-    if (!(await ask('Training aus dem Verlauf löschen?', { confirmLabel: 'Löschen', danger: true }))) return
+    if (!(await ask(t('Training aus dem Verlauf löschen?'), { confirmLabel: t('Löschen'), danger: true }))) return
     allowLeave()
     setLeaving(true)
     deleteWorkout(draft.id)
@@ -78,11 +79,11 @@ export function WorkoutEditor() {
     <div className="page full">
       <header className="topbar">
         <button className="text-btn" onClick={back}>
-          Abbrechen
+          {t('Abbrechen')}
         </button>
-        <div className="topbar-title">Training bearbeiten</div>
+        <div className="topbar-title">{t('Training bearbeiten')}</div>
         <button className="btn-primary" disabled={!dirty} onClick={save}>
-          Speichern
+          {t('Speichern')}
         </button>
       </header>
 
@@ -96,7 +97,7 @@ export function WorkoutEditor() {
 
       <div className="routine-meta">
         <label>
-          <span className="label">Beginn</span>
+          <span className="label">{t('Beginn')}</span>
           <input
             type="datetime-local"
             value={toLocalInput(draft.startedAt)}
@@ -109,7 +110,7 @@ export function WorkoutEditor() {
           />
         </label>
         <label>
-          <span className="label">Dauer (Minuten)</span>
+          <span className="label">{t('Dauer (Minuten)')}</span>
           <input
             type="number"
             inputMode="numeric"
@@ -124,7 +125,7 @@ export function WorkoutEditor() {
 
       <div className="stats">
         <div>
-          <small>Volumen</small>
+          <small>{t('Volumen')}</small>
           {fmtWeight(volume(doneOnly(draft.exercises)), draft.unit ?? defaultUnit)}
         </div>
         <div>
@@ -132,7 +133,7 @@ export function WorkoutEditor() {
           {kept.length}
         </div>
         <div>
-          <small>Last</small>
+          <small>{t('Last')}</small>
           {trainingLoad(draft) ?? '—'}
         </div>
       </div>
@@ -140,7 +141,7 @@ export function WorkoutEditor() {
       {myPrs && myPrs.length > 0 && (
         <div className="pr-box">
           <p className="pr-title">
-            🏆 {myPrs.length} {myPrs.length === 1 ? 'Bestleistung' : 'Bestleistungen'}
+            🏆 {plural(myPrs.length, t('{n} Bestleistung'), t('{n} Bestleistungen'))}
           </p>
           <PrList prs={myPrs} unit={draft.unit} />
         </div>
@@ -148,10 +149,13 @@ export function WorkoutEditor() {
 
       <button className="btn-accent-soft wide" onClick={() => setReviewing(true)}>
         {hasReview
-          ? `Bewertung: ${[r?.rating != null && stars(r.rating), r?.rpe != null && `RPE ${r.rpe}`, r?.energy != null && `Energie ${r.energy}/5`]
-              .filter(Boolean)
-              .join(' · ') || 'Notiz'} – bearbeiten`
-          : 'Bewertung hinzufügen'}
+          ? t('Bewertung: {summary} – bearbeiten', {
+              summary:
+                [r?.rating != null && stars(r.rating), r?.rpe != null && `RPE ${r.rpe}`, r?.energy != null && `${t('Energie')} ${r.energy}/5`]
+                  .filter(Boolean)
+                  .join(' · ') || t('Notiz'),
+            })
+          : t('Bewertung hinzufügen')}
       </button>
 
       <ExerciseList
@@ -162,19 +166,19 @@ export function WorkoutEditor() {
         previous={noPrevious}
       />
 
-      <p className="muted small">Nicht abgehakte Sets werden beim Speichern entfernt.</p>
+      <p className="muted small">{t('Nicht abgehakte Sets werden beim Speichern entfernt.')}</p>
 
       <button className="btn-accent-soft wide" onClick={() => setPicker(true)}>
-        + Übung hinzufügen
+        {t('+ Übung hinzufügen')}
       </button>
       <button className="btn-danger-soft wide" onClick={remove}>
-        Training löschen
+        {t('Training löschen')}
       </button>
 
       {reviewing && (
         <ReviewDialog
           initial={draft.review}
-          skipLabel="Entfernen"
+          skipLabel={t('Entfernen')}
           onBack={() => setReviewing(false)}
           onDone={(review: WorkoutReview | null) => {
             patch({ review: review ?? undefined })

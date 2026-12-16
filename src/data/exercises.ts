@@ -1,3 +1,4 @@
+import { t, LANG } from '../i18n'
 import type { Exercise } from '../types'
 import { EXTRA_EXERCISES } from './exercises.extra'
 import { MUSCLE_OVERRIDES, checkOverrideIds } from './muscleOverrides'
@@ -124,37 +125,37 @@ const MUSCLE_LABELS: Record<string, string> = {
 
 /** Anzeigename eines Muskel-Schlüssels; bei «shoulders» der geschätzte Schulterkopf. */
 export const muscleLabel = (key: string, ex: { name: string; primary: readonly string[] }) =>
-  key === 'shoulders' ? shoulderGroup(ex.name, ex.primary) : (MUSCLE_LABELS[key] ?? key)
+  t(key === 'shoulders' ? shoulderGroup(ex.name, ex.primary) : (MUSCLE_LABELS[key] ?? key))
 
 export const EQUIPMENT_LABELS: Record<string, string> = {
-  barbell: 'Langhantel',
-  dumbbell: 'Kurzhantel',
-  cable: 'Kabelzug',
-  machine: 'Maschine',
-  'body only': 'Körpergewicht',
-  kettlebells: 'Kettlebell',
-  'e-z curl bar': 'SZ-Stange',
-  bands: 'Band',
-  'medicine ball': 'Medizinball',
-  'exercise ball': 'Gymnastikball',
-  'foam roll': 'Faszienrolle',
-  other: 'Sonstiges',
+  barbell: t('Langhantel'),
+  dumbbell: t('Kurzhantel'),
+  cable: t('Kabelzug'),
+  machine: t('Maschine'),
+  'body only': t('Körpergewicht'),
+  kettlebells: t('Kettlebell'),
+  'e-z curl bar': t('SZ-Stange'),
+  bands: t('Band'),
+  'medicine ball': t('Medizinball'),
+  'exercise ball': t('Gymnastikball'),
+  'foam roll': t('Faszienrolle'),
+  other: t('Sonstiges'),
 }
 
 export const CATEGORY_LABELS: Record<string, string> = {
-  strength: 'Kraft',
-  powerlifting: 'Powerlifting',
-  'olympic weightlifting': 'Gewichtheben',
-  strongman: 'Strongman',
-  plyometrics: 'Plyometrie',
-  stretching: 'Dehnen',
-  cardio: 'Cardio',
+  strength: t('Kraft'),
+  powerlifting: t('Powerlifting'),
+  'olympic weightlifting': t('Gewichtheben'),
+  strongman: t('Strongman'),
+  plyometrics: t('Plyometrie'),
+  stretching: t('Dehnen'),
+  cardio: t('Cardio'),
 }
 
 export const LEVEL_LABELS: Record<string, string> = {
-  beginner: 'Anfänger',
-  intermediate: 'Fortgeschritten',
-  expert: 'Experte',
+  beginner: t('Anfänger'),
+  intermediate: t('Fortgeschritten'),
+  expert: t('Experte'),
 }
 
 const STRENGTH_CATEGORIES = new Set(['strength', 'powerlifting', 'olympic weightlifting', 'strongman'])
@@ -201,13 +202,13 @@ export function buildExerciseMap(custom: Exercise[]): Map<string, Exercise> {
   return map
 }
 
-export const exerciseName = (map: Map<string, Exercise>, id: string) => map.get(id)?.name ?? 'Unbekannte Übung'
+export const exerciseName = (map: Map<string, Exercise>, id: string) => map.get(id)?.name ?? t('Unbekannte Übung')
 
 let instructionsPromise: Promise<Record<string, string[]>> | null = null
 
-/** Lädt die deutschen Anleitungen erst bei Bedarf (eigener Chunk). */
+/** Lädt die Anleitungen in der gewählten Sprache erst bei Bedarf (eigener Chunk). */
 export function loadInstructions() {
-  instructionsPromise ??= import('./instructions.de.json').then(
+  instructionsPromise ??= (LANG === 'en' ? import('./instructions.en.json') : import('./instructions.de.json')).then(
     (m) => m.default as Record<string, string[]>,
   )
   return instructionsPromise

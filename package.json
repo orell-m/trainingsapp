@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint",
+    "lint": "oxlint && node scripts/check-i18n.mjs",
     "preview": "vite preview",
     "data:build": "node scripts/build-exercises.mjs",
     "data:split": "node scripts/build-exercises.mjs split"

@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ask } from '../dialogs'
@@ -16,9 +17,9 @@ const MAX_EXERCISES = 3
 /** «heute», «gestern», «vor 3 Tagen» nach Kalendertagen. */
 function ago(from: number, now: number) {
   const days = Math.round((dayStart(now) - dayStart(from)) / DAY_MS)
-  if (days <= 0) return 'heute'
-  if (days === 1) return 'gestern'
-  return `vor ${days} Tagen`
+  if (days <= 0) return t('heute')
+  if (days === 1) return t('gestern')
+  return t('vor {n} Tagen', { n: days })
 }
 
 /** Routinen als Karten mit Start-Knopf, Vorschau und Menü (Bearbeiten, Duplizieren, Verschieben, Löschen). */
@@ -42,52 +43,52 @@ export function RoutineList({ templates }: { templates: Template[] }) {
     return m
   }, [workouts])
 
-  const duplicate = (t: Template) =>
+  const duplicate = (tpl: Template) =>
     saveTemplate({
-      ...t,
+      ...tpl,
       id: uid(),
-      name: `${t.name} (Kopie)`,
-      exercises: cloneExercises(t.exercises),
+      name: `${tpl.name} (${t('Kopie')})`,
+      exercises: cloneExercises(tpl.exercises),
       createdAt: Date.now(),
       updatedAt: Date.now(),
     })
 
   return (
     <>
-      {templates.map((t) => {
-        const last = lastDone.get(t.id)
-        const shown = t.exercises.slice(0, MAX_EXERCISES)
-        const more = t.exercises.length - shown.length
+      {templates.map((tpl) => {
+        const last = lastDone.get(tpl.id)
+        const shown = tpl.exercises.slice(0, MAX_EXERCISES)
+        const more = tpl.exercises.length - shown.length
         return (
-          <article key={t.id} className="card clickable routine-card" onClick={() => setPreviewFor(t)}>
+          <article key={tpl.id} className="card clickable routine-card" onClick={() => setPreviewFor(tpl)}>
             <div className="card-head">
-              <h3>{t.name}</h3>
+              <h3>{tpl.name}</h3>
               <div className="card-actions">
                 <button
                   className="icon-btn"
-                  aria-label="Routinenoptionen"
+                  aria-label={t('Routinenoptionen')}
                   onClick={(e) => {
                     e.stopPropagation()
-                    setMenuFor(t)
+                    setMenuFor(tpl)
                   }}
                 >
                   •••
                 </button>
                 <button
                   className="play-btn"
-                  aria-label={`${t.name} starten`}
+                  aria-label={t('{name} starten', { name: tpl.name })}
                   onClick={(e) => {
                     e.stopPropagation()
-                    start(t.id)
+                    start(tpl.id)
                   }}
                 >
                   <Icon name="play" size={20} filled />
                 </button>
               </div>
             </div>
-            <p className="muted routine-last">{last ? `zuletzt: ${ago(last, now)}` : 'noch nie gemacht'}</p>
-            {t.exercises.length === 0 ? (
-              <p className="muted">Keine Übungen</p>
+            <p className="muted routine-last">{last ? t('zuletzt: {when}', { when: ago(last, now) }) : t('noch nie gemacht')}</p>
+            {tpl.exercises.length === 0 ? (
+              <p className="muted">{t('Keine Übungen')}</p>
             ) : (
               <ul className="routine-list">
                 {shown.map((e) => (
@@ -95,7 +96,7 @@ export function RoutineList({ templates }: { templates: Template[] }) {
                     {e.sets.length} × {exerciseName(exMap, e.exerciseId)}
                   </li>
                 ))}
-                {more > 0 && <li className="muted">+{more} weitere</li>}
+                {more > 0 && <li className="muted">{t('+{n} weitere', { n: more })}</li>}
               </ul>
             )}
           </article>
@@ -119,14 +120,14 @@ export function RoutineList({ templates }: { templates: Template[] }) {
           title={menuFor.name}
           onClose={() => setMenuFor(null)}
           actions={[
-            { label: 'Bearbeiten', onClick: () => nav(`/routine/${menuFor.id}`) },
-            { label: 'Duplizieren', onClick: () => duplicate(menuFor) },
-            { label: 'In Ordner verschieben …', onClick: () => setMoveFor(menuFor) },
+            { label: t('Bearbeiten'), onClick: () => nav(`/routine/${menuFor.id}`) },
+            { label: t('Duplizieren'), onClick: () => duplicate(menuFor) },
+            { label: t('In Ordner verschieben …'), onClick: () => setMoveFor(menuFor) },
             {
-              label: 'Löschen',
+              label: t('Löschen'),
               danger: true,
               onClick: async () => {
-                if (await ask(`Routine „${menuFor.name}“ löschen?`, { confirmLabel: 'Löschen', danger: true }))
+                if (await ask(t('Routine „{name}“ löschen?', { name: menuFor.name }), { confirmLabel: t('Löschen'), danger: true }))
                   deleteTemplate(menuFor.id)
               },
             },
@@ -136,7 +137,7 @@ export function RoutineList({ templates }: { templates: Template[] }) {
 
       {moveFor && (
         <Sheet
-          title={`„${moveFor.name}“ verschieben nach`}
+          title={t('„{name}“ verschieben nach', { name: moveFor.name })}
           onClose={() => setMoveFor(null)}
           actions={[
             ...folders.map((f) => ({
@@ -144,7 +145,7 @@ export function RoutineList({ templates }: { templates: Template[] }) {
               selected: moveFor.folderId === f.id,
               onClick: () => moveTemplate(moveFor.id, f.id),
             })),
-            { label: 'Ohne Ordner', selected: !moveFor.folderId, onClick: () => moveTemplate(moveFor.id, null) },
+            { label: t('Ohne Ordner'), selected: !moveFor.folderId, onClick: () => moveTemplate(moveFor.id, null) },
           ]}
         />
       )}

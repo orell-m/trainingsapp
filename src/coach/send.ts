@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import Anthropic from '@anthropic-ai/sdk'
 import { useStore } from '../store'
 import { createClient, COACH_MODEL } from './client'
@@ -44,7 +45,7 @@ function runToolBlock(block: Anthropic.Beta.BetaToolUseBlock): Anthropic.Beta.Be
     const content = runTool(block.name, block.input, useStore.getState())
     return { type: 'tool_result', tool_use_id: block.id, content }
   } catch (e) {
-    const content = e instanceof Error ? e.message : 'Unbekannter Fehler im Werkzeug.'
+    const content = e instanceof Error ? e.message : t('Unbekannter Fehler im Werkzeug.')
     return { type: 'tool_result', tool_use_id: block.id, content, is_error: true }
   }
 }
@@ -100,8 +101,8 @@ export function askCoach(messages: CoachMessage[], context: string, { onText, on
       const text = textOf(response.content)
       if (text) texts.push(text)
 
-      if (response.stop_reason === 'refusal') note = 'Der Coach kann darauf nicht antworten'
-      else if (response.stop_reason === 'max_tokens') note = 'Die Antwort wurde abgeschnitten (Längenlimit erreicht)'
+      if (response.stop_reason === 'refusal') note = t('Der Coach kann darauf nicht antworten')
+      else if (response.stop_reason === 'max_tokens') note = t('Die Antwort wurde abgeschnitten (Längenlimit erreicht)')
       if (response.stop_reason !== 'tool_use') break
 
       // Alle Werkzeuge dieser Runde ausführen, alle Ergebnisse in EINER user-Nachricht zurück.

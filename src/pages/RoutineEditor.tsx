@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ask } from '../dialogs'
@@ -46,7 +47,7 @@ export function RoutineEditor() {
     allowLeave()
     saveTemplate({
       ...draft,
-      name: draft.name.trim() || 'Neue Routine',
+      name: draft.name.trim() || t('Neue Routine'),
       note: draft.note?.trim() || undefined,
       location: draft.location?.trim() || undefined,
       updatedAt: Date.now(),
@@ -57,18 +58,18 @@ export function RoutineEditor() {
   return (
     <div className="page full">
       <header className="topbar">
-        <button className="icon-btn close" aria-label="Schliessen" onClick={close}>
+        <button className="icon-btn close" aria-label={t('Schliessen')} onClick={close}>
           ✕
         </button>
-        <div className="topbar-title">{existing ? 'Routine bearbeiten' : 'Neue Routine'}</div>
+        <div className="topbar-title">{existing ? t('Routine bearbeiten') : t('Neue Routine')}</div>
         <button className="btn-primary" onClick={save}>
-          Speichern
+          {t('Speichern')}
         </button>
       </header>
 
       <input
         className="title-input"
-        placeholder="Name der Routine"
+        placeholder={t('Name der Routine')}
         value={draft.name}
         autoFocus={!existing}
         onChange={(e) => setDraft({ ...draft, name: e.target.value })}
@@ -81,7 +82,7 @@ export function RoutineEditor() {
       />
 
       {draft.exercises.length === 0 && (
-        <p className="empty">Füge Übungen hinzu, um die Routine aufzubauen.</p>
+        <p className="empty">{t('Füge Übungen hinzu, um die Routine aufzubauen.')}</p>
       )}
 
       <ExerciseList
@@ -92,20 +93,20 @@ export function RoutineEditor() {
       />
 
       <button className="btn-accent-soft wide" onClick={() => setPicker(true)}>
-        + Übung hinzufügen
+        {t('+ Übung hinzufügen')}
       </button>
 
       {existing && (
         <button
           className="btn-danger-soft wide"
           onClick={async () => {
-            if (!(await ask(`Routine „${existing.name}“ löschen?`, { confirmLabel: 'Löschen', danger: true }))) return
+            if (!(await ask(t('Routine „{name}“ löschen?', { name: existing.name }), { confirmLabel: t('Löschen'), danger: true }))) return
             allowLeave()
             deleteTemplate(existing.id)
             nav(home)
           }}
         >
-          Routine löschen
+          {t('Routine löschen')}
         </button>
       )}
 

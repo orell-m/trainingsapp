@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useMemo, useState } from 'react'
 import { EQUIPMENT_LABELS, MUSCLES, isStrength } from '../data/exercises'
 import { useLibrary } from '../store'
@@ -68,14 +69,14 @@ export function ExercisePicker({ onAdd, onClose, single }: Props) {
     <div className="modal">
       <header className="topbar">
         <button className="text-btn" onClick={onClose}>
-          Abbrechen
+          {t('Abbrechen')}
         </button>
-        <div className="topbar-title">{single ? 'Übung ersetzen' : 'Übung hinzufügen'}</div>
+        <div className="topbar-title">{single ? t('Übung ersetzen') : t('Übung hinzufügen')}</div>
         {single ? (
           <span className="topbar-spacer" />
         ) : (
           <button className="btn-primary" disabled={!selected.length} onClick={() => onAdd(selected)}>
-            Hinzufügen{selected.length ? ` (${selected.length})` : ''}
+            {t('Hinzufügen')}{selected.length ? ` (${selected.length})` : ''}
           </button>
         )}
       </header>
@@ -84,19 +85,19 @@ export function ExercisePicker({ onAdd, onClose, single }: Props) {
         <input
           className="search"
           type="search"
-          placeholder={`${all.length} Übungen durchsuchen`}
+          placeholder={t('{n} Übungen durchsuchen', { n: all.length })}
           value={query}
           onChange={(e) => resetting(setQuery)(e.target.value)}
         />
         <div className="chips">
           {['Alle', ...MUSCLES].map((m) => (
             <button key={m} className={`chip${muscle === m ? ' on' : ''}`} onClick={() => resetting(setMuscle)(m)}>
-              {m}
+              {t(m)}
             </button>
           ))}
         </div>
         <div className="chips">
-          {[['alle', 'Alles Equipment'], ...equipmentOptions].map(([k, label]) => (
+          {[['alle', t('Alles Equipment')], ...equipmentOptions].map(([k, label]) => (
             <button
               key={k}
               className={`chip small${equipment === k ? ' on' : ''}`}
@@ -108,13 +109,13 @@ export function ExercisePicker({ onAdd, onClose, single }: Props) {
         </div>
         <label className="toggle">
           <input type="checkbox" checked={strengthOnly} onChange={(e) => resetting(setStrengthOnly)(e.target.checked)} />
-          Nur Kraftübungen (ohne Dehnen, Cardio, Plyometrie)
+          {t('Nur Kraftübungen (ohne Dehnen, Cardio, Plyometrie)')}
         </label>
       </div>
 
       <div className="picker-list">
         <button className="picker-create" onClick={() => setCreating(true)}>
-          + Eigene Übung erstellen
+          {t('+ Eigene Übung erstellen')}
         </button>
 
         {filtered.slice(0, limit).map((e) => {
@@ -126,14 +127,14 @@ export function ExercisePicker({ onAdd, onClose, single }: Props) {
                 <span className="picker-text">
                   <strong>{e.name}</strong>
                   <small>
-                    {e.muscle}
+                    {t(e.muscle)}
                     {e.equipment ? ` · ${EQUIPMENT_LABELS[e.equipment] ?? e.equipment}` : ''}
-                    {e.custom ? ' · eigene' : ''}
+                    {e.custom ? ` · ${t('eigene')}` : ''}
                   </small>
                 </span>
                 {idx >= 0 && <span className="pick-no">{idx + 1}</span>}
               </button>
-              <button className="info-btn" aria-label="Details anzeigen" onClick={() => setDetail(e.id)}>
+              <button className="info-btn" aria-label={t('Details anzeigen')} onClick={() => setDetail(e.id)}>
                 i
               </button>
             </div>
@@ -142,10 +143,10 @@ export function ExercisePicker({ onAdd, onClose, single }: Props) {
 
         {filtered.length > limit && (
           <button className="btn-secondary wide" onClick={() => setLimit((l) => l + PAGE)}>
-            Mehr anzeigen ({filtered.length - limit} weitere)
+            {t('Mehr anzeigen ({n} weitere)', { n: filtered.length - limit })}
           </button>
         )}
-        {filtered.length === 0 && <p className="empty">Keine Übung gefunden.</p>}
+        {filtered.length === 0 && <p className="empty">{t('Keine Übung gefunden.')}</p>}
       </div>
 
       {detail && <ExerciseDetail exerciseId={detail} onClose={() => setDetail(null)} />}

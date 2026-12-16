@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { Icon, type IconName } from './Icon'
 
 export interface SheetAction {
@@ -47,7 +48,7 @@ export function Sheet({ title, actions, onClose }: Props) {
           ))}
         </div>
         <button className="sheet-btn cancel" onClick={onClose}>
-          Abbrechen
+          {t('Abbrechen')}
         </button>
       </div>
     </div>

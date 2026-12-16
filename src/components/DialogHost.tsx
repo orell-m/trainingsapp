@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useDialog } from '../dialogs'
 
 /** Zeigt die Dialoge aus dialogs.ts an. Einmal in der App einbinden. */
@@ -11,7 +12,7 @@ export function DialogHost() {
         <div className="dialog-actions">
           {d.cancellable && (
             <button className="btn-secondary" onClick={() => d.resolve(false)}>
-              {d.cancelLabel ?? 'Abbrechen'}
+              {d.cancelLabel ?? t('Abbrechen')}
             </button>
           )}
           <button className={d.danger ? 'btn-danger' : 'btn-primary'} autoFocus onClick={() => d.resolve(true)}>

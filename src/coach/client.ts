@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import Anthropic from '@anthropic-ai/sdk'
 import { getApiKey } from './apiKey'
 
@@ -7,7 +8,7 @@ export const COACH_MODEL = 'claude-opus-5-5'
 /** Wird geworfen, wenn noch kein API-Schlüssel hinterlegt ist. */
 export class MissingApiKeyError extends Error {
   constructor() {
-    super('Kein API-Schlüssel hinterlegt')
+    super(t('Kein API-Schlüssel hinterlegt'))
     this.name = 'MissingApiKeyError'
   }
 }
@@ -24,12 +25,12 @@ export function createClient(): Anthropic {
 
 /** Verständliche deutsche Meldung zu einem Fehler beim Aufruf der API. */
 export function coachErrorMessage(error: unknown): string {
-  if (error instanceof MissingApiKeyError) return 'Kein API-Schlüssel hinterlegt'
-  if (error instanceof Anthropic.APIUserAbortError) return 'Abgebrochen'
-  if (error instanceof Anthropic.AuthenticationError) return 'API-Schlüssel ungültig'
-  if (error instanceof Anthropic.RateLimitError) return 'Zu viele Anfragen, kurz warten'
+  if (error instanceof MissingApiKeyError) return t('Kein API-Schlüssel hinterlegt')
+  if (error instanceof Anthropic.APIUserAbortError) return t('Abgebrochen')
+  if (error instanceof Anthropic.AuthenticationError) return t('API-Schlüssel ungültig')
+  if (error instanceof Anthropic.RateLimitError) return t('Zu viele Anfragen, kurz warten')
   // Auch das Zeitlimit (APIConnectionTimeoutError) ist eine Verbindungsstörung.
-  if (error instanceof Anthropic.APIConnectionError) return 'Keine Verbindung'
-  if (error instanceof Anthropic.APIError) return `Fehler ${error.status ?? ''}: ${error.message}`.replace('Fehler :', 'Fehler:')
-  return 'Unbekannter Fehler'
+  if (error instanceof Anthropic.APIConnectionError) return t('Keine Verbindung')
+  if (error instanceof Anthropic.APIError) return `${t('Fehler')} ${error.status ?? ''}: ${error.message}`.replace(' :', ':')
+  return t('Unbekannter Fehler')
 }
