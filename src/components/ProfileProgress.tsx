@@ -46,7 +46,7 @@ export function ProfileProgress({ now }: { now: number }) {
       {info && (
         <p className="info-text">
           {t(
-            'Pro Training zählt bei Übungen mit Gewicht das beste geschätzte 1RM, sonst die meisten Wiederholungen in einem Satz. Jeder Griff zählt als eigene Übung. Progression: der beste Wert der letzten 2 Trainings im Vergleich zum besten Wert der letzten 2 Trainings vor dem Zeitraum, für die Übungen der letzten 10 Trainings. Stillstand: in den letzten 4 Trainings mehr als 0,5 % über dem früheren Bestwert kam nicht vor (ab 5 Trainings, zuletzt in den letzten 2 Monaten gemacht).',
+            'Pro Training zählt bei Übungen mit Gewicht das beste geschätzte 1RM, sonst die meisten Wiederholungen in einem Satz. Jeder Griff zählt als eigene Übung. Progression: der beste Wert der letzten 2 Trainings im Vergleich zum besten Wert der letzten 2 Trainings vor dem Zeitraum, für die Übungen der letzten 10 Trainings. Stillstand: in den letzten 4 Trainings mehr als 0,5 % über dem früheren Bestwert kam nicht vor (ab 5 Trainings, davon mindestens 3 in den letzten 2 Monaten).',
           )}
         </p>
       )}

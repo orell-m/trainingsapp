@@ -60,8 +60,9 @@ const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + 
 const STALL_SESSIONS = 4
 /** Mindestens so viele Einheiten, damit es etwas zum Vergleichen gibt. */
 const STALL_MIN_SESSIONS = 5
-/** Stillstand nur bei Übungen, die in den letzten 2 Monaten gemacht wurden. */
-const STALL_MAX_AGE_DAYS = 61
+/** Stillstand nur bei Übungen, die in den letzten 2 Monaten mehr als 2-mal gemacht wurden. */
+const STALL_RECENT_DAYS = 61
+const STALL_MIN_RECENT = 3
 /** Bis 0.5 % über dem früheren Bestwert zählt nicht als neuer Bestwert. */
 const STALL_TOLERANCE = 1.005
 
@@ -80,7 +81,7 @@ export function stagnation(workouts: Workout[], exMap: Map<string, Exercise>, no
   const result: Stall[] = []
   for (const s of seriesOf(done, done, exMap)) {
     if (s.units.length < STALL_MIN_SESSIONS) continue
-    if (now - s.units[s.units.length - 1].date > STALL_MAX_AGE_DAYS * DAY_MS) continue
+    if (s.units.filter((u) => now - u.date <= STALL_RECENT_DAYS * DAY_MS).length < STALL_MIN_RECENT) continue
     const recent = s.units.slice(-STALL_SESSIONS)
     const best = bestOf(s.units.slice(0, -STALL_SESSIONS))
     if (bestOf(recent) > best * STALL_TOLERANCE) continue
