@@ -72,10 +72,12 @@ export interface Stall extends ExerciseRef {
   best: number
   /** Datum der ersten der letzten 4 Einheiten. */
   since: number
+  /** Datum der letzten Einheit. */
+  last: number
   sessions: number
 }
 
-/** Übungen ohne neuen Bestwert in den letzten 4 Einheiten, längster Stillstand zuerst. */
+/** Übungen ohne neuen Bestwert in den letzten 4 Einheiten, zuletzt trainierte zuerst. */
 export function stagnation(workouts: Workout[], exMap: Map<string, Exercise>, now: number): Stall[] {
   const done = finished(workouts)
   const result: Stall[] = []
@@ -85,9 +87,10 @@ export function stagnation(workouts: Workout[], exMap: Map<string, Exercise>, no
     const recent = s.units.slice(-STALL_SESSIONS)
     const best = bestOf(s.units.slice(0, -STALL_SESSIONS))
     if (bestOf(recent) > best * STALL_TOLERANCE) continue
-    result.push({ exerciseId: s.exerciseId, grip: s.grip, kind: s.kind, best, since: recent[0].date, sessions: STALL_SESSIONS })
+    result.push({ exerciseId: s.exerciseId, grip: s.grip, kind: s.kind, best, since: recent[0].date, last: recent[recent.length - 1].date, sessions: STALL_SESSIONS })
   }
-  return result.sort((a, b) => a.since - b.since)
+  // Gleiches Datum (selbes Training): längster Stillstand zuerst.
+  return result.sort((a, b) => b.last - a.last || a.since - b.since)
 }
 
 /** Aus so vielen letzten Trainings stammt die Übungsmenge der Progression. */
