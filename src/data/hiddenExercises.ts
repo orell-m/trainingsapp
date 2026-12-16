@@ -375,7 +375,6 @@ const GROUPS: Record<string, string[]> = {
     'Lying_Supine_Dumbbell_Curl',
     'Lying_Triceps_Press',
     'Middle_Back_Shrug',
-    'Mixed_Grip_Chin',
     'Narrow_Stance_Hack_Squats',
     'Narrow_Stance_Leg_Press',
     'Narrow_Stance_Squats',
@@ -487,7 +486,6 @@ const GROUPS: Record<string, string[]> = {
     'Tuck_Crunch',
     'Two-Arm_Dumbbell_Preacher_Curl',
     'Upright_Row_-_With_Bands',
-    'V-Bar_Pullup',
     'Weighted_Bench_Dip',
     'Weighted_Crunches',
     'Wide-Grip_Barbell_Bench_Press',
@@ -500,6 +498,9 @@ const GROUPS: Record<string, string[]> = {
   ],
   // Zusammengeführt: nur der Griff war anders (siehe variants.ts)
   merged: [
+    'Mixed_Grip_Chin',
+    'Reverse_Grip_Bent-Over_Rows',
+    'V-Bar_Pullup',
     'Cable_Hammer_Curls_-_Rope_Attachment',
     'Close-Grip_Front_Lat_Pulldown',
     'Reverse_Grip_Triceps_Pushdown',

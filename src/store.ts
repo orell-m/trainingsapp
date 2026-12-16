@@ -400,7 +400,7 @@ export const useStore = create<State>()(
     }),
     {
       name: 'trainingsapp',
-      version: 10,
+      version: 11,
       migrate: (persisted, version) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const s = persisted as any
@@ -460,8 +460,9 @@ export const useStore = create<State>()(
           // v8 → v9: Einstellungen (Farbschema, Sprache, Einheiten, Aufwärmen, Ton).
           s.settings = parseSettings(s.settings)
         }
-        if (version < 10) {
+        if (version < 11) {
           // v9 → v10: Varianten, die sich nur im Griff unterscheiden, sind zu einer Übung mit Griff zusammengeführt.
+          // v10 → v11: dazu Klimmzüge und Rudern. Der Schritt ist wiederholbar und nimmt alle MERGED_IDS.
           const fix = (w: { exercises: ExerciseEntry[] }) => ({ ...w, exercises: w.exercises.map(migrateMergedEntry) })
           s.templates = (s.templates ?? []).map(fix)
           s.workouts = (s.workouts ?? []).map(fix)

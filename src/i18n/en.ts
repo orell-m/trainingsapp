@@ -547,4 +547,9 @@ export const en: Record<string, string> = {
   'Griff: {grip}': 'Grip: {grip}',
   'Griff wählen': 'Choose grip',
   'Ohne Angabe': 'Not specified',
+  'Obergriff, breit': 'Overhand, wide',
+  'Obergriff, schulterbreit': 'Overhand, shoulder width',
+  'Untergriff': 'Underhand',
+  'Parallelgriff': 'Neutral grip',
+  'Mischgriff': 'Mixed grip',
 }
