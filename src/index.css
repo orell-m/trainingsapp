@@ -3295,3 +3295,21 @@ main.with-tabbar.no-pad {
   padding-left: var(--space-4);
   font-size: var(--fs-sm);
 }
+
+/* Profil: Hinweiskarten der Übersicht */
+.hint-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--accent-weak);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}

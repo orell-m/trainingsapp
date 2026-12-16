@@ -553,4 +553,13 @@ export const en: Record<string, string> = {
   'Parallelgriff': 'Neutral grip',
   'Mischgriff': 'Mixed grip',
   'Alle Griffe': 'All grips',
+  'Bereich': 'Section',
+  'Übersicht': 'Overview',
+  'Fortschritt': 'Progress',
+  'Muskeln': 'Muscles',
+  'Befinden': 'Wellbeing',
+  '{n} Übung im Stillstand': '{n} exercise stalled',
+  '{n} Übungen im Stillstand': '{n} exercises stalled',
+  'Ø Progression im letzten Monat: {value}': 'Avg. progression last month: {value}',
+  'Energie zuletzt Ø {value} von 5': 'Recent energy avg. {value} of 5',
 }

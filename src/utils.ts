@@ -24,6 +24,19 @@ const setsFormat = new Intl.NumberFormat(LANG === 'en' ? 'en-GB' : 'de-DE', { ma
 /** Satzzahl mit höchstens einer Nachkommastelle und Komma: 7,5 bzw. 8. */
 export const fmtSets = (n: number) => setsFormat.format(round1(n))
 
+const fixed1Format = new Intl.NumberFormat(LANG === 'en' ? 'en-GB' : 'de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const percentFormat = new Intl.NumberFormat(LANG === 'en' ? 'en-GB' : 'de-DE', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+  signDisplay: 'always',
+})
+
+/** Immer genau eine Nachkommastelle: 3,0. */
+export const fmtFixed1 = (n: number) => fixed1Format.format(n)
+
+/** Veränderung als Prozent mit Vorzeichen: 0.024 → «+2,4 %». */
+export const fmtPercent = (ratio: number) => `${percentFormat.format(ratio * 100)} %`
+
 export function fmtDuration(totalSeconds: number) {
   const s = Math.max(0, Math.round(totalSeconds))
   const h = Math.floor(s / 3600)
