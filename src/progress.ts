@@ -60,8 +60,8 @@ const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + 
 const STALL_SESSIONS = 4
 /** Mindestens so viele Einheiten, damit es etwas zum Vergleichen gibt. */
 const STALL_MIN_SESSIONS = 5
-/** Übungen, die länger nicht gemacht wurden, gelten nicht als Stillstand. */
-const STALL_MAX_AGE_DAYS = 42
+/** Stillstand nur bei Übungen, die in den letzten 2 Monaten gemacht wurden. */
+const STALL_MAX_AGE_DAYS = 61
 /** Bis 0.5 % über dem früheren Bestwert zählt nicht als neuer Bestwert. */
 const STALL_TOLERANCE = 1.005
 
