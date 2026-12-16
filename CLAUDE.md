@@ -1,6 +1,6 @@
 # Trainingsapp: Anweisungen für Claude
 
-Antworten auf Deutsch. Texte in der App in Schweizer Schreibung (ss statt ß, z. B. „Schliessen“, „Gesäss“).
+Antworten auf Deutsch. Texte in der App in Schweizer Schreibung (ss statt ß, z. B. „Schliessen“, „Gesäss“). Jeden sichtbaren Text als `t('…')` schreiben und die englische Fassung in `src/i18n/en.ts` ergänzen.
 
 ## Git und GitHub
 
@@ -10,7 +10,7 @@ Antworten auf Deutsch. Texte in der App in Schweizer Schreibung (ss statt ß, z.
 
 ## Projekt
 
-Siehe [README.md](README.md) für Aufbau und Befehle. Die Dateien `src/data/exercises.generated.json` und `src/data/instructions.de.json` sind generiert und werden nicht von Hand geändert.
+Siehe [README.md](README.md) für Aufbau und Befehle. Die Dateien `src/data/exercises.generated.json`, `src/data/instructions.de.json` und `src/data/instructions.en.json` sind generiert und werden nicht von Hand geändert.
 
 ## Aus Fehlern lernen
 
@@ -26,3 +26,5 @@ Wenn Claude beim Programmieren einen Fehler macht und ihn bemerkt (beim Testen, 
 - **Typumwandlung mit spitzen Klammern:** `<T>[...]` ist wegen `erasableSyntaxOnly` verboten. Immer `[...] as T` schreiben.
 - **`sed -E` mit `\b` auf macOS:** BSD-sed kennt keine Wortgrenzen, die Ersetzung lief still ins Leere. Für Regex-Ersetzungen `perl -pi -e` verwenden und das Ergebnis mit `grep` prüfen.
 - **Echte Daten im eingebauten Browser verloren:** Die Trainingsdaten lagen nur im eingebauten Browser der Claude-App (localhost:5173). Beim automatischen Update-Neustart am 11.12.2026 wurde dessen Speicher geleert, und die Sicherungen in `sessionStorage` gingen mit verloren. Der eingebaute Browser ist nur zum Testen da: Vor Tests mit echten Daten einen Export als Datei auf die Festplatte legen (nicht ins Repository) und den User darauf hinweisen, die App in seinem eigenen Browser zu benutzen.
+- **Feste Einheit in der Anzeige:** Die Kopfzeile im Training zeigte fest «kg», und in Pfund umgerechnete Werte erschienen als «176.37». Gewichte immer mit der eingestellten Einheit über `fmtWeight` bzw. `toUnit` ausgeben.
+- **Hook nach frühem `return`:** Hooks immer oben in der Komponente aufrufen, vor jedem `return`.
