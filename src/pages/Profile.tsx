@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { BarChart } from '../components/BarChart'
 import { GoalSection } from '../components/GoalSection'
 import { Icon } from '../components/Icon'
 import { Segmented } from '../components/Segmented'
+import { t } from '../i18n'
 import {
   dayStart,
   groupsIn,
@@ -113,6 +115,9 @@ export function Profile() {
   return (
     <div className="page">
       <div className="profile-head">
+        <Link className="icon-btn settings-link" to="/einstellungen" aria-label={t('Einstellungen')}>
+          <Icon name="gear" size={22} />
+        </Link>
         {editing ? (
           <input
             className="profile-name-input"

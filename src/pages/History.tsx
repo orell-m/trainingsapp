@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ask, notice } from '../dialogs'
-import { exportAll, parseBackup } from '../backup'
+import { exportAll, importFile } from '../backup'
 import { Sheet, type SheetAction } from '../components/Sheet'
 import { computePrs } from '../prs'
 import { useExerciseMap, useStore } from '../store'
@@ -15,6 +14,7 @@ const MAX_EXERCISES = 3
 
 export function History() {
   const workouts = useStore((s) => s.workouts)
+  const defaultUnit = useStore((s) => s.settings.unit)
   const exMap = useExerciseMap()
   const nav = useNavigate()
   const prs = useMemo(() => computePrs(workouts), [workouts])
@@ -34,23 +34,6 @@ export function History() {
     return groups
   }, [workouts])
 
-
-  const importFile = async (file: File | undefined) => {
-    if (!file) return
-    try {
-      const data = parseBackup(await file.text())
-      const n = data.workouts.length
-      const ok = await ask(
-        `${n} Training(s) und ${data.templates.length} Routine(n) gefunden. Zu deinen Daten hinzufügen? Vorhandene bleiben unverändert.`,
-        { confirmLabel: 'Hinzufügen' },
-      )
-      if (!ok) return
-      const added = useStore.getState().importData(data)
-      await notice(`${added.workouts} Training(s) und ${added.templates} Routine(n) hinzugefügt.`)
-    } catch (e) {
-      await notice(e instanceof Error ? e.message : 'Import fehlgeschlagen.')
-    }
-  }
 
   const menuActions: SheetAction[] = [
     { label: 'Exportieren', onClick: exportAll },
@@ -85,7 +68,7 @@ export function History() {
           </h2>
           {m.items.map((w) => {
             const sets = w.exercises.reduce((n, e) => n + e.sets.length, 0)
-            const unit = w.unit ?? 'kg'
+            const unit = w.unit ?? defaultUnit
             const wPrs = prs.get(w.id)
             const r = w.review
             const shown = w.exercises.slice(0, MAX_EXERCISES)

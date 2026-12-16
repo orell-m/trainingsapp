@@ -24,6 +24,7 @@ export function WorkoutEditor() {
   const { id } = useParams()
   const original = useStore((s) => s.workouts.find((w) => w.id === id))
   const updateWorkout = useStore((s) => s.updateWorkout)
+  const defaultUnit = useStore((s) => s.settings.unit)
   const deleteWorkout = useStore((s) => s.deleteWorkout)
   const nav = useNavigate()
   const allWorkouts = useStore((s) => s.workouts)
@@ -124,7 +125,7 @@ export function WorkoutEditor() {
       <div className="stats">
         <div>
           <small>Volumen</small>
-          {fmtWeight(volume(doneOnly(draft.exercises)), draft.unit ?? 'kg')}
+          {fmtWeight(volume(doneOnly(draft.exercises)), draft.unit ?? defaultUnit)}
         </div>
         <div>
           <small>Sets</small>

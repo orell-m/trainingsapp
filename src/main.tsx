@@ -3,6 +3,13 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { useStore } from './store'
+import { applyTheme } from './theme'
+
+applyTheme(useStore.getState().settings.theme)
+useStore.subscribe((s, prev) => {
+  if (s.settings.theme !== prev.settings.theme) applyTheme(s.settings.theme)
+})
 
 // Bittet den Browser, die lokalen Daten nicht automatisch zu löschen (wichtig v. a. auf iOS).
 void navigator.storage?.persist?.()

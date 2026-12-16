@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { useStore } from '../store'
 import type { RestTimer } from '../types'
-import { beep, fmtDuration, fmtRest, useNow } from '../utils'
+import { restSignal } from '../sound'
+import { fmtDuration, fmtRest, useNow } from '../utils'
 
 /** Trennlinie zwischen zwei Sets mit Pausenzeit; zeigt den Countdown, wenn diese Pause läuft. */
 export function RestSeparator({
@@ -64,7 +65,7 @@ export function RestWatcher() {
       () => {
         // Erst beim Auslösen prüfen: War die App im Hintergrund, feuert der Timer verspätet,
         // dann soll kein Ton mehr kommen.
-        if (Date.now() - rest.endsAt < 5000) beep()
+        if (Date.now() - rest.endsAt < 5000) restSignal()
         stop()
       },
       Math.max(0, rest.endsAt - Date.now()),

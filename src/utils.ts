@@ -44,7 +44,7 @@ export const TYPE_SUFFIX = { normal: '', warmup: ' (W)', failure: ' (F)', drop: 
 /** Kurzform für die Spalte «Vorherige»: «76.5×10», ohne Einheit (steht in der Spaltenüberschrift). */
 export function fmtSetShort(s: SetEntry, unit: WeightUnit = 'kg') {
   if (s.seconds != null) return `${fmtSeconds(s.seconds)}${TYPE_SUFFIX[s.type]}`
-  const w = s.weight != null ? `${fmtNum(unit === 'lbs' ? s.weight * LBS_PER_KG : s.weight)}×` : ''
+  const w = s.weight != null ? `${fmtNum(unit === 'lbs' ? round1(s.weight * LBS_PER_KG) : s.weight)}×` : ''
   return `${w}${s.reps ?? '–'}${TYPE_SUFFIX[s.type]}`
 }
 
@@ -106,34 +106,4 @@ export function useNow(intervalMs: number | null) {
     return () => clearInterval(id)
   }, [intervalMs])
   return now
-}
-
-// --- Ton am Ende der Pause -------------------------------------------------
-// iOS erlaubt Audio nur nach einer Nutzeraktion, daher wird der AudioContext
-// beim Abhaken eines Sets "entsperrt".
-let audioCtx: AudioContext | null = null
-
-export function unlockAudio() {
-  try {
-    audioCtx ??= new AudioContext()
-    if (audioCtx.state === 'suspended') void audioCtx.resume()
-  } catch {
-    /* kein Audio verfügbar */
-  }
-}
-
-export function beep() {
-  if (!audioCtx) return
-  const ctx = audioCtx
-  ;[0, 0.25, 0.5].forEach((offset) => {
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.frequency.value = 880
-    gain.gain.setValueAtTime(0.25, ctx.currentTime + offset)
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.18)
-    osc.connect(gain).connect(ctx.destination)
-    osc.start(ctx.currentTime + offset)
-    osc.stop(ctx.currentTime + offset + 0.2)
-  })
-  navigator.vibrate?.([200, 100, 200])
 }

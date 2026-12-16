@@ -12,11 +12,13 @@ import { computePrs, type Pr } from '../prs'
 import type { WeightUnit, WorkoutReview } from '../types'
 import { newExercise, templateDiffers, usePrevious, useStore } from '../store'
 import { Elapsed } from '../components/Elapsed'
-import { doneOnly, fmtNum, volume } from '../utils'
+import { doneOnly, volume } from '../utils'
+import { fmtWeight } from '../weights'
 
 export function ActiveWorkout() {
   const active = useStore((s) => s.active)
   const rest = useStore((s) => s.rest)
+  const defaultUnit = useStore((s) => s.settings.unit)
   const templates = useStore((s) => s.templates)
   const updateActive = useStore((s) => s.updateActive)
   const finishWorkout = useStore((s) => s.finishWorkout)
@@ -136,7 +138,7 @@ export function ActiveWorkout() {
       />
 
       <div className="summary-line">
-        <Elapsed since={active.startedAt} /> · {fmtNum(doneVolume)} kg · {doneSets.length}/{allSets.length} Sets
+        <Elapsed since={active.startedAt} /> · {fmtWeight(doneVolume, active.unit ?? defaultUnit)} · {doneSets.length}/{allSets.length} Sets
       </div>
 
       <button className="details-toggle" aria-expanded={details} onClick={() => setDetails((v) => !v)}>

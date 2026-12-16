@@ -77,41 +77,45 @@
 }
 
 /* Dunkelmodus: folgt der Systemeinstellung, überschreibt nur die Farbwerte */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --accent: #5aaef8;
-    --accent-fill: #2f86e0;
-    --accent-weak: #14283d;
-    --accent-soft: #1d3c5c;
-    --text: #f2f2f7;
-    --text-soft: #d1d1d6;
-    --muted: #98989f;
-    --faint: #636366;
-    --faint-2: #48484a;
-    --pill: #2c2c2e;
-    --pill-light: #242426;
-    --border: #38383a;
-    --bg: #1c1c1e;
-    --bg-page: #000;
-    --done: #12301b;
-    --done-strong: #30d158;
-    --done-text: #5bdc7f;
-    --red: #ff6961;
-    --red-weak: #3a1816;
-    --orange: #ffb340;
-    --orange-weak: #3a2a10;
-    --purple: #a78bfa;
-    --purple-weak: #2a2140;
-    --field-border: rgba(235, 235, 245, 0.22);
-    --shadow-card: 0 0 0 transparent;
-    --glass: rgba(28, 28, 30, 0.78);
-    --hairline: rgba(235, 235, 245, 0.14);
-    --scrim: rgba(0, 0, 0, 0.6);
-    --note-bg: #3a3112;
-    --note-text: #f0c75a;
-    --note-ink: #f5dc8a;
-    --pr-bg: #3a3112;
-  }
+/* Hell oder dunkel setzt src/theme.ts (Einstellung bzw. System). */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --accent: #5aaef8;
+  --accent-fill: #2f86e0;
+  --accent-weak: #14283d;
+  --accent-soft: #1d3c5c;
+  --text: #f2f2f7;
+  --text-soft: #d1d1d6;
+  --muted: #98989f;
+  --faint: #636366;
+  --faint-2: #48484a;
+  --pill: #2c2c2e;
+  --pill-light: #242426;
+  --border: #38383a;
+  --bg: #1c1c1e;
+  --bg-page: #000;
+  --done: #12301b;
+  --done-strong: #30d158;
+  --done-text: #5bdc7f;
+  --red: #ff6961;
+  --red-weak: #3a1816;
+  --orange: #ffb340;
+  --orange-weak: #3a2a10;
+  --purple: #a78bfa;
+  --purple-weak: #2a2140;
+  --field-border: rgba(235, 235, 245, 0.22);
+  --shadow-card: 0 0 0 transparent;
+  --glass: rgba(28, 28, 30, 0.78);
+  --hairline: rgba(235, 235, 245, 0.14);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --note-bg: #3a3112;
+  --note-text: #f0c75a;
+  --note-ink: #f5dc8a;
+  --pr-bg: #3a3112;
 }
 
 * {
@@ -3183,4 +3187,95 @@ main.with-tabbar.no-pad {
 
 .goal-dialog .row-gap .btn-danger-soft {
   grid-column: 1 / -1;
+}
+
+/* --- Einstellungen ------------------------------------------------------------ */
+
+.profile-head {
+  position: relative;
+}
+
+.profile-head:not(:has(input)) .profile-title {
+  padding-right: 56px;
+}
+
+.settings-link {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+}
+
+.profile-head:has(.profile-name-input) .settings-link {
+  display: none;
+}
+
+.settings-title {
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.settings-card > * {
+  margin: 0;
+}
+
+.settings-card .label {
+  margin-bottom: calc(-1 * var(--space-2));
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 44px;
+}
+
+.settings-row input[type='range'] {
+  flex: 1;
+  max-width: 220px;
+  accent-color: var(--accent);
+}
+
+.settings-row input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent-fill);
+}
+
+.settings-card .btn-accent-soft:disabled {
+  opacity: 0.4;
+}
+
+.warmup-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.warmup-step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.warmup-step input:not([type='checkbox']) {
+  width: 68px;
+  text-align: center;
+}
+
+.warmup-preview {
+  padding-left: var(--space-4);
+  font-size: var(--fs-sm);
 }

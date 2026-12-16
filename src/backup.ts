@@ -1,5 +1,8 @@
+import { ask, notice } from './dialogs'
+import { LANG, t } from './i18n'
 import { cleanWorkoutText } from './legacyNotes'
 import { MUSCLES, splitOldGroup } from './data/exercises'
+import { parseSettings, type Settings } from './settings'
 import { useStore } from './store'
 import { GOAL_FOCI } from './goals'
 import { DAY_MS } from './utils'
@@ -30,6 +33,9 @@ export interface BackupData {
   workouts: Workout[]
   customExercises: Exercise[]
   exercisePrefs: Record<string, ExercisePrefs>
+  /** Fehlen in Sicherungen vor der Einstellungsseite. */
+  profileName?: string
+  settings?: Settings
 }
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -59,6 +65,8 @@ function buildBackup(s: {
   workouts: Workout[]
   customExercises: Exercise[]
   exercisePrefs: Record<string, ExercisePrefs>
+  profileName: string
+  settings: Settings
 }): BackupData {
   return {
     app: 'trainingsapp',
@@ -70,6 +78,8 @@ function buildBackup(s: {
     workouts: s.workouts,
     customExercises: s.customExercises,
     exercisePrefs: s.exercisePrefs,
+    profileName: s.profileName,
+    settings: s.settings,
   }
 }
 
@@ -211,10 +221,10 @@ export function parseBackup(text: string): Omit<BackupData, 'app' | 'version' | 
   try {
     raw = JSON.parse(text)
   } catch {
-    throw new Error('Die Datei ist kein gültiges JSON.')
+    throw new Error(t('Die Datei ist kein gültiges JSON.'))
   }
-  if (!isObj(raw)) throw new Error('Die Datei hat nicht das erwartete Format.')
-  if (raw.app !== undefined && raw.app !== 'trainingsapp') throw new Error('Die Datei stammt nicht aus dieser App.')
+  if (!isObj(raw)) throw new Error(t('Die Datei hat nicht das erwartete Format.'))
+  if (raw.app !== undefined && raw.app !== 'trainingsapp') throw new Error(t('Die Datei stammt nicht aus dieser App.'))
 
   const list = (key: string) => (Array.isArray(raw[key]) ? (raw[key] as unknown[]).filter(withId) : [])
 
@@ -225,15 +235,16 @@ export function parseBackup(text: string): Omit<BackupData, 'app' | 'version' | 
     workouts: list('workouts').map(parseWorkout).filter(isSome),
     customExercises: list('customExercises').map(parseCustomExercise).filter(isSome),
     exercisePrefs: parsePrefs(raw.exercisePrefs),
+    profileName: str(raw.profileName)?.trim() || undefined,
+    settings: isObj(raw.settings) ? parseSettings(raw.settings) : undefined,
   }
 }
 
-function downloadBackup(data: BackupData) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
+export function download(content: string, type: string, filename: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }))
   const a = document.createElement('a')
   a.href = url
-  a.download = `trainingsapp-export-${new Date().toISOString().slice(0, 10)}.json`
+  a.download = filename
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
@@ -241,8 +252,31 @@ function downloadBackup(data: BackupData) {
 /** Exportiert alle Daten als Datei und merkt sich den Zeitpunkt für die Sicherungs-Erinnerung. */
 export function exportAll() {
   const s = useStore.getState()
-  downloadBackup(buildBackup(s))
+  const name = `trainingsapp-export-${new Date().toISOString().slice(0, 10)}.json`
+  download(JSON.stringify(buildBackup(s), null, 2), 'application/json', name)
   s.markBackup()
+}
+
+/** Liest eine Sicherungsdatei, fragt nach und fügt ihren Inhalt hinzu. */
+export async function importFile(file: File | undefined) {
+  if (!file) return
+  try {
+    const data = parseBackup(await file.text())
+    const ok = await ask(
+      t('{n} Training(s) und {m} Routine(n) gefunden. Zu deinen Daten hinzufügen? Vorhandene bleiben unverändert.', {
+        n: data.workouts.length,
+        m: data.templates.length,
+      }),
+      { confirmLabel: t('Hinzufügen') },
+    )
+    if (!ok) return
+    const added = useStore.getState().importData(data)
+    await notice(t('{n} Training(s) und {m} Routine(n) hinzugefügt.', { n: added.workouts, m: added.templates }))
+    // Bringt die Sicherung eine andere Sprache mit, gilt sie erst nach dem Neuladen.
+    if (useStore.getState().settings.language !== LANG) location.reload()
+  } catch (e) {
+    await notice(e instanceof Error ? e.message : t('Import fehlgeschlagen.'))
+  }
 }
 
 /** Ab so vielen Tagen ohne Export erscheint die Erinnerung; «Später» blendet sie so lange aus. */

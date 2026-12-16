@@ -17,6 +17,7 @@ import type {
 } from './types'
 import type { BackupData } from './backup'
 import { cleanWorkoutText } from './legacyNotes'
+import { DEFAULT_SETTINGS, parseSettings, type Settings } from './settings'
 import { doneOnly, uid } from './utils'
 
 export type CustomExerciseInput = Pick<Exercise, 'name' | 'muscle' | 'equipment' | 'description' | 'photoId' | 'tracking'>
@@ -52,6 +53,8 @@ interface State {
   exercisePrefs: Record<string, ExercisePrefs>
   /** Name im Profil (leer, wenn nicht gesetzt). */
   profileName: string
+  /** App-weite Einstellungen (Einstellungsseite). */
+  settings: Settings
   /** Zeitpunkt des letzten Exports (null: noch nie). */
   lastBackupAt: number | null
   /** Zeitpunkt, an dem die Sicherungs-Erinnerung zuletzt auf später verschoben wurde. */
@@ -61,6 +64,7 @@ interface State {
   snoozeBackupReminder: () => void
 
   setProfileName: (name: string) => void
+  setSettings: (patch: Partial<Settings>) => void
   /** Setzt ein neues Ziel; das bisherige aktuelle Ziel endet jetzt. */
   setGoal: (input: { focus: GoalFocus; text?: string; note?: string }) => void
   /** Ändert ein vorhandenes Ziel (Korrektur, Daten, Text). */
@@ -88,7 +92,7 @@ interface State {
   /** Ersetzt ein abgeschlossenes Training; nicht abgehakte Sets und leere Übungen fallen weg. */
   updateWorkout: (workout: Workout) => void
   /** Fügt Daten aus einer Sicherung hinzu; vorhandene IDs bleiben unverändert. */
-  importData: (data: Pick<BackupData, 'templates' | 'folders' | 'goals' | 'workouts' | 'customExercises' | 'exercisePrefs'>) => {
+  importData: (data: Omit<BackupData, 'app' | 'version' | 'exportedAt'>) => {
     templates: number
     workouts: number
   }
@@ -150,6 +154,7 @@ export const useStore = create<State>()(
       rest: null,
       exercisePrefs: {},
       profileName: '',
+      settings: DEFAULT_SETTINGS,
       lastBackupAt: null,
       backupSnoozedAt: null,
 
@@ -157,6 +162,8 @@ export const useStore = create<State>()(
       snoozeBackupReminder: () => set({ backupSnoozedAt: Date.now() }),
 
       setProfileName: (profileName) => set({ profileName }),
+
+      setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
 
       setGoal: ({ focus, text, note }) =>
         set((s) => {
@@ -356,7 +363,11 @@ export const useStore = create<State>()(
         const goals = mergedGoals.map((g, i) =>
           g.endedAt == null && i < mergedGoals.length - 1 ? { ...g, endedAt: mergedGoals[i + 1].startedAt } : g,
         )
+        // Name und Einstellungen aus der Sicherung gelten nur beim Wiederherstellen in eine leere App.
+        const empty = !s.workouts.length && !s.templates.length
         set({
+          settings: empty && data.settings ? data.settings : s.settings,
+          profileName: s.profileName || (data.profileName ?? ''),
           templates: [...s.templates, ...templates],
           folders: [...s.folders, ...folders],
           goals,
@@ -386,7 +397,7 @@ export const useStore = create<State>()(
     }),
     {
       name: 'trainingsapp',
-      version: 8,
+      version: 9,
       migrate: (persisted, version) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const s = persisted as any
@@ -441,6 +452,10 @@ export const useStore = create<State>()(
             ...e,
             muscle: splitOldGroup(e.muscle, e.name),
           }))
+        }
+        if (version < 9) {
+          // v8 → v9: Einstellungen (Farbschema, Sprache, Einheiten, Aufwärmen, Ton).
+          s.settings = parseSettings(s.settings)
         }
         return s as State
       },

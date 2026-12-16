@@ -21,6 +21,7 @@ import { FolderPage } from './pages/FolderPage'
 import { Home } from './pages/Home'
 import { Profile } from './pages/Profile'
 import { RoutineEditor } from './pages/RoutineEditor'
+import { SettingsPage } from './pages/Settings'
 import { WorkoutEditor } from './pages/WorkoutEditor'
 import { useStore } from './store'
 import { Elapsed } from './components/Elapsed'
@@ -141,6 +142,7 @@ const router = createHashRouter([
           { path: '/coach', element: <Coach /> },
         ],
       },
+      { path: '/einstellungen', element: <SettingsPage /> },
       { path: '/routine/neu', element: <RoutineEditor key="neu" /> },
       { path: '/routine/:id', element: <RoutineEditor /> },
       { path: '/training', element: <ActiveWorkout /> },

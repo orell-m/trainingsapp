@@ -3,8 +3,11 @@ import { ask, notice } from '../dialogs'
 import { exerciseName } from '../data/exercises'
 import { useExerciseMap, useStore } from '../store'
 import type { ExerciseEntry, RestTimer, SetEntry, SetType, WeightUnit } from '../types'
-import { REST_OPTIONS, fmtNum, fmtRest, fmtSetShort, matchPrevious, setBadge, uid, unlockAudio } from '../utils'
-import { BAR_TYPES, barWeight, calcPlates, fromUnit, resolvePrefs, toUnit, warmupSets } from '../weights'
+import { REST_OPTIONS, fmtNum, fmtRest, fmtSetShort, matchPrevious, setBadge, uid } from '../utils'
+import { unlockAudio } from '../sound'
+import type { WarmupStep } from '../settings'
+import { fmtWarmup } from '../warmupLabel'
+import { BAR_TYPES, barWeight, calcPlates, fromUnit, resolvePrefs, toUnit, warmupSchemes, warmupSets } from '../weights'
 import { ExerciseDetail } from './ExerciseDetail'
 import { ExercisePicker } from './ExercisePicker'
 import { ExerciseThumb } from './ExerciseThumb'
@@ -139,6 +142,8 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
   const exMap = useExerciseMap()
   const allPrefs = useStore((s) => s.exercisePrefs)
   const setPref = useStore((s) => s.setExercisePref)
+  const warmupMethod = useStore((s) => s.settings.warmupMethod)
+  const customWarmup = useStore((s) => s.settings.customWarmup)
   const [sheet, setSheet] = useState<SheetState>(null)
   const [shake, setShake] = useState<string | null>(null)
   const [detail, setDetail] = useState<string | null>(null)
@@ -187,7 +192,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
   const leaveSuperset = (ei: number) =>
     onChange(normalizeSupersets(exercises.map((e, i) => (i === ei ? { ...e, supersetId: null } : e))))
 
-  const addWarmups = (ei: number, count: 1 | 2 | 3) => {
+  const addWarmups = (ei: number, scheme: WarmupStep[]) => {
     const ex = exercises[ei]
     const { unit, bar } = prefsOf(ex.exerciseId)
     const working =
@@ -196,7 +201,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
       null
     updateEx(ei, (e) => ({
       ...e,
-      sets: [...warmupSets(working, count, unit, bar), ...e.sets.filter((s) => s.type !== 'warmup')],
+      sets: [...warmupSets(working, scheme, unit, bar), ...e.sets.filter((s) => s.type !== 'warmup')],
     }))
   }
 
@@ -294,11 +299,10 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
       case 'warmup':
         sheetProps = {
           title: 'Warm-up-Sets (ersetzt bestehende W-Sets)',
-          actions: [
-            { label: '1 Set · 60 % × 5', onClick: () => addWarmups(ei, 1) },
-            { label: '2 Sets · 50 % × 8, 75 % × 4', onClick: () => addWarmups(ei, 2) },
-            { label: '3 Sets · 40 % × 10, 60 % × 6, 80 % × 3', onClick: () => addWarmups(ei, 3) },
-          ],
+          actions: warmupSchemes(warmupMethod, customWarmup).map((scheme) => ({
+            label: fmtWarmup(scheme),
+            onClick: () => addWarmups(ei, scheme),
+          })),
         }
         break
       case 'superset': {
