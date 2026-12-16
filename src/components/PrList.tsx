@@ -2,6 +2,7 @@ import { t } from '../i18n'
 import type { Pr } from '../prs'
 import type { WeightUnit } from '../types'
 import { useExerciseMap, useStore } from '../store'
+import { entryName } from '../data/exercises'
 import { fmtSeconds } from '../utils'
 import { fmtWeight, resolvePrefs } from '../weights'
 
@@ -22,7 +23,7 @@ export function PrList({ prs, unit: workoutUnit }: { prs: Pr[]; unit?: WeightUni
         else text = t('Neue Bestzeit: {value} (bisher {previous})', { value: fmtSeconds(p.seconds!), previous: fmtSeconds(p.previous!) })
         return (
           <li key={i}>
-            <strong>{ex?.name ?? t('Übung')}</strong>
+            <strong>{entryName(exMap, p)}</strong>
             <span>{text}</span>
           </li>
         )

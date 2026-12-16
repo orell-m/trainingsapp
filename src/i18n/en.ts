@@ -552,4 +552,5 @@ export const en: Record<string, string> = {
   'Untergriff': 'Underhand',
   'Parallelgriff': 'Neutral grip',
   'Mischgriff': 'Mixed grip',
+  'Alle Griffe': 'All grips',
 }

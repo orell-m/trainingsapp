@@ -22,11 +22,13 @@ const TABS: { id: 'info' | StatsTab; label: string }[] = [
 
 interface Props {
   exerciseId: string
+  /** Griff des Eintrags, von dem aus die Übung geöffnet wurde (Vorauswahl der Statistik). */
+  grip?: string
   onClose: () => void
 }
 
 /** Vollbildansicht einer Übung mit Bildern, Muskeln und Ausführung. */
-export function ExerciseDetail({ exerciseId, onClose }: Props) {
+export function ExerciseDetail({ exerciseId, grip, onClose }: Props) {
   const ex = useExerciseMap().get(exerciseId)
   const photo = usePhoto(ex?.photoId)
   const [loaded, setLoaded] = useState<{ id: string; steps: string[] } | null>(null)
@@ -95,7 +97,7 @@ export function ExerciseDetail({ exerciseId, onClose }: Props) {
         {tab !== 'info' ? (
           <>
             <h2 className="detail-name">{ex.name}</h2>
-            <ExerciseStats exerciseId={exerciseId} tab={tab} />
+            <ExerciseStats exerciseId={exerciseId} tab={tab} grip={grip} />
           </>
         ) : (
           <>

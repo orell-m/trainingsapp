@@ -5,6 +5,7 @@ import { isWorkSet } from './utils'
 /**
  * Persönliche Bestleistungen (PRs). Gezählt werden nur eindeutige Verbesserungen gegenüber früheren
  * Trainings; das erste Training mit einer Übung ist nie ein PR. Aufwärm-Sets zählen nicht.
+ * Jeder Griff (z. B. Seil, V-Griff) zählt wie eine eigene Übung; Einträge ohne Griff bilden eine eigene Gruppe.
  *
  * - e1rm: neues geschätztes 1RM (Gewicht und Wiederholungen)
  * - repsAtWeight: bei diesem Gewicht erstmals mehr Wiederholungen als je zuvor – nur, wenn nicht schon
@@ -14,6 +15,7 @@ import { isWorkSet } from './utils'
  */
 export interface Pr {
   exerciseId: string
+  grip?: string
   kind: 'e1rm' | 'repsAtWeight' | 'reps' | 'time'
   /** Gewicht in kg (e1rm, repsAtWeight). */
   weight?: number
@@ -40,10 +42,14 @@ export function computePrs(workouts: Workout[]): Map<string, Pr[]> {
   const states = new Map<string, State>()
 
   for (const w of [...workouts].sort((a, b) => a.startedAt - b.startedAt)) {
-    // Sätze je Übung über alle Einträge des Trainings sammeln.
-    const byEx = new Map<string, { weighted: { w: number; r: number }[]; reps: number[]; secs: number[] }>()
+    // Sätze je Übung und Griff über alle Einträge des Trainings sammeln.
+    const byEx = new Map<
+      string,
+      { exerciseId: string; grip?: string; weighted: { w: number; r: number }[]; reps: number[]; secs: number[] }
+    >()
     for (const e of w.exercises) {
-      const g = byEx.get(e.exerciseId) ?? { weighted: [], reps: [], secs: [] }
+      const key = e.grip ? `${e.exerciseId}|${e.grip}` : e.exerciseId
+      const g = byEx.get(key) ?? { exerciseId: e.exerciseId, grip: e.grip, weighted: [], reps: [], secs: [] }
       for (const s of e.sets) {
         if (!isWorkSet(s)) continue
         if (s.seconds != null && s.seconds > 0) g.secs.push(s.seconds)
@@ -52,12 +58,13 @@ export function computePrs(workouts: Workout[]): Map<string, Pr[]> {
           else g.reps.push(s.reps)
         }
       }
-      byEx.set(e.exerciseId, g)
+      byEx.set(key, g)
     }
 
     const prs: Pr[] = []
-    for (const [exerciseId, g] of byEx) {
-      const st = states.get(exerciseId) ?? { bestE1rm: 0, repsAt: new Map(), bestReps: 0, bestSeconds: 0 }
+    for (const [key, g] of byEx) {
+      const { exerciseId, grip } = g
+      const st = states.get(key) ?? { bestE1rm: 0, repsAt: new Map(), bestReps: 0, bestSeconds: 0 }
 
       if (g.weighted.length) {
         const best = g.weighted.reduce((a, b) => (e1rm(b.w, b.r) > e1rm(a.w, a.r) + EPS ? b : a))
@@ -65,7 +72,7 @@ export function computePrs(workouts: Workout[]): Map<string, Pr[]> {
         let e1rmPr: { w: number; r: number } | null = null
         if (hadWeighted && e1rm(best.w, best.r) > st.bestE1rm + EPS) {
           e1rmPr = best
-          prs.push({ exerciseId, kind: 'e1rm', weight: best.w, reps: best.r, e1rm: e1rm(best.w, best.r), previous: st.bestE1rm })
+          prs.push({ exerciseId, grip, kind: 'e1rm', weight: best.w, reps: best.r, e1rm: e1rm(best.w, best.r), previous: st.bestE1rm })
         }
         if (hadWeighted) {
           // Pro Gewicht die meisten Wiederholungen dieses Trainings.
@@ -81,7 +88,7 @@ export function computePrs(workouts: Workout[]): Map<string, Pr[]> {
             // Schon mit mehr Gewicht gleich viele Wiederholungen geschafft → keine echte Bestleistung.
             let dominated = false
             for (const [pk, pr] of st.repsAt) if (pk > k && pr >= s.r) dominated = true
-            if (!dominated) prs.push({ exerciseId, kind: 'repsAtWeight', weight: s.w, reps: s.r, previous: prev })
+            if (!dominated) prs.push({ exerciseId, grip, kind: 'repsAtWeight', weight: s.w, reps: s.r, previous: prev })
           }
         }
         for (const s of g.weighted) {
@@ -92,17 +99,17 @@ export function computePrs(workouts: Workout[]): Map<string, Pr[]> {
 
       if (g.reps.length) {
         const best = Math.max(...g.reps)
-        if (st.bestReps > 0 && best > st.bestReps) prs.push({ exerciseId, kind: 'reps', reps: best, previous: st.bestReps })
+        if (st.bestReps > 0 && best > st.bestReps) prs.push({ exerciseId, grip, kind: 'reps', reps: best, previous: st.bestReps })
         st.bestReps = Math.max(st.bestReps, best)
       }
 
       if (g.secs.length) {
         const best = Math.max(...g.secs)
-        if (st.bestSeconds > 0 && best > st.bestSeconds) prs.push({ exerciseId, kind: 'time', seconds: best, previous: st.bestSeconds })
+        if (st.bestSeconds > 0 && best > st.bestSeconds) prs.push({ exerciseId, grip, kind: 'time', seconds: best, previous: st.bestSeconds })
         st.bestSeconds = Math.max(st.bestSeconds, best)
       }
 
-      states.set(exerciseId, st)
+      states.set(key, st)
     }
     if (prs.length) result.set(w.id, prs)
   }

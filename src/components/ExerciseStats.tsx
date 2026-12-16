@@ -8,8 +8,10 @@ import {
   exerciseSessions,
   exerciseTimeRecords,
   exerciseTimeSessions,
+  type GripFilter,
   type StatSet,
 } from '../stats'
+import { GRIPS, gripsOf } from '../data/variants'
 import { useExerciseMap, useStore } from '../store'
 import { DAY_MS, fmtNum, fmtSeconds, round1, TYPE_SUFFIX } from '../utils'
 import { resolvePrefs, toUnit } from '../weights'
@@ -28,12 +30,51 @@ const RANGES = [
   { label: t('Alles'), days: 0 },
 ]
 
-/** Verlauf, Rekorde und Diagramme einer Übung; bei den Diagrammen wählbare Zeitspanne. */
-export function ExerciseStats({ exerciseId, tab }: { exerciseId: string; tab: StatsTab }) {
+const ALL = 'all'
+
+/**
+ * Verlauf, Rekorde und Diagramme einer Übung; bei den Diagrammen wählbare Zeitspanne. Bei Übungen mit
+ * Griffwahl gelten sie je Griff (Vorauswahl: `grip` bzw. der zuletzt verwendete Griff).
+ */
+export function ExerciseStats({ exerciseId, tab, grip }: { exerciseId: string; tab: StatsTab; grip?: string }) {
   // Beginn der Zeitspanne wird beim Antippen festgelegt (0: alle Trainings).
   const [range, setRange] = useState({ days: 0, since: 0 })
+  const workouts = useStore((s) => s.workouts)
+
+  // Griffe, mit denen die Übung schon gemacht wurde (null: ohne Angabe), zuletzt verwendeter zuerst.
+  const used = useMemo(() => {
+    const seen: (string | null)[] = []
+    for (const w of [...workouts].sort((a, b) => b.startedAt - a.startedAt)) {
+      for (const e of w.exercises) {
+        const g = e.grip ?? null
+        if (e.exerciseId === exerciseId && e.sets.length && !seen.includes(g)) seen.push(g)
+      }
+    }
+    return seen
+  }, [workouts, exerciseId])
+  const options = useMemo(() => {
+    const order = gripsOf(exerciseId)
+    const rank = (g: string | null) => (g == null ? order.length + 1 : order.indexOf(g) === -1 ? order.length : order.indexOf(g))
+    return [...used].sort((a, b) => rank(a) - rank(b))
+  }, [used, exerciseId])
+  const showGrips = used.some((g) => g != null)
+
+  const [picked, setPicked] = useState<string | null | undefined>(undefined)
+  const preset = grip && used.includes(grip) ? grip : (used[0] ?? null)
+  const selected = picked === undefined ? preset : picked
+  const filter: GripFilter = !showGrips || selected === ALL ? undefined : selected
+
   return (
     <div>
+      {showGrips && (
+        <div className="range-bar" role="group" aria-label={t('Griff')}>
+          {[...options, ALL].map((g) => (
+            <button key={g ?? 'none'} className={`chip small${selected === g ? ' on' : ''}`} onClick={() => setPicked(g)}>
+              {g === ALL ? t('Alle Griffe') : g == null ? t('Ohne Angabe') : (GRIPS[g] ?? g)}
+            </button>
+          ))}
+        </div>
+      )}
       {tab === 'charts' && (
         <div className="range-bar" role="group" aria-label={t('Zeitspanne')}>
           {RANGES.map((r) => (
@@ -44,13 +85,13 @@ export function ExerciseStats({ exerciseId, tab }: { exerciseId: string; tab: St
           ))}
         </div>
       )}
-      <StatsBody exerciseId={exerciseId} tab={tab} since={range.since} />
+      <StatsBody exerciseId={exerciseId} tab={tab} since={range.since} grip={filter} />
     </div>
   )
 }
 
 /** Verlauf, Rekorde und Diagramme einer Übung, berechnet aus den abgeschlossenen Trainings. */
-function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsTab; since: number }) {
+function StatsBody({ exerciseId, tab, since, grip }: { exerciseId: string; tab: StatsTab; since: number; grip: GripFilter }) {
   // Diagramme zeigen nur Trainings ab `since`.
   const recent = <T extends { date: number }>(xs: T[]) => xs.filter((x) => x.date >= since)
   const workouts = useStore((s) => s.workouts)
@@ -59,11 +100,11 @@ function StatsBody({ exerciseId, tab, since }: { exerciseId: string; tab: StatsT
   const { unit } = resolvePrefs(ex, prefs)
 
   const isTime = ex?.tracking === 'time'
-  const sessions = useMemo(() => exerciseSessions(workouts, exerciseId), [workouts, exerciseId])
-  const timeSessions = useMemo(() => exerciseTimeSessions(workouts, exerciseId), [workouts, exerciseId])
+  const sessions = useMemo(() => exerciseSessions(workouts, exerciseId, grip), [workouts, exerciseId, grip])
+  const timeSessions = useMemo(() => exerciseTimeSessions(workouts, exerciseId, grip), [workouts, exerciseId, grip])
   const timeRecords = useMemo(() => exerciseTimeRecords(timeSessions), [timeSessions])
   const records = useMemo(() => exerciseRecords(sessions), [sessions])
-  const repSessions = useMemo(() => exerciseRepSessions(workouts, exerciseId), [workouts, exerciseId])
+  const repSessions = useMemo(() => exerciseRepSessions(workouts, exerciseId, grip), [workouts, exerciseId, grip])
   const repRecords = useMemo(() => exerciseRepRecords(repSessions), [repSessions])
 
   const w = (kg: number) => `${fmtNum(toUnit(kg, unit))} ${unit}`

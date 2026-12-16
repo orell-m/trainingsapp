@@ -148,7 +148,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
   const customWarmup = useStore((s) => s.settings.customWarmup)
   const [sheet, setSheet] = useState<SheetState>(null)
   const [shake, setShake] = useState<string | null>(null)
-  const [detail, setDetail] = useState<string | null>(null)
+  const [detail, setDetail] = useState<{ id: string; grip?: string } | null>(null)
   const [replaceFor, setReplaceFor] = useState<number | null>(null)
   const [plateFor, setPlateFor] = useState<{ ei: number; si: number } | null>(null)
   const [noteOpen, setNoteOpen] = useState<string | null>(null)
@@ -398,7 +398,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                   onClick: () => (exercises.length > 1 ? setSheet({ kind: 'superset', ei }) : void notice(t('Füge zuerst eine weitere Übung hinzu.'))),
                 },
             { label: t('Präferenzen'), icon: 'sliders', detail: '', onClick: () => setSheet({ kind: 'prefs', ei }) },
-            { label: t('Ausführung anzeigen'), icon: 'info', onClick: () => setDetail(ex.exerciseId) },
+            { label: t('Ausführung anzeigen'), icon: 'info', onClick: () => setDetail({ id: ex.exerciseId, grip: ex.grip }) },
             ...(ei > 0 ? [{ label: t('Nach oben verschieben'), icon: 'up' as const, onClick: () => moveEx(ei, -1) }] : []),
             ...(ei < exercises.length - 1
               ? [{ label: t('Nach unten verschieben'), icon: 'down' as const, onClick: () => moveEx(ei, 1) }]
@@ -433,7 +433,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
               {t('Supersatz')} {group.letter}
             </div>}
             <div className="exercise-head">
-              <button className="exercise-title" onClick={() => setDetail(ex.exerciseId)}>
+              <button className="exercise-title" onClick={() => setDetail({ id: ex.exerciseId, grip: ex.grip })}>
                 <ExerciseThumb exercise={exMap.get(ex.exerciseId)} />
                 <h3>{nameOf(ex.exerciseId)}</h3>
                 {mode === 'workout' && allDone && (
@@ -585,7 +585,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
       })}
 
       {sheetProps && <Sheet {...sheetProps} onClose={() => setSheet(null)} />}
-      {detail && <ExerciseDetail exerciseId={detail} onClose={() => setDetail(null)} />}
+      {detail && <ExerciseDetail exerciseId={detail.id} grip={detail.grip} onClose={() => setDetail(null)} />}
       {replaceFor !== null && (
         <ExercisePicker
           single

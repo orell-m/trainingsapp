@@ -25,16 +25,25 @@ export interface Session {
   bestE1rm: number
 }
 
+/**
+ * Griff-Filter für die Auswertungen: undefined = alle Griffe zusammen, null = nur Einträge ohne Griff,
+ * sonst nur dieser Griff.
+ */
+export type GripFilter = string | null | undefined
+
+const isEntry = (e: { exerciseId: string; grip?: string }, exerciseId: string, grip: GripFilter) =>
+  e.exerciseId === exerciseId && (grip === undefined || (e.grip ?? null) === grip)
+
 /** Ein Satz zählt, wenn Gewicht und Wiederholungen da sind; Aufwärm-Sets und Ausreisser zählen nicht. */
 const counts = (s: SetEntry) =>
   isWorkSet(s) && s.weight != null && s.weight > 0 && s.reps != null && s.reps > 0
 
 /** Trainings, in denen die Übung vorkommt (mit mindestens einem zählenden Satz), neueste zuerst. */
-export function exerciseSessions(workouts: Workout[], exerciseId: string): Session[] {
+export function exerciseSessions(workouts: Workout[], exerciseId: string, grip?: GripFilter): Session[] {
   const sessions: Session[] = []
   for (const w of workouts) {
     const sets: StatSet[] = w.exercises
-      .filter((e) => e.exerciseId === exerciseId)
+      .filter((e) => isEntry(e, exerciseId, grip))
       .flatMap((e) => e.sets)
       .filter(counts)
       .map((s) => ({
@@ -107,11 +116,11 @@ export interface TimeSession {
 }
 
 /** Trainings mit dieser Zeit-Übung, neueste zuerst. Aufwärm-Sets zählen nicht. */
-export function exerciseTimeSessions(workouts: Workout[], exerciseId: string): TimeSession[] {
+export function exerciseTimeSessions(workouts: Workout[], exerciseId: string, grip?: GripFilter): TimeSession[] {
   const sessions: TimeSession[] = []
   for (const w of workouts) {
     const sets: TimeSet[] = w.exercises
-      .filter((e) => e.exerciseId === exerciseId)
+      .filter((e) => isEntry(e, exerciseId, grip))
       .flatMap((e) => e.sets)
       .filter((s) => isWorkSet(s) && s.seconds != null && s.seconds > 0)
       .map((s) => ({ id: s.id, seconds: s.seconds!, type: s.type, workoutId: w.id, date: w.startedAt }))
@@ -167,11 +176,11 @@ export interface RepSession {
 }
 
 /** Trainings mit Sätzen ohne Gewicht (Körpergewicht), neueste zuerst. Aufwärm-Sets zählen nicht. */
-export function exerciseRepSessions(workouts: Workout[], exerciseId: string): RepSession[] {
+export function exerciseRepSessions(workouts: Workout[], exerciseId: string, grip?: GripFilter): RepSession[] {
   const sessions: RepSession[] = []
   for (const w of workouts) {
     const sets: RepSet[] = w.exercises
-      .filter((e) => e.exerciseId === exerciseId)
+      .filter((e) => isEntry(e, exerciseId, grip))
       .flatMap((e) => e.sets)
       .filter((s) => isWorkSet(s) && !(s.weight != null && s.weight > 0) && s.reps != null && s.reps > 0)
       .map((s) => ({ id: s.id, reps: s.reps!, type: s.type, workoutId: w.id, date: w.startedAt }))
