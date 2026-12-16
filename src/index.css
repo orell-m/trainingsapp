@@ -482,6 +482,22 @@ main.with-tabbar {
   font-size: var(--fs-lg);
 }
 
+/* Griff bzw. Aufsatz am Kabelzug, unter dem Übungsnamen */
+.grip-chip {
+  display: inline-flex;
+  align-items: center;
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  padding: 4px var(--space-3);
+  border-radius: 999px;
+  background: var(--pill);
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+
+.grip-chip.empty {
+  color: var(--muted);
+}
+
 .set-row {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) 64px 64px 44px;

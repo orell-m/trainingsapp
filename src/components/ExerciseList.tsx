@@ -2,6 +2,7 @@ import { t } from '../i18n'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ask, notice } from '../dialogs'
 import { exerciseName } from '../data/exercises'
+import { GRIPS, gripLabel, gripsOf } from '../data/variants'
 import { useExerciseMap, useStore } from '../store'
 import type { ExerciseEntry, RestTimer, SetEntry, SetType, WeightUnit } from '../types'
 import { REST_OPTIONS, fmtNum, fmtRest, fmtSetShort, matchPrevious, setBadge, uid } from '../utils'
@@ -20,7 +21,7 @@ import { Sheet, type SheetAction } from './Sheet'
 
 type SheetState =
   | { kind: 'set'; ei: number; si: number }
-  | { kind: 'rest' | 'exercise' | 'warmup' | 'superset' | 'prefs' | 'unit' | 'bar'; ei: number }
+  | { kind: 'rest' | 'exercise' | 'warmup' | 'superset' | 'prefs' | 'unit' | 'bar' | 'grip'; ei: number }
   | null
 
 interface Props {
@@ -28,7 +29,7 @@ interface Props {
   onChange: (next: ExerciseEntry[]) => void
   /** template: Routine bearbeiten; workout: laufendes Training mit Abhaken. */
   mode: 'template' | 'workout'
-  previous: (exerciseId: string) => SetEntry[] | null
+  previous: (exerciseId: string, grip?: string) => SetEntry[] | null
   rest?: RestTimer | null
   /** Einheit des ganzen Trainings; überschreibt die Einstellung der einzelnen Übung. */
   unit?: WeightUnit
@@ -198,7 +199,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
     const { unit, bar } = prefsOf(ex.exerciseId)
     const working =
       ex.sets.find((s) => s.type !== 'warmup')?.weight ??
-      previous(ex.exerciseId)?.find((s) => s.type !== 'warmup')?.weight ??
+      previous(ex.exerciseId, ex.grip)?.find((s) => s.type !== 'warmup')?.weight ??
       null
     updateEx(ei, (e) => ({
       ...e,
@@ -210,13 +211,14 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
     updateEx(ei, (e) => ({
       ...e,
       exerciseId,
+      grip: undefined,
       sets: e.sets.map((s) => ({ ...s, weight: null, reps: null, seconds: null, done: false })),
     }))
 
   const toggleDone = (ei: number, si: number) => {
     const ex = exercises[ei]
     const s = ex.sets[si]
-    const prev = matchPrevious(ex.sets, previous(ex.exerciseId))[si]
+    const prev = matchPrevious(ex.sets, previous(ex.exerciseId, ex.grip))[si]
     const done = !s.done
     const time = exMap.get(ex.exerciseId)?.tracking === 'time'
     const patch: Partial<SetEntry> = { done }
@@ -348,6 +350,19 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
           })),
         }
         break
+      case 'grip':
+        sheetProps = {
+          title: t('Griff'),
+          actions: [
+            ...gripsOf(ex.exerciseId).map((g) => ({
+              label: GRIPS[g],
+              selected: ex.grip === g,
+              onClick: () => updateEx(ei, (e) => ({ ...e, grip: g })),
+            })),
+            ...(ex.grip ? [{ label: t('Ohne Angabe'), onClick: () => updateEx(ei, (e) => ({ ...e, grip: undefined })) }] : []),
+          ],
+        }
+        break
       case 'exercise':
         sheetProps = {
           title: nameOf(ex.exerciseId),
@@ -362,6 +377,9 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
               icon: 'pin',
               onClick: () => setStickyOpen(ex.id),
             },
+            ...(gripsOf(ex.exerciseId).length
+              ? [{ label: t('Griff'), icon: 'grip' as const, detail: gripLabel(ex.grip) ?? '', onClick: () => setSheet({ kind: 'grip', ei }) }]
+              : []),
             ...(exMap.get(ex.exerciseId)?.tracking === 'time'
               ? []
               : [{ label: t('Warm-up-Sets hinzufügen'), icon: 'warmup' as const, onClick: () => setSheet({ kind: 'warmup', ei }) }]),
@@ -396,7 +414,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
   return (
     <>
       {exercises.map((ex, ei) => {
-        const prev = matchPrevious(ex.sets, previous(ex.exerciseId))
+        const prev = matchPrevious(ex.sets, previous(ex.exerciseId, ex.grip))
         const prefs = prefsOf(ex.exerciseId)
         const { unit, bar } = prefs
         const group = ex.supersetId ? groups.get(ex.supersetId) : undefined
@@ -428,6 +446,12 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                 •••
               </button>
             </div>
+            {gripsOf(ex.exerciseId).length > 0 && (
+              <button className={`grip-chip${ex.grip ? '' : ' empty'}`} onClick={() => setSheet({ kind: 'grip', ei })}>
+                {ex.grip ? t('Griff: {grip}', { grip: GRIPS[ex.grip] ?? ex.grip }) : t('Griff wählen')}
+                <span aria-hidden="true"> ▾</span>
+              </button>
+            )}
 
             {showSticky && (
               <div className="sticky-note">
@@ -590,7 +614,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
           const s = e?.sets[plateFor.si]
           if (!e || !s) return null
           const { unit, bar } = prefsOf(e.exerciseId)
-          const kg = s.weight ?? matchPrevious(e.sets, previous(e.exerciseId))[plateFor.si]?.weight ?? null
+          const kg = s.weight ?? matchPrevious(e.sets, previous(e.exerciseId, e.grip))[plateFor.si]?.weight ?? null
           return <PlateCalculator total={toUnit(kg, unit)} unit={unit} bar={bar} onClose={() => setPlateFor(null)} />
         })()}
     </>

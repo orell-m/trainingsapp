@@ -17,6 +17,8 @@ npm run lint
 - `src/types.ts`: Datenmodell
 - `src/data/exercises.ts`: Übungsbibliothek (Mappings, deutsche Labels, Migration alter IDs)
 - `src/data/exercises.generated.json`, `src/data/instructions.de.json`, `src/data/instructions.en.json`: generiert, nicht von Hand ändern
+- `src/data/hiddenExercises.ts`: ausgeblendete Übungen (Streichliste); bleiben für alte Trainings erhalten und erscheinen in der Auswahl nur, wenn sie schon verwendet werden
+- `src/data/variants.ts`: Griffe am Kabelzug (z. B. Seil, V-Griff) und frühere Varianten, die zu einer Übung mit Griff zusammengeführt sind
 - `src/photos.ts`: Fotos eigener Übungen (IndexedDB)
 - `src/settings.ts`, `src/pages/Settings.tsx`: Einstellungen (Farbschema, Sprache, Einheiten, Aufwärmen, Pausenton, Export)
 - `src/i18n/`: Deutsch und Englisch. Texte stehen als `t('Deutscher Text')` im Code, die englische Fassung in `en.ts`; `npm run lint` meldet fehlende Übersetzungen

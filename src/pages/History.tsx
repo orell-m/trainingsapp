@@ -1,4 +1,5 @@
 import { LOCALE, plural, t } from '../i18n'
+import { entryName } from '../data/exercises'
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { exportAll, importFile } from '../backup'
@@ -105,7 +106,7 @@ export function History() {
                 <ul className="history-summary">
                   {shown.map((e) => (
                     <li key={e.id}>
-                      {e.sets.length} × {exMap.get(e.exerciseId)?.name}
+                      {e.sets.length} × {entryName(exMap, e)}
                     </li>
                   ))}
                   {more > 0 && <li className="muted">{t('+{n} weitere', { n: more })}</li>}

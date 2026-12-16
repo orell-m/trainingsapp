@@ -21,6 +21,8 @@ export interface Exercise {
   /** Fest hinterlegte Anleitung (nur Zusatz-Übungen); sonst lazy aus instructions.de.json. */
   instructions?: string[]
   custom?: boolean
+  /** Ausgeblendet (Streichliste): nicht in der Auswahl, ausser die Übung wird schon verwendet. */
+  hidden?: boolean
   /** 'time': Sätze werden nur als Zeit (Sekunden) erfasst, ohne Gewicht und Wiederholungen. */
   tracking?: 'time'
   /** Eigene Übungen: Freitext-Beschreibung und Foto-ID in IndexedDB. */
@@ -50,6 +52,8 @@ export interface ExerciseEntry {
   note?: string
   /** Übungen mit gleicher ID bilden einen Supersatz. */
   supersetId?: string | null
+  /** Griff bzw. Aufsatz am Kabelzug, z. B. «rope» (siehe data/variants.ts). */
+  grip?: string
 }
 
 export type WeightUnit = 'kg' | 'lbs'

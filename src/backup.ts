@@ -1,6 +1,7 @@
 import { ask, notice } from './dialogs'
 import { LANG, t } from './i18n'
 import { cleanWorkoutText } from './legacyNotes'
+import { migrateMergedEntry } from './data/variants'
 import { MUSCLES, splitOldGroup } from './data/exercises'
 import { parseSettings, type Settings } from './settings'
 import { useStore } from './store'
@@ -114,14 +115,18 @@ function parseExercises(raw: unknown, done: boolean): ExerciseEntry[] {
   return raw
     .filter(withId)
     .filter((e) => typeof e.exerciseId === 'string')
-    .map((e) => ({
-      id: e.id,
-      exerciseId: e.exerciseId as string,
-      restSeconds: num(e.restSeconds) ?? 120,
-      sets: Array.isArray(e.sets) ? e.sets.filter(withId).map((x) => parseSet(x, done)) : [],
-      note: str(e.note),
-      supersetId: str(e.supersetId) ?? null,
-    }))
+    .map((e) =>
+      // Ältere Sicherungen enthalten noch eigenständige Griff-Varianten (z. B. «V-Bar Pulldown»).
+      migrateMergedEntry({
+        id: e.id,
+        exerciseId: e.exerciseId as string,
+        restSeconds: num(e.restSeconds) ?? 120,
+        sets: Array.isArray(e.sets) ? e.sets.filter(withId).map((x) => parseSet(x, done)) : [],
+        note: str(e.note),
+        supersetId: str(e.supersetId) ?? null,
+        grip: str(e.grip),
+      }),
+    )
 }
 
 function parseWorkout(w: Record<string, unknown> & { id: string }): Workout | null {

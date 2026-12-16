@@ -1,4 +1,5 @@
 import { LOCALE, plural, t } from '../i18n'
+import { searchText } from '../data/variants'
 import { useMemo, useState } from 'react'
 import { EQUIPMENT_LABELS, MUSCLES, isStrength } from '../data/exercises'
 import { CustomExerciseForm } from '../components/CustomExerciseForm'
@@ -33,7 +34,7 @@ export function Exercises() {
 
   // Einmal nach Name sortiert; die Filter behalten diese Reihenfolge.
   const all = useMemo(
-    () => library.map((e) => ({ e, search: norm(e.name) })).sort((a, b) => byName(a.e.name, b.e.name)),
+    () => library.map((e) => ({ e, search: norm(searchText(e)) })).sort((a, b) => byName(a.e.name, b.e.name)),
     [library],
   )
   // Nur Equipment, zu dem es (sichtbare) Übungen gibt.

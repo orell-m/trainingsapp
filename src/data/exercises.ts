@@ -4,6 +4,8 @@ import { EXTRA_EXERCISES } from './exercises.extra'
 import { MUSCLE_OVERRIDES, checkOverrideIds } from './muscleOverrides'
 import { splitSecondary } from './muscleTiers'
 import generated from './exercises.generated.json'
+import { HIDDEN_EXERCISES } from './hiddenExercises'
+import { EXERCISE_GRIPS, MERGED_IDS, NAME_OVERRIDES, gripLabel } from './variants'
 
 /** Commit der free-exercise-db (Unlicense), siehe scripts/build-exercises.mjs. */
 const SOURCE_COMMIT = 'f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5'
@@ -183,12 +185,21 @@ const musclesOf = (e: { id: string; primary: string[]; secondary: string[] }) =>
 export const EXERCISES: Exercise[] = [
   ...(generated as GeneratedExercise[]).map((e) => {
     const m = musclesOf(e)
-    return { ...e, ...m, muscle: muscleGroupOf(m.primary[0], { name: e.name, primary: m.primary }) ?? 'Sonstige' }
+    const muscle = muscleGroupOf(m.primary[0], { name: e.name, primary: m.primary }) ?? 'Sonstige'
+    return { ...e, ...m, muscle, name: NAME_OVERRIDES[e.id] ?? e.name, ...(HIDDEN_EXERCISES.has(e.id) && { hidden: true }) }
   }),
   ...EXTRA_EXERCISES.map((e) => ({ ...e, ...musclesOf(e) })),
 ]
 
-if (import.meta.env.DEV) checkOverrideIds(EXERCISES.map((e) => e.id))
+if (import.meta.env.DEV) {
+  checkOverrideIds(EXERCISES.map((e) => e.id))
+  const ids = new Set(EXERCISES.map((e) => e.id))
+  const unknown = [...HIDDEN_EXERCISES, ...Object.keys(EXERCISE_GRIPS), ...Object.values(MERGED_IDS).map((m) => m.id)].filter(
+    (id) => !ids.has(id),
+  )
+  const hiddenTargets = Object.values(MERGED_IDS).filter((m) => HIDDEN_EXERCISES.has(m.id) || !EXERCISE_GRIPS[m.id]?.includes(m.grip))
+  if (unknown.length || hiddenTargets.length) console.error('Übungsvarianten fehlerhaft:', unknown, hiddenTargets)
+}
 
 const mapCache = new WeakMap<Exercise[], Map<string, Exercise>>()
 
@@ -203,6 +214,12 @@ export function buildExerciseMap(custom: Exercise[]): Map<string, Exercise> {
 }
 
 export const exerciseName = (map: Map<string, Exercise>, id: string) => map.get(id)?.name ?? t('Unbekannte Übung')
+
+/** Name eines Eintrags mit gewähltem Griff, z. B. «Lat Pulldown · V-Griff (Dreieck)». */
+export const entryName = (map: Map<string, Exercise>, e: { exerciseId: string; grip?: string }) => {
+  const grip = gripLabel(e.grip)
+  return grip ? `${exerciseName(map, e.exerciseId)} · ${grip}` : exerciseName(map, e.exerciseId)
+}
 
 let instructionsPromise: Promise<Record<string, string[]>> | null = null
 

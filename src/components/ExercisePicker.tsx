@@ -1,4 +1,5 @@
 import { t } from '../i18n'
+import { searchText } from '../data/variants'
 import { useMemo, useState } from 'react'
 import { EQUIPMENT_LABELS, MUSCLES, isStrength } from '../data/exercises'
 import { useLibrary } from '../store'
@@ -22,7 +23,7 @@ export function ExercisePicker({ onAdd, onClose, single }: Props) {
   const all = useMemo(
     () =>
       library
-        .map((e) => ({ e, search: norm(e.name) }))
+        .map((e) => ({ e, search: norm(searchText(e)) }))
         .sort((a, b) => Number(!!b.e.custom) - Number(!!a.e.custom) || a.e.name.localeCompare(b.e.name)),
     [library],
   )

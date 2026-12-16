@@ -12,6 +12,7 @@ const PATHS = {
   down: 'M12 5v14M5 12l7 7 7-7',
   scale: 'M6 9h12l2 11H4zM9 9a3 3 0 1 1 6 0',
   bar: 'M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8',
+  grip: 'M12 2v3M12 5L4 20h16z',
   edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
   play: 'M7 4l13 8-13 8z',
   save: 'M12 3v12M7 10l5 5 5-5M5 21h14',

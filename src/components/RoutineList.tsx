@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ask } from '../dialogs'
 import { dayStart } from '../profileStats'
-import { exerciseName } from '../data/exercises'
+import { entryName } from '../data/exercises'
 import { cloneExercises, useExerciseMap, useStore } from '../store'
 import type { Template } from '../types'
 import { DAY_MS, uid } from '../utils'
@@ -93,7 +93,7 @@ export function RoutineList({ templates }: { templates: Template[] }) {
               <ul className="routine-list">
                 {shown.map((e) => (
                   <li key={e.id}>
-                    {e.sets.length} × {exerciseName(exMap, e.exerciseId)}
+                    {e.sets.length} × {entryName(exMap, e)}
                   </li>
                 ))}
                 {more > 0 && <li className="muted">{t('+{n} weitere', { n: more })}</li>}

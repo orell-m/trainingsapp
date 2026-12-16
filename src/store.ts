@@ -18,6 +18,7 @@ import type {
 } from './types'
 import type { BackupData } from './backup'
 import { cleanWorkoutText } from './legacyNotes'
+import { MERGED_IDS, migrateMergedEntry } from './data/variants'
 import { DEFAULT_SETTINGS, parseSettings, type Settings } from './settings'
 import { doneOnly, uid } from './utils'
 
@@ -124,6 +125,7 @@ const signature = (exercises: ExerciseEntry[]) =>
       e.restSeconds,
       e.note?.trim() ?? '',
       e.supersetId ?? null,
+      e.grip ?? null,
       e.sets.map((s) => [s.type, s.weight, s.reps, s.seconds ?? null]),
     ]),
   )
@@ -376,7 +378,7 @@ export const useStore = create<State>()(
           customExercises: [...s.customExercises, ...newCustom],
           // Einstellungen zusammengeführter Übungen gehören zur vorhandenen Übung; deren eigene haben Vorrang.
           exercisePrefs: {
-            ...Object.fromEntries(Object.entries(data.exercisePrefs).map(([id, p]) => [remap.get(id) ?? id, p])),
+            ...Object.fromEntries(Object.entries(data.exercisePrefs).map(([id, p]) => [remap.get(id) ?? MERGED_IDS[id]?.id ?? id, p])),
             ...s.exercisePrefs,
           },
         })
@@ -398,7 +400,7 @@ export const useStore = create<State>()(
     }),
     {
       name: 'trainingsapp',
-      version: 9,
+      version: 10,
       migrate: (persisted, version) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const s = persisted as any
@@ -458,6 +460,20 @@ export const useStore = create<State>()(
           // v8 → v9: Einstellungen (Farbschema, Sprache, Einheiten, Aufwärmen, Ton).
           s.settings = parseSettings(s.settings)
         }
+        if (version < 10) {
+          // v9 → v10: Varianten, die sich nur im Griff unterscheiden, sind zu einer Übung mit Griff zusammengeführt.
+          const fix = (w: { exercises: ExerciseEntry[] }) => ({ ...w, exercises: w.exercises.map(migrateMergedEntry) })
+          s.templates = (s.templates ?? []).map(fix)
+          s.workouts = (s.workouts ?? []).map(fix)
+          s.active = s.active ? fix(s.active) : null
+          // Einstellungen (Haftnotiz, Einheit, Stange) gehen an die zusammengeführte Übung, falls diese keine hat.
+          const prefs = { ...(s.exercisePrefs ?? {}) }
+          for (const [old, m] of Object.entries(MERGED_IDS)) {
+            if (prefs[old] && !prefs[m.id]) prefs[m.id] = prefs[old]
+            delete prefs[old]
+          }
+          s.exercisePrefs = prefs
+        }
         return s as State
       },
     },
@@ -483,30 +499,46 @@ export function useExerciseMap() {
   return buildExerciseMap(custom)
 }
 
-/** Übungen für Liste und Auswahl: eigene zuerst, dann die Datenbank. */
+/** Übungen für Liste und Auswahl: eigene zuerst, dann die Datenbank. Ausgeblendete nur, wenn schon verwendet. */
 export function useLibrary() {
   const custom = useStore((s) => s.customExercises)
-  return useMemo(() => [...custom, ...EXERCISES], [custom])
+  const templates = useStore((s) => s.templates)
+  const workouts = useStore((s) => s.workouts)
+  const active = useStore((s) => s.active)
+  return useMemo(() => {
+    const used = new Set(
+      [...templates, ...workouts, ...(active ? [active] : [])].flatMap((x) => x.exercises.map((e) => e.exerciseId)),
+    )
+    return [...custom, ...EXERCISES.filter((e) => !e.hidden || used.has(e.id))]
+  }, [custom, templates, workouts, active])
 }
 
-/** Liefert die Sets der zuletzt gespeicherten Ausführung einer Übung. */
+/**
+ * Liefert die Sets der zuletzt gespeicherten Ausführung einer Übung. Mit Griff zuerst die letzte
+ * Ausführung mit demselben Griff (die Gewichte unterscheiden sich je nach Griff), sonst irgendeine.
+ */
 export function usePrevious() {
   const workouts = useStore((s) => s.workouts)
   const latest = useMemo(() => {
     const map = new Map<string, SetEntry[]>()
     for (const w of workouts) {
-      // Wie bisher zählt pro Training nur der erste Eintrag einer Übung.
+      // Wie bisher zählt pro Training nur der erste Eintrag einer Übung (bzw. einer Übung mit Griff).
       const seen = new Set<string>()
       for (const e of w.exercises) {
-        if (seen.has(e.exerciseId)) continue
-        seen.add(e.exerciseId)
-        if (map.has(e.exerciseId)) continue
         // Ausreisser dienen nicht als Vorgabe; Trainings, die nur daraus bestehen, werden übersprungen.
         const sets = e.sets.filter((s) => !s.outlier)
-        if (sets.length) map.set(e.exerciseId, sets)
+        for (const key of e.grip ? [e.exerciseId, `${e.exerciseId}|${e.grip}`] : [e.exerciseId]) {
+          if (seen.has(key)) continue
+          seen.add(key)
+          if (!map.has(key) && sets.length) map.set(key, sets)
+        }
       }
     }
     return map
   }, [workouts])
-  return useCallback((exerciseId: string): SetEntry[] | null => latest.get(exerciseId) ?? null, [latest])
+  return useCallback(
+    (exerciseId: string, grip?: string): SetEntry[] | null =>
+      (grip ? latest.get(`${exerciseId}|${grip}`) : undefined) ?? latest.get(exerciseId) ?? null,
+    [latest],
+  )
 }
