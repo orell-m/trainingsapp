@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { ProfileMuscles } from '../components/ProfileMuscles'
 import { ProfileOverview, type ProfileArea } from '../components/ProfileOverview'
+import { ProfileProgress } from '../components/ProfileProgress'
 import { RangePicker } from '../components/RangePicker'
 import { Segmented } from '../components/Segmented'
 import { LOCALE, t } from '../i18n'
@@ -110,6 +111,7 @@ export function Profile() {
           onOpen={openArea}
         />
       )}
+      {area === 'fortschritt' && <ProfileProgress now={now} />}
       {area === 'muskeln' && (
         <>
           <RangePicker value={weeksBack} onChange={setWeeksBack} />

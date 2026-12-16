@@ -3313,3 +3313,49 @@ main.with-tabbar.no-pad {
   font-weight: 600;
   text-align: left;
 }
+
+/* Profil: Fortschritt */
+.progress-total {
+  margin-bottom: var(--space-3);
+}
+
+.progress-list {
+  list-style: none;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.progress-list li + li {
+  border-top: 1px solid var(--pill);
+}
+
+.progress-list button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: baseline;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.progress-list span {
+  overflow-wrap: anywhere;
+}
+
+.progress-list small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+
+.progress-list strong.up {
+  color: var(--done-strong);
+}
+
+.progress-list strong.down {
+  color: var(--red);
+}
