@@ -3359,3 +3359,10 @@ main.with-tabbar.no-pad {
 .progress-list strong.down {
   color: var(--red);
 }
+
+/* Profil: Befinden */
+.wellbeing-tiles small,
+.wellbeing-tiles span {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}

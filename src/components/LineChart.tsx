@@ -1,6 +1,7 @@
 import { LOCALE, t } from '../i18n'
 import { useState } from 'react'
 import { niceStep } from '../chartUtils'
+import { fmtFixed1 } from '../utils'
 
 export interface ChartPoint {
   /** Zeitpunkt (ms). */
@@ -13,6 +14,8 @@ interface Props {
   points: ChartPoint[]
   /** Formatiert einen Wert samt Einheit, z. B. "116.7 kg". */
   format: (v: number) => string
+  /** Die Punkte sind Wochenmittel statt einzelne Trainings. */
+  weekly?: boolean
 }
 
 /** Ausgleichsgerade (kleinste Quadrate) durch die Punkte; null, wenn alle am selben Zeitpunkt liegen. */
@@ -34,7 +37,7 @@ const dateFmt = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short'
 const shortFmt = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' })
 
 /** Liniendiagramm über die Zeit: Antippen/Überfahren wählt einen Punkt, der Wert steht darüber. */
-export function LineChart({ title, points, format }: Props) {
+export function LineChart({ title, points, format, weekly }: Props) {
   const [picked, setPicked] = useState<number | null>(null)
   const sel = Math.min(picked ?? points.length - 1, points.length - 1)
   const p = points[sel]
@@ -44,13 +47,21 @@ export function LineChart({ title, points, format }: Props) {
       <section className="chart">
         <h4>{title}</h4>
         <p className="muted">
-          {points.length === 1 ? `${t('Ein Training: {value}.', { value: format(points[0].v) })} ` : ''}
-          {t('Zu wenig Daten für ein Diagramm (mindestens zwei Trainings im Zeitraum).')}
+          {points.length === 1
+            ? `${
+                weekly ? t('Eine Woche: {value}.', { value: format(points[0].v) }) : t('Ein Training: {value}.', { value: format(points[0].v) })
+              } `
+            : ''}
+          {weekly
+            ? t('Zu wenig Daten für ein Diagramm (mindestens zwei Wochen mit Werten im Zeitraum).')
+            : t('Zu wenig Daten für ein Diagramm (mindestens zwei Trainings im Zeitraum).')}
         </p>
       </section>
     )
   }
 
+  const latest = { title, n: points.length, value: format(points[points.length - 1].v) }
+  const summary = weekly ? t('{title}: {n} Wochen, zuletzt {value}', latest) : t('{title}: {n} Trainings, zuletzt {value}', latest)
   const trend = trendLine(points)
   const vs = points.map((x) => x.v)
   let lo = Math.min(...vs)
@@ -91,7 +102,7 @@ export function LineChart({ title, points, format }: Props) {
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label={t('{title}: {n} Trainings, zuletzt {value}', { title, n: points.length, value: format(points[points.length - 1].v) })}
+        aria-label={summary}
         onPointerDown={(e) => pick(e.clientX, e.currentTarget.getBoundingClientRect())}
         onPointerMove={(e) => e.buttons || e.pointerType === 'mouse' ? pick(e.clientX, e.currentTarget.getBoundingClientRect()) : undefined}
       >
@@ -99,7 +110,7 @@ export function LineChart({ title, points, format }: Props) {
           <g key={tv}>
             <line x1={PAD.l} x2={W - PAD.r} y1={y(tv)} y2={y(tv)} className="chart-grid" />
             <text x={PAD.l - 6} y={y(tv) + 4} textAnchor="end" className="chart-axis">
-              {tv}
+              {weekly ? fmtFixed1(tv) : tv}
             </text>
           </g>
         ))}

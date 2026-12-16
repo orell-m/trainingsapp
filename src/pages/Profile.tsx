@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon'
 import { ProfileMuscles } from '../components/ProfileMuscles'
 import { ProfileOverview, type ProfileArea } from '../components/ProfileOverview'
 import { ProfileProgress } from '../components/ProfileProgress'
+import { ProfileWellbeing } from '../components/ProfileWellbeing'
 import { RangePicker } from '../components/RangePicker'
 import { Segmented } from '../components/Segmented'
 import { LOCALE, t } from '../i18n'
@@ -40,7 +41,7 @@ export function Profile() {
   // Ohne preventScrollReset springt die Seite beim Wechsel nach oben.
   const openArea = (a: ProfileArea) => setParams({ bereich: a }, { replace: true, preventScrollReset: true })
 
-  const weeks = allWeeks.slice(-weeksBack)
+  const weeks = useMemo(() => allWeeks.slice(-weeksBack), [allWeeks, weeksBack])
   const perWeekAll = useMemo(() => workoutsPerWeek(workouts, allWeeks), [workouts, allWeeks])
   const perWeek = perWeekAll.slice(-weeksBack)
 
@@ -118,6 +119,7 @@ export function Profile() {
           <ProfileMuscles weeks={weeks} allWeeks={allWeeks} today={today} />
         </>
       )}
+      {area === 'befinden' && <ProfileWellbeing weeks={weeks} weeksBack={weeksBack} onWeeksBack={setWeeksBack} now={now} />}
     </div>
   )
 }
