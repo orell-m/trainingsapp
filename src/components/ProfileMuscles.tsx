@@ -22,14 +22,11 @@ import { fmtSets, round1 } from '../utils'
 import { axisDate, MAX_WEEKS, weekLabel, weekRangeLabel } from '../weekLabels'
 import { BarChart } from './BarChart'
 import { Icon } from './Icon'
-import { RangePicker } from './RangePicker'
 import { Segmented } from './Segmented'
 
 /** Mindestbreite der Satzskala (höchste Fokus-Obergrenze ist 30). */
 const MIN_SCALE = 32
 const ZONES: VolumeZone[] = ['below', 'maintain', 'grow', 'focus', 'over']
-/** Abgeschlossene Wochen für den Durchschnitt in der aufgeklappten Zeile. */
-const AVG_WEEKS = 4
 
 /** Stufe einer Muskelgruppe; null für Gruppen ohne Richtwerte (Nacken, Rotatorenmanschette, Sonstige). */
 const zoneFor = (group: string, sets: number): VolumeZone | null => {
@@ -38,31 +35,29 @@ const zoneFor = (group: string, sets: number): VolumeZone | null => {
 }
 
 interface Props {
-  /** Wochen der Zeitraum-Wahl; die Wahl steht beim Wochendiagramm der aufgeklappten Gruppe. */
+  /** Wochen des Profil-Zeitraums (die letzte ist die laufende Woche). */
   weeks: number[]
-  weeksBack: number
-  onWeeksBack: (weeks: number) => void
   allWeeks: number[]
   today: number
 }
 
 /** Profil, Bereich «Muskeln»: Sätze pro Muskelgruppe. */
-export function ProfileMuscles({ weeks, weeksBack, onWeeksBack, allWeeks, today }: Props) {
+export function ProfileMuscles({ weeks, allWeeks, today }: Props) {
   const workouts = useStore((s) => s.workouts)
   const exMap = useExerciseMap()
   const thisWeek = allWeeks[allWeeks.length - 1]
 
   const [mode, setMode] = useState<'rolling' | 'week' | 'avg'>('rolling')
-  const [avgWeeks, setAvgWeeks] = useState(4)
   const [weekIdx, setWeekIdx] = useState(MAX_WEEKS - 1)
   const [open, setOpen] = useState<string | null>(null)
   const [info, setInfo] = useState(false)
   const setsByWeek = useMemo(() => setsPerGroupByWeek(workouts, exMap, allWeeks), [workouts, exMap, allWeeks])
 
   // Sätze pro Muskelgruppe: letzte 7 Tage (rollend, inkl. heute), eine Kalenderwoche
-  // oder der Durchschnitt pro Woche über die letzten abgeschlossenen Wochen (ohne die laufende).
+  // oder der Durchschnitt pro Woche über die abgeschlossenen Wochen des Profil-Zeitraums (ohne die laufende;
+  // einzelne Wochen schwanken stark).
   const shownWeek = allWeeks[weekIdx]
-  const avgRange = useMemo(() => allWeeks.slice(-avgWeeks - 1, -1), [allWeeks, avgWeeks])
+  const avgRange = useMemo(() => weeks.slice(0, -1), [weeks])
   const weekSets = useMemo((): SetsByGroup => {
     if (mode === 'rolling') return setsPerGroupInRange(workouts, exMap, dayStart(today, 6), dayStart(today, -1))
     if (mode === 'week') return setsByWeek.get(shownWeek) ?? {}
@@ -89,9 +84,7 @@ export function ProfileMuscles({ weeks, weeksBack, onWeeksBack, allWeeks, today 
   const scale = Math.max(MIN_SCALE, ...groups.map((g) => setsOf(weekSets, g) * 1.05))
   const pct = (v: number) => `${(Math.min(v, scale) / scale) * 100}%`
   const focusCount = groups.filter((g) => zoneFor(g, setsOf(weekSets, g)) === 'focus').length
-  // Die letzten abgeschlossenen Kalenderwochen (ohne die laufende); einzelne Wochen schwanken stark.
-  const recentWeeks = allWeeks.slice(-AVG_WEEKS - 1, -1)
-  const recentAvg = (g: string) => recentWeeks.reduce((a, w) => a + setsOf(setsByWeek.get(w), g), 0) / AVG_WEEKS
+  const rangeAvg = (g: string) => avgRange.reduce((a, w) => a + setsOf(setsByWeek.get(w), g), 0) / (avgRange.length || 1)
 
   return (
     <>
@@ -133,12 +126,9 @@ export function ProfileMuscles({ weeks, weeksBack, onWeeksBack, allWeeks, today 
       )}
 
       {mode === 'avg' && (
-        <>
-          <RangePicker value={avgWeeks} onChange={setAvgWeeks} />
-          <p className="info-text">
-            {t('Ø pro Woche, {range}', { range: weekRangeLabel(avgRange[0], avgRange[avgRange.length - 1]) })}
-          </p>
-        </>
+        <p className="info-text">
+          {t('Ø pro Woche, {range}', { range: weekRangeLabel(avgRange[0], avgRange[avgRange.length - 1]) })}
+        </p>
       )}
 
       {focusCount > MAX_FOCUS_MUSCLES && (
@@ -157,8 +147,8 @@ export function ProfileMuscles({ weeks, weeksBack, onWeeksBack, allWeeks, today 
           const zone = zoneFor(g, v)
           const expanded = open === g
           const detail = weekSets[g]
-          const avg4 = expanded ? recentAvg(g) : 0
-          const avgZone = zoneFor(g, avg4)
+          const avgSets = expanded ? rangeAvg(g) : 0
+          const avgZone = zoneFor(g, avgSets)
           return (
             <div key={g}>
               <button
@@ -192,7 +182,6 @@ export function ProfileMuscles({ weeks, weeksBack, onWeeksBack, allWeeks, today 
               </button>
               {expanded && (
                 <>
-                  <RangePicker value={weeksBack} onChange={onWeeksBack} />
                   <BarChart
                     title={t('{group}: Sätze pro Woche', { group: t(g) })}
                     bars={weeks.map((w) => ({
@@ -215,7 +204,7 @@ export function ProfileMuscles({ weeks, weeksBack, onWeeksBack, allWeeks, today 
                       </p>
                     )}
                     <p>
-                      {t('Ø der letzten {n} abgeschlossenen Wochen:', { n: AVG_WEEKS })} <strong>{fmtSets(avg4)}</strong>
+                      {t('Ø pro Woche im Zeitraum:')} <strong>{fmtSets(avgSets)}</strong>
                       {avgZone && <span className={`zone-label ${avgZone}`}> · {ZONE_LABEL[avgZone]}</span>}
                     </p>
                     {detail?.capped && (

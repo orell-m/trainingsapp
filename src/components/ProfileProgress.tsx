@@ -7,27 +7,19 @@ import { fmtNum, fmtPercent } from '../utils'
 import { fmtWeight, resolvePrefs } from '../weights'
 import { ExerciseDetail } from './ExerciseDetail'
 import { Icon } from './Icon'
-import { Segmented } from './Segmented'
-
-const PERIODS = [
-  { value: 30, label: t('1 Monat') },
-  { value: 91, label: t('3 Monate') },
-  { value: 182, label: t('6 Monate') },
-]
 
 const sinceDate = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
 
 /** Profil, Bereich «Fortschritt»: Progression und Stillstand je Übung und Griff. */
-export function ProfileProgress({ now }: { now: number }) {
+export function ProfileProgress({ weeksBack, now }: { weeksBack: number; now: number }) {
   const workouts = useStore((s) => s.workouts)
   const exercisePrefs = useStore((s) => s.exercisePrefs)
   const exMap = useExerciseMap()
 
-  const [days, setDays] = useState(30)
   const [info, setInfo] = useState(false)
   const [detail, setDetail] = useState<ExerciseRef | null>(null)
 
-  const { items, average, skipped } = useMemo(() => progression(workouts, exMap, days, now), [workouts, exMap, days, now])
+  const { items, average, skipped } = useMemo(() => progression(workouts, exMap, weeksBack * 7, now), [workouts, exMap, weeksBack, now])
   const stalls = useMemo(() => stagnation(workouts, exMap, now), [workouts, exMap, now])
 
   const fmtValue = (e: ExerciseRef, kind: ValueKind, value: number) =>
@@ -50,8 +42,6 @@ export function ProfileProgress({ now }: { now: number }) {
           )}
         </p>
       )}
-
-      <Segmented label={t('Zeitraum')} options={PERIODS} value={days} onChange={setDays} />
 
       <div className="record progress-total">
         <small>{t('Ø Progression')}</small>

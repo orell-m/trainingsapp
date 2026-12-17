@@ -5,7 +5,6 @@ import { useStore } from '../store'
 import { fmtDelta, fmtFixed1 } from '../utils'
 import { BarChart } from './BarChart'
 import { LineChart } from './LineChart'
-import { RangePicker } from './RangePicker'
 
 const FIELDS: { field: WellbeingField; label: string; max: number }[] = [
   { field: 'rpe', label: t('Anstrengung (RPE)'), max: 10 },
@@ -16,15 +15,15 @@ const FIELDS: { field: WellbeingField; label: string; max: number }[] = [
 interface Props {
   /** Wochen der Zeitraum-Wahl. */
   weeks: number[]
+  /** Zeitraum des Profils in Wochen; die Kacheln vergleichen ihn mit dem gleich langen Zeitraum davor. */
   weeksBack: number
-  onWeeksBack: (weeks: number) => void
   now: number
 }
 
 /** Profil, Bereich «Befinden»: Rückmeldungen am Ende der Trainings. */
-export function ProfileWellbeing({ weeks, weeksBack, onWeeksBack, now }: Props) {
+export function ProfileWellbeing({ weeks, weeksBack, now }: Props) {
   const workouts = useStore((s) => s.workouts)
-  const data = useMemo(() => wellbeing(workouts, weeks, now), [workouts, weeks, now])
+  const data = useMemo(() => wellbeing(workouts, weeks, weeksBack * 7, now), [workouts, weeks, weeksBack, now])
 
   if (!data.any) {
     return <p className="muted">{t('Noch keine Rückmeldungen. Die Werte stammen aus der Rückmeldung am Ende eines Trainings.')}</p>
@@ -44,15 +43,13 @@ export function ProfileWellbeing({ weeks, weeksBack, onWeeksBack, now }: Props) 
               <span>
                 {recent == null || before == null
                   ? '–'
-                  : t('{delta} gegenüber den 4 Wochen davor', { delta: fmtDelta(recent - before) })}
+                  : t('{delta} gegenüber dem Zeitraum davor', { delta: fmtDelta(recent - before) })}
               </span>
             </div>
           )
         })}
       </div>
-      <p className="muted small">{t('Kacheln: Ø der letzten 4 Wochen.')}</p>
-
-      <RangePicker value={weeksBack} onChange={onWeeksBack} />
+      <p className="muted small">{t('Ø im Zeitraum, verglichen mit dem Zeitraum davor.')}</p>
 
       {FIELDS.map(({ field, label, max }) => (
         <LineChart

@@ -5,14 +5,17 @@ import { ProfileMuscles } from '../components/ProfileMuscles'
 import { ProfileOverview, type ProfileArea } from '../components/ProfileOverview'
 import { ProfileProgress } from '../components/ProfileProgress'
 import { ProfileWellbeing } from '../components/ProfileWellbeing'
+import { RangePicker } from '../components/RangePicker'
 import { Segmented } from '../components/Segmented'
 import { LOCALE, t } from '../i18n'
 import { dayStart, lastWeeks, workoutStreak, weekStart, workoutsPerWeek } from '../profileStats'
 import { useStore } from '../store'
 import { fmtNum, round1, useNow } from '../utils'
-import { MAX_WEEKS } from '../weekLabels'
+import { MAX_WEEKS, RANGE_WEEKS } from '../weekLabels'
 
 const longDate = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })
+
+const DEFAULT_WEEKS = 8
 
 const AREAS: { value: ProfileArea; label: string }[] = [
   { value: 'uebersicht', label: t('Übersicht') },
@@ -34,11 +37,22 @@ export function Profile() {
   const thisWeek = allWeeks[allWeeks.length - 1]
 
   const [editing, setEditing] = useState(false)
-  const [weeksBack, setWeeksBack] = useState(8)
   const [params, setParams] = useSearchParams()
   const area = AREAS.find((a) => a.value === params.get('bereich'))?.value ?? 'uebersicht'
-  // Ohne preventScrollReset springt die Seite beim Wechsel nach oben.
-  const openArea = (a: ProfileArea) => setParams({ bereich: a }, { replace: true, preventScrollReset: true })
+  // Ein Zeitraum für alle Bereiche; steht in der URL, damit er beim Zurückkehren erhalten bleibt.
+  const weeksBack = RANGE_WEEKS.find((w) => String(w) === params.get('zeitraum')) ?? DEFAULT_WEEKS
+  // Ohne preventScrollReset springt die Seite beim Wechsel nach oben. Die übrigen Parameter bleiben erhalten.
+  const setParam = (key: string, value: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.set(key, value)
+        return next
+      },
+      { replace: true, preventScrollReset: true },
+    )
+  const openArea = (a: ProfileArea) => setParam('bereich', a)
+  const setWeeksBack = (w: number) => setParam('zeitraum', String(w))
 
   const weeks = useMemo(() => allWeeks.slice(-weeksBack), [allWeeks, weeksBack])
   const perWeekAll = useMemo(() => workoutsPerWeek(workouts, allWeeks), [workouts, allWeeks])
@@ -90,6 +104,7 @@ export function Profile() {
         <div className="record">
           <small>{t('Ø pro Woche')}</small>
           <strong>{fmtNum(round1(avg))}</strong>
+          <span>{t('{n} Wochen', { n: weeksBack })}</span>
         </div>
         <div className="record">
           <small>{t('Serie')}</small>
@@ -99,6 +114,7 @@ export function Profile() {
       </div>
 
       <Segmented label={t('Bereich')} options={AREAS} value={area} onChange={openArea} />
+      <RangePicker value={weeksBack} onChange={setWeeksBack} />
 
       {area === 'uebersicht' && (
         <ProfileOverview
@@ -106,16 +122,15 @@ export function Profile() {
           perWeek={perWeek}
           average={avg}
           weeksBack={weeksBack}
-          onWeeksBack={setWeeksBack}
           now={now}
           onOpen={openArea}
         />
       )}
-      {area === 'fortschritt' && <ProfileProgress now={now} />}
+      {area === 'fortschritt' && <ProfileProgress weeksBack={weeksBack} now={now} />}
       {area === 'muskeln' && (
-        <ProfileMuscles weeks={weeks} weeksBack={weeksBack} onWeeksBack={setWeeksBack} allWeeks={allWeeks} today={today} />
+        <ProfileMuscles weeks={weeks} allWeeks={allWeeks} today={today} />
       )}
-      {area === 'befinden' && <ProfileWellbeing weeks={weeks} weeksBack={weeksBack} onWeeksBack={setWeeksBack} now={now} />}
+      {area === 'befinden' && <ProfileWellbeing weeks={weeks} weeksBack={weeksBack} now={now} />}
     </div>
   )
 }

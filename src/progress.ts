@@ -144,8 +144,6 @@ export type WellbeingField = (typeof WELLBEING_FIELDS)[number]
 /** Mittelwerte je Feld; null, wenn es keine Werte gibt. */
 export type WellbeingMeans = Record<WellbeingField, number | null>
 
-/** Zeitraum von `recent` und `before`. */
-const RECENT_DAYS = 28
 /** Ab so vielen Trainings mit Energie und Bewertung ist der Zusammenhang aussagekräftig genug. */
 const MIN_PAIRS = 10
 
@@ -157,6 +155,7 @@ const meansOf = (workouts: Workout[]): WellbeingMeans => {
 export interface Wellbeing {
   /** In derselben Reihenfolge wie die übergebenen Wochen. */
   weeks: ({ week: number } & WellbeingMeans)[]
+  /** Mittelwerte der letzten `periodDays` Tage und der gleich langen Spanne davor. */
   recent: WellbeingMeans
   before: WellbeingMeans
   ratingByEnergy: { energy: number; rating: number | null; count: number }[]
@@ -166,15 +165,15 @@ export interface Wellbeing {
 }
 
 /** Anstrengung, Bewertung und Energie aus den Rückmeldungen am Ende der Trainings. */
-export function wellbeing(workouts: Workout[], weeks: number[], now: number): Wellbeing {
+export function wellbeing(workouts: Workout[], weeks: number[], periodDays: number, now: number): Wellbeing {
   const done = finished(workouts)
   const between = (from: number, to: number) => done.filter((w) => w.startedAt > from && w.startedAt <= to)
-  const recentStart = now - RECENT_DAYS * DAY_MS
+  const recentStart = now - periodDays * DAY_MS
   const paired = done.filter((w) => w.review?.energy != null && w.review.rating != null)
   return {
     weeks: weeks.map((week) => ({ week, ...meansOf(done.filter((w) => weekStart(w.startedAt) === week)) })),
     recent: meansOf(between(recentStart, now)),
-    before: meansOf(between(recentStart - RECENT_DAYS * DAY_MS, recentStart)),
+    before: meansOf(between(recentStart - periodDays * DAY_MS, recentStart)),
     ratingByEnergy: [1, 2, 3, 4, 5].map((energy) => {
       const ratings = paired.filter((w) => w.review!.energy === energy).map((w) => w.review!.rating!)
       return { energy, rating: mean(ratings), count: ratings.length }
