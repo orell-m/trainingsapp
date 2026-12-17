@@ -17,7 +17,16 @@ export function NumInput({ value, onChange, placeholder, decimal, className, onF
   const focused = useRef(false)
 
   useEffect(() => {
-    if (!focused.current) setText(fmtNum(value))
+    if (!focused.current) {
+      setText(fmtNum(value))
+      return
+    }
+    // Während des Fokus nur ersetzen, wenn der Text nicht schon diesen Wert darstellt (z. B. «12,» bleibt).
+    setText((prev) => {
+      const n = prev.replace(',', '.')
+      const parsed = n === '' || n === '.' ? null : parseFloat(n)
+      return parsed === value ? prev : fmtNum(value)
+    })
   }, [value])
 
   const pattern = decimal ? /^\d*[.,]?\d*$/ : /^\d*$/

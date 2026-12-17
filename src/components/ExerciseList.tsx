@@ -155,6 +155,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
   const [noteOpen, setNoteOpen] = useState<string | null>(null)
   const [stickyOpen, setStickyOpen] = useState<string | null>(null)
   const [focusedWeight, setFocusedWeight] = useState<string | null>(null)
+  const [focusedReps, setFocusedReps] = useState<string | null>(null)
 
   const prefsOf = (exerciseId: string) => {
     const p = resolvePrefs(exMap.get(exerciseId), allPrefs[exerciseId])
@@ -428,7 +429,6 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
         const showSticky = !!prefs.stickyNote || stickyOpen === ex.id
         const time = exMap.get(ex.exerciseId)?.tracking === 'time'
         const allDone = ex.sets.length > 0 && ex.sets.every((s) => s.done)
-        const stepSi = mode === 'workout' && !time ? ex.sets.findIndex((s) => !s.done) : -1
 
         return (
           <section
@@ -547,6 +547,8 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                           value={s.reps}
                           placeholder={mode === 'workout' ? p?.reps : null}
                           onChange={(v) => updateSet(ei, si, { reps: v })}
+                          onFocus={() => setFocusedReps(s.id)}
+                          onBlur={() => setFocusedReps((f) => (f === s.id ? null : f))}
                         />
                       </>
                     )}
@@ -565,11 +567,13 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                     )}
                   </div>
                   </SwipeToDelete>
-                  {si === stepSi && (
+                  {!time && focusedReps === s.id && (
                     <div className="rep-stepper">
                       <span className="rep-stepper-label">{t('Wdh.')}</span>
                       <button
                         type="button"
+                        onPointerDown={(e) => e.preventDefault()}
+                        onMouseDown={(e) => e.preventDefault()}
                         aria-label={t('Eine Wiederholung weniger')}
                         onClick={() => updateSet(ei, si, { reps: Math.max(0, (s.reps ?? p?.reps ?? 0) - 1) })}
                       >
@@ -577,6 +581,8 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                       </button>
                       <button
                         type="button"
+                        onPointerDown={(e) => e.preventDefault()}
+                        onMouseDown={(e) => e.preventDefault()}
                         aria-label={t('Eine Wiederholung mehr')}
                         onClick={() => updateSet(ei, si, { reps: (s.reps ?? p?.reps ?? 0) + 1 })}
                       >
