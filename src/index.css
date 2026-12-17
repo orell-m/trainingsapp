@@ -475,6 +475,9 @@ main.with-tabbar {
   gap: var(--space-3);
   min-width: 0;
   text-align: left;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .exercise-head h3 {
