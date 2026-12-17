@@ -3798,3 +3798,91 @@ main.with-tabbar.no-pad {
   color: #fff;
   font-weight: var(--fw-semibold);
 }
+
+/* --- Reihenfolge ändern (ReorderSheet) ------------------------------------ */
+
+.reorder-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: var(--space-3);
+  overscroll-behavior: contain;
+}
+
+.reorder-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--group-color, var(--border));
+  transition: transform 0.18s ease;
+}
+
+.reorder-item.highlight {
+  background: var(--accent-weak);
+}
+
+.reorder-item.dragging {
+  position: relative;
+  z-index: 2;
+  transition: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.reorder-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.reorder-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.reorder-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--fw-semibold);
+}
+
+.reorder-sets {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.reorder-handle {
+  flex-shrink: 0;
+  width: 44px;
+  align-self: stretch;
+  min-height: 44px;
+  font-size: 24px;
+  color: var(--muted);
+  touch-action: none;
+  cursor: grab;
+}
+
+.reorder-actions {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.reorder-actions button {
+  flex: 1;
+}

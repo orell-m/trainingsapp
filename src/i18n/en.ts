@@ -312,6 +312,8 @@ export const en: Record<string, string> = {
   'Füge zuerst eine weitere Übung hinzu.': 'Add another exercise first.',
   'Ausführung anzeigen': 'Show instructions',
   'Nach oben verschieben': 'Move up',
+  'Reihenfolge ändern': 'Change order',
+  'Ziehen zum Umsortieren': 'Drag to reorder',
   'Nach unten verschieben': 'Move down',
   'Übung fertig': 'Exercise done',
   'Übungsoptionen': 'Exercise options',

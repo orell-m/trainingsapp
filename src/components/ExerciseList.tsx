@@ -7,12 +7,15 @@ import { useExerciseMap, useStore } from '../store'
 import type { ExerciseEntry, RestTimer, SetEntry, SetType, WeightUnit } from '../types'
 import { REST_OPTIONS, fmtNum, fmtRest, fmtSetShort, matchPrevious, restAfter, setBadge, uid } from '../utils'
 import { unlockAudio } from '../sound'
+import { toBlocks } from '../exerciseBlocks'
+import { useLongPress } from '../useLongPress'
 import type { WarmupStep } from '../settings'
 import { fmtWarmup } from '../warmupLabel'
 import { BAR_TYPES, barWeight, calcPlates, fromUnit, resolvePrefs, toUnit, usesBar, warmupSchemes, warmupSets } from '../weights'
 import { ExerciseDetail } from './ExerciseDetail'
 import { ExercisePicker } from './ExercisePicker'
 import { ExerciseThumb } from './ExerciseThumb'
+import { ReorderSheet } from './ReorderSheet'
 import { Icon } from './Icon'
 import { NumInput } from './NumInput'
 import { PlateCalculator } from './PlateCalculator'
@@ -90,13 +93,7 @@ function moveExercise(list: ExerciseEntry[], ei: number, dir: -1 | 1): ExerciseE
     return next
   }
 
-  // In Blöcke aufteilen: zusammenhängende Übungen derselben Gruppe bilden einen Block.
-  const blocks: ExerciseEntry[][] = []
-  for (const e of list) {
-    const last = blocks.at(-1)
-    if (last && e.supersetId && last[0].supersetId === e.supersetId) last.push(e)
-    else blocks.push([e])
-  }
+  const blocks = toBlocks(list)
   const bi = blocks.findIndex((b) => b.includes(ex))
   const bj = bi + dir
   if (bj < 0 || bj >= blocks.length) return null
@@ -151,6 +148,8 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
   const [sheet, setSheet] = useState<SheetState>(null)
   const [shake, setShake] = useState<string | null>(null)
   const [detail, setDetail] = useState<{ id: string; grip?: string } | null>(null)
+  const [reorder, setReorder] = useState<string | null>(null)
+  const bindTitle = useLongPress<string>(setReorder)
   const [replaceFor, setReplaceFor] = useState<number | null>(null)
   const [plateFor, setPlateFor] = useState<{ ei: number; si: number } | null>(null)
   const [noteOpen, setNoteOpen] = useState<string | null>(null)
@@ -441,7 +440,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
               {t('Supersatz')} {group.letter}
             </div>}
             <div className="exercise-head">
-              <button className="exercise-title" onClick={() => setDetail({ id: ex.exerciseId, grip: ex.grip })}>
+              <button className="exercise-title" {...bindTitle(ex.id, () => setDetail({ id: ex.exerciseId, grip: ex.grip }))}>
                 <ExerciseThumb exercise={exMap.get(ex.exerciseId)} />
                 <h3>{nameOf(ex.exerciseId)}</h3>
                 {mode === 'workout' && allDone && (
@@ -614,6 +613,15 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
       })}
 
       {sheetProps && <Sheet {...sheetProps} onClose={() => setSheet(null)} />}
+      {reorder && (
+        <ReorderSheet
+          exercises={exercises}
+          highlightId={reorder}
+          groups={groups}
+          onChange={onChange}
+          onClose={() => setReorder(null)}
+        />
+      )}
       {detail && <ExerciseDetail exerciseId={detail.id} grip={detail.grip} onClose={() => setDetail(null)} />}
       {replaceFor !== null && (
         <ExercisePicker
