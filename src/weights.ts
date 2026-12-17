@@ -33,6 +33,10 @@ export const BAR_TYPES: BarType[] = [
   { id: 'none', label: t('Keine Stange'), kg: 0, lbs: 0 },
 ]
 
+/** Übungen, bei denen eine Stange gewählt werden kann: Langhantel, SZ-Stange und Trap Bar. */
+export const usesBar = (exercise: Exercise | undefined) =>
+  exercise?.equipment === 'barbell' || exercise?.equipment === 'e-z curl bar' || /\btrap bar\b/i.test(exercise?.name ?? '')
+
 const defaultBar = (equipment: string | null | undefined): BarId =>
   equipment === 'barbell' ? useStore.getState().settings.bar : equipment === 'e-z curl bar' ? 'ez' : 'none'
 

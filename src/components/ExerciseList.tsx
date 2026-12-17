@@ -9,7 +9,7 @@ import { REST_OPTIONS, fmtNum, fmtRest, fmtSetShort, matchPrevious, setBadge, ui
 import { unlockAudio } from '../sound'
 import type { WarmupStep } from '../settings'
 import { fmtWarmup } from '../warmupLabel'
-import { BAR_TYPES, barWeight, calcPlates, fromUnit, resolvePrefs, toUnit, warmupSchemes, warmupSets } from '../weights'
+import { BAR_TYPES, barWeight, calcPlates, fromUnit, resolvePrefs, toUnit, usesBar, warmupSchemes, warmupSets } from '../weights'
 import { ExerciseDetail } from './ExerciseDetail'
 import { ExercisePicker } from './ExercisePicker'
 import { ExerciseThumb } from './ExerciseThumb'
@@ -326,7 +326,9 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
             ...(unitOverride
               ? []
               : [{ label: t('Gewichtseinheit'), icon: 'scale' as const, detail: prefs.unit, onClick: () => setSheet({ kind: 'unit', ei }) }]),
-            { label: t('Bar-Typ'), icon: 'bar', detail: prefs.bar.label, onClick: () => setSheet({ kind: 'bar', ei }) },
+            ...(usesBar(exMap.get(ex.exerciseId))
+              ? [{ label: t('Bar-Typ'), icon: 'bar' as const, detail: prefs.bar.label, onClick: () => setSheet({ kind: 'bar', ei }) }]
+              : []),
           ],
         }
         break
