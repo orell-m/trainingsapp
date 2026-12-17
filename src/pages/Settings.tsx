@@ -22,6 +22,7 @@ const METHODS: { value: WarmupMethod; label: string; hint: string }[] = [
 const SOUNDS: { value: TimerSound; label: string }[] = [
   { value: 'beeps', label: t('Signal (drei Töne)') },
   { value: 'gong', label: t('Gong') },
+  { value: 'bell', label: t('Glocke hell') },
   { value: 'alarm', label: t('Wecker') },
   { value: 'off', label: t('Kein Ton') },
 ]
@@ -43,7 +44,7 @@ export function SettingsPage() {
   const set = useStore((s) => s.setSettings)
   const lastBackupAt = useStore((s) => s.lastBackupAt)
   const fileInput = useRef<HTMLInputElement>(null)
-  const { unit, bar, warmupMethod, customWarmup, sound, volume, vibrate, duckMusic } = settings
+  const { unit, bar, warmupMethod, customWarmup, sound, volume, vibrate, duckMusic, repeat } = settings
 
   // Beispiel für die Vorschau der Aufwärmsätze.
   const example = unit === 'kg' ? 100 : 225
@@ -193,6 +194,19 @@ export function SettingsPage() {
             disabled={sound === 'off'}
             onChange={(e) => set({ volume: Number(e.target.value) })}
           />
+        </label>
+        <label className="settings-row">
+          <span>{t('Signal wiederholen')}</span>
+          <select
+            aria-label={t('Signal wiederholen')}
+            value={repeat}
+            disabled={sound === 'off'}
+            onChange={(e) => set({ repeat: Number(e.target.value) as 1 | 2 | 3 })}
+          >
+            <option value={1}>1×</option>
+            <option value={2}>2×</option>
+            <option value={3}>3×</option>
+          </select>
         </label>
         <label className="settings-row">
           <span>{t('Vibration')}</span>

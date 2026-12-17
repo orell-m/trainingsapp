@@ -6,7 +6,7 @@ export type Theme = 'system' | 'light' | 'dark'
 export type Language = 'de' | 'en'
 export type BarSetting = 'olympic' | 'women'
 export type WarmupMethod = 'standard' | 'strength' | 'bar' | 'custom'
-export type TimerSound = 'beeps' | 'gong' | 'alarm' | 'off'
+export type TimerSound = 'beeps' | 'gong' | 'bell' | 'alarm' | 'off'
 
 /** Ein Aufwärmsatz: Anteil vom Arbeitsgewicht in Prozent (0: leere Stange) und Wiederholungen. */
 export interface WarmupStep {
@@ -29,6 +29,8 @@ export interface Settings {
   vibrate: boolean
   /** Andere Audioquellen (Musik) beim Signal kurz leiser stellen. */
   duckMusic: boolean
+  /** Wie oft das Signal gespielt wird. */
+  repeat: 1 | 2 | 3
 }
 
 export const MAX_WARMUP_STEPS = 6
@@ -48,6 +50,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volume: 0.5,
   vibrate: true,
   duckMusic: true,
+  repeat: 1,
 }
 
 const oneOf = <T extends string>(x: unknown, allowed: readonly T[], fallback: T): T =>
@@ -72,10 +75,11 @@ export function parseSettings(raw: unknown): Settings {
     bar: oneOf(s.bar, ['olympic', 'women'], d.bar),
     warmupMethod: oneOf(s.warmupMethod, ['standard', 'strength', 'bar', 'custom'], d.warmupMethod),
     customWarmup: steps.length ? steps : d.customWarmup,
-    sound: oneOf(s.sound, ['beeps', 'gong', 'alarm', 'off'], d.sound),
+    sound: oneOf(s.sound, ['beeps', 'gong', 'bell', 'alarm', 'off'], d.sound),
     volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : d.volume,
     vibrate: typeof s.vibrate === 'boolean' ? s.vibrate : d.vibrate,
     duckMusic: typeof s.duckMusic === 'boolean' ? s.duckMusic : d.duckMusic,
+    repeat: s.repeat === 2 || s.repeat === 3 ? s.repeat : d.repeat,
   }
 }
 
