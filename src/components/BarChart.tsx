@@ -21,6 +21,8 @@ interface Props {
   guides?: number[]
   /** Beschriftung über den Balken; ohne Angabe auf eine Nachkommastelle gerundet. */
   valueLabel?: (v: number) => string
+  /** Überschrift nicht anzeigen, wenn die umgebende Karte sie schon trägt (bleibt für Screenreader im SVG). */
+  hideTitle?: boolean
 }
 
 const W = 320
@@ -28,7 +30,7 @@ const H = 170
 const PAD = { l: 8, r: 8, t: 22, b: 24 }
 
 /** Balkendiagramm ohne Achse: Werte stehen über den Balken, Antippen wählt einen Balken. */
-export function BarChart({ title, bars, format, average, guides = [], valueLabel }: Props) {
+export function BarChart({ title, bars, format, average, guides = [], valueLabel, hideTitle }: Props) {
   const [picked, setPicked] = useState<number | null>(null)
   const sel = Math.min(picked ?? bars.length - 1, bars.length - 1)
   const cur = bars[sel]
@@ -46,7 +48,7 @@ export function BarChart({ title, bars, format, average, guides = [], valueLabel
 
   return (
     <section className="chart">
-      <h4>{title}</h4>
+      {!hideTitle && <h4>{title}</h4>}
       <div className="chart-readout">
         <strong>{format(cur.value)}</strong>
         <span>{cur.label}</span>

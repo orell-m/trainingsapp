@@ -1819,19 +1819,182 @@ main.with-tabbar {
   font-weight: var(--fw-bold);
 }
 
-.profile-tiles {
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
-}
 
-.profile-tiles .record {
-  padding: var(--space-3) var(--space-2);
+/* Kopf: drei Kennzahlen in einer Karte, getrennt durch senkrechte Linien */
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3) 0;
+  border-radius: var(--r-lg);
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
   text-align: center;
 }
 
-.profile-tiles .record strong {
+.profile-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 var(--space-2);
+}
+
+.profile-stats > div + div {
+  border-left: 1px solid var(--hairline);
+}
+
+.profile-stats small,
+.profile-stats span {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.profile-stats strong {
   font-size: var(--fs-xl);
+  line-height: 1.15;
+}
+
+/* Karten im Profil (ProfileCard) */
+.profile-card {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
+}
+
+.profile-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+  margin-bottom: var(--space-3);
+}
+
+.profile-card-head h3 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+}
+
+.profile-card-action {
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+
+.profile-card-info {
+  margin: calc(-1 * var(--space-1)) 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+/* Diagramme und Balkenliste liegen flach in der Karte */
+.profile-card > .chart,
+.profile-card > .group-bars {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.profile-card > .chart + .chart {
+  margin-top: var(--space-4);
+}
+
+/* Übersicht: Vorschau-Kacheln «Auf einen Blick» */
+.glance-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.glance-tile {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  gap: 2px var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--pill-light);
+  color: inherit;
+  text-align: left;
+}
+
+.glance-tile > * {
+  grid-column: 1 / -1;
+}
+
+.glance-tile small {
+  grid-column: 1;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+
+.glance-arrow {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--muted);
+  font-style: normal;
+}
+
+.glance-tile strong {
+  font-size: var(--fs-lg);
+  white-space: nowrap;
+}
+
+.glance-tile strong.up {
+  color: var(--done-strong);
+}
+
+.glance-tile strong.down {
+  color: var(--red);
+}
+
+.glance-tile > span {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.glance-tile > span.glance-warn {
+  color: var(--orange);
+  font-weight: var(--fw-semibold);
+}
+
+/* Schmale Bildschirme: eine Spalte, je Bereich eine Zeile (Text links, Wert rechts) */
+@media (max-width: 400px) {
+  .glance-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .glance-tile {
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    column-gap: var(--space-3);
+  }
+
+  .glance-tile > * {
+    grid-column: 1;
+  }
+
+  .glance-tile strong {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+
+  .glance-arrow {
+    grid-column: 3;
+    grid-row: 1 / span 3;
+  }
 }
 
 /* Klebende Leiste im Profil: Bereichs-Reiter und Zeitraum-Chips */
@@ -3145,25 +3308,6 @@ main.with-tabbar.no-pad {
 
 /* --- Trainingsziel (Profil) --------------------------------------------------------- */
 
-.goal-card {
-  margin: 0 0 var(--space-4);
-}
-
-.goal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 24px;
-}
-
-.goal-head small {
-  color: var(--muted);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
 .goal-title {
   margin: var(--space-1) 0 0;
   font-size: var(--fs-lg);
@@ -3176,7 +3320,7 @@ main.with-tabbar.no-pad {
   font-size: var(--fs-sm);
 }
 
-.goal-card .muted {
+.goal-meta {
   margin: var(--space-1) 0 0;
 }
 
@@ -3378,33 +3522,36 @@ main.with-tabbar.no-pad {
   font-size: var(--fs-sm);
 }
 
-/* Profil: Hinweiskarten der Übersicht */
-.hint-card {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  margin-bottom: 8px;
-  padding: 12px 14px;
-  border: 0;
-  border-radius: var(--r-md);
-  background: var(--accent-weak);
-  color: var(--accent);
-  font: inherit;
-  font-weight: 600;
-  text-align: left;
-}
-
 /* Profil: Fortschritt */
 .progress-total {
-  margin-bottom: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: var(--space-2);
+}
+
+.progress-total small,
+.progress-total span {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.progress-total strong {
+  font-size: var(--fs-xl);
+}
+
+.progress-total strong.up {
+  color: var(--done-strong);
+}
+
+.progress-total strong.down {
+  color: var(--red);
 }
 
 .progress-list {
   list-style: none;
-  padding-top: 0;
-  padding-bottom: 0;
+  margin: 0;
+  padding: 0;
 }
 
 .progress-list li + li {

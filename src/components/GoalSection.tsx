@@ -5,6 +5,7 @@ import { ask } from '../dialogs'
 import { useStore } from '../store'
 import { useNow } from '../utils'
 import type { Goal, GoalFocus } from '../types'
+import { ProfileCard } from './ProfileCard'
 import { Segmented } from './Segmented'
 
 const dayFmt = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -176,21 +177,13 @@ export function GoalSection() {
   const past = pastGoals(goals)
 
   return (
-    <section className="goal-card card" aria-label={t('Trainingsziel')}>
-      <div className="goal-head">
-        <small>{t('Aktuelles Ziel')}</small>
-        {current && (
-          <button className="text-btn small" onClick={() => setEditor({ kind: 'new' })}>
-            {t('Ändern')}
-          </button>
-        )}
-      </div>
+    <ProfileCard title={t('Aktuelles Ziel')} action={current ? { label: t('Ändern'), onClick: () => setEditor({ kind: 'new' }) } : undefined}>
 
       {current ? (
         <>
           <h3 className="goal-title">{goalTitle(current)}</h3>
           {goalDetail(current) && <p className="goal-detail">{goalDetail(current)}</p>}
-          <p className="muted small">
+          <p className="muted small goal-meta">
             {t('seit {date}', { date: dayFmt.format(current.startedAt) })} · {fmtSpan(current.startedAt, now)}
           </p>
           {current.note && <p className="goal-note">{current.note}</p>}
@@ -228,6 +221,6 @@ export function GoalSection() {
       )}
 
       {editor && <GoalDialog editor={editor} onClose={() => setEditor(null)} />}
-    </section>
+    </ProfileCard>
   )
 }

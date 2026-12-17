@@ -102,17 +102,17 @@ export function Profile() {
         <p className="muted small">{first ? t('{n} Trainings seit {date}', { n: total, date: longDate.format(first) }) : t('Noch keine Trainings')}</p>
       </div>
 
-      <div className="record-grid profile-tiles">
-        <div className="record">
+      <div className="profile-stats">
+        <div>
           <small>{t('Diese Woche')}</small>
           <strong>{perWeekAll[perWeekAll.length - 1]}</strong>
         </div>
-        <div className="record">
+        <div>
           <small>{t('Ø pro Woche')}</small>
           <strong>{fmtNum(round1(avg))}</strong>
           <span>{t('{n} Wochen', { n: weeksBack })}</span>
         </div>
-        <div className="record">
+        <div>
           <small>{t('Serie')}</small>
           <strong>{streak}</strong>
           <span>{streak === 1 ? t('Woche') : t('Wochen')}</span>
