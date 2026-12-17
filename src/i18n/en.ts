@@ -513,6 +513,7 @@ export const en: Record<string, string> = {
   'Ton': 'Sound',
   'Lautstärke': 'Volume',
   'Vibration': 'Vibration',
+  'Musik beim Signal leiser stellen': 'Lower music during the signal',
   'Probehören': 'Preview',
   'Auf dem iPhone vibriert eine Web-App nicht, und im Hintergrund kommt meist kein Ton.': 'On the iPhone a web app cannot vibrate, and in the background there is usually no sound.',
   'Daten': 'Data',

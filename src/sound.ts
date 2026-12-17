@@ -35,8 +35,44 @@ const SOUNDS: Record<Exclude<TimerSound, 'off'>, Note[]> = {
   alarm: [0, 1, 2, 3, 4, 5].map((i) => ({ freq: i % 2 ? 1175 : 880, at: i * 0.16, length: 0.14, level: 0.6, wave: 'square' })),
 }
 
-export function playSound(sound: TimerSound, volume: number) {
-  if (!audioCtx || sound === 'off' || volume <= 0) return
+type AudioSessionType = 'auto' | 'playback' | 'transient' | 'transient-solo' | 'ambient' | 'play-and-record'
+
+declare global {
+  interface Navigator {
+    /** Audio Session API (Safari ab iOS 16.4); fehlt in älteren Browsern und in den TypeScript-Typen. */
+    audioSession?: { type: AudioSessionType }
+  }
+}
+
+let restoreTimer: ReturnType<typeof setTimeout> | undefined
+let previousSession: AudioSessionType | undefined
+
+/** Stellt andere Audioquellen (Musik) für die Dauer des Tons leiser; danach wird der alte Wert wiederhergestellt. */
+function duckOthers(seconds: number) {
+  try {
+    const session = navigator.audioSession
+    if (!session) return
+    if (restoreTimer === undefined) previousSession = session.type
+    else clearTimeout(restoreTimer)
+    session.type = 'transient'
+    restoreTimer = setTimeout(() => {
+      restoreTimer = undefined
+      try {
+        if (previousSession) session.type = previousSession
+      } catch {
+        /* nicht unterstützt */
+      }
+    }, seconds * 1000 + 300)
+  } catch {
+    /* nicht unterstützt */
+  }
+}
+
+/** Spielt den Ton und liefert die Dauer in Sekunden (0, wenn nichts gespielt wird). */
+export function playSound(sound: TimerSound, volume: number, duck = false): number {
+  if (!audioCtx || sound === 'off' || volume <= 0) return 0
+  const duration = Math.max(...SOUNDS[sound].map((n) => n.at + n.length + 0.02))
+  if (duck) duckOthers(duration)
   const ctx = audioCtx
   for (const n of SOUNDS[sound]) {
     const osc = ctx.createOscillator()
@@ -50,11 +86,12 @@ export function playSound(sound: TimerSound, volume: number) {
     osc.start(start)
     osc.stop(start + n.length + 0.02)
   }
+  return duration
 }
 
 /** Signal am Pausenende gemäss den Einstellungen. */
 export function restSignal() {
-  const { sound, volume, vibrate } = useStore.getState().settings
-  playSound(sound, volume)
+  const { sound, volume, vibrate, duckMusic } = useStore.getState().settings
+  playSound(sound, volume, duckMusic)
   if (vibrate) navigator.vibrate?.([200, 100, 200])
 }

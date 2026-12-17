@@ -6,7 +6,7 @@ import { Segmented } from '../components/Segmented'
 import { exportCsv } from '../csv'
 import { LANG, LOCALE, t } from '../i18n'
 import { MAX_WARMUP_STEPS, type Language, type TimerSound, type WarmupMethod, type WarmupStep } from '../settings'
-import { playSound, unlockAudio } from '../sound'
+import { restSignal, unlockAudio } from '../sound'
 import { useStore } from '../store'
 import { fmtNum } from '../utils'
 import { fmtWarmup } from '../warmupLabel'
@@ -43,7 +43,7 @@ export function SettingsPage() {
   const set = useStore((s) => s.setSettings)
   const lastBackupAt = useStore((s) => s.lastBackupAt)
   const fileInput = useRef<HTMLInputElement>(null)
-  const { unit, bar, warmupMethod, customWarmup, sound, volume, vibrate } = settings
+  const { unit, bar, warmupMethod, customWarmup, sound, volume, vibrate, duckMusic } = settings
 
   // Beispiel für die Vorschau der Aufwärmsätze.
   const example = unit === 'kg' ? 100 : 225
@@ -198,13 +198,16 @@ export function SettingsPage() {
           <span>{t('Vibration')}</span>
           <input type="checkbox" checked={vibrate} onChange={(e) => set({ vibrate: e.target.checked })} />
         </label>
+        <label className="settings-row">
+          <span>{t('Musik beim Signal leiser stellen')}</span>
+          <input type="checkbox" checked={duckMusic} onChange={(e) => set({ duckMusic: e.target.checked })} />
+        </label>
         <button
           className="btn-accent-soft wide"
           disabled={sound === 'off'}
           onClick={() => {
             unlockAudio()
-            playSound(sound, volume)
-            if (vibrate) navigator.vibrate?.(200)
+            restSignal()
           }}
         >
           {t('Probehören')}

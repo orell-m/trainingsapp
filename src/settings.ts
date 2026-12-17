@@ -27,6 +27,8 @@ export interface Settings {
   /** 0–1. */
   volume: number
   vibrate: boolean
+  /** Andere Audioquellen (Musik) beim Signal kurz leiser stellen. */
+  duckMusic: boolean
 }
 
 export const MAX_WARMUP_STEPS = 6
@@ -45,6 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sound: 'beeps',
   volume: 0.5,
   vibrate: true,
+  duckMusic: true,
 }
 
 const oneOf = <T extends string>(x: unknown, allowed: readonly T[], fallback: T): T =>
@@ -72,6 +75,7 @@ export function parseSettings(raw: unknown): Settings {
     sound: oneOf(s.sound, ['beeps', 'gong', 'alarm', 'off'], d.sound),
     volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : d.volume,
     vibrate: typeof s.vibrate === 'boolean' ? s.vibrate : d.vibrate,
+    duckMusic: typeof s.duckMusic === 'boolean' ? s.duckMusic : d.duckMusic,
   }
 }
 
