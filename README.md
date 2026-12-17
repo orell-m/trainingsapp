@@ -11,6 +11,13 @@ npm run build   # Produktions-Build nach dist/
 npm run lint
 ```
 
+## Veröffentlichung
+
+Jeder Push auf `main` baut die App über GitHub Actions (`.github/workflows/deploy.yml`) und
+veröffentlicht sie auf GitHub Pages: <https://orell-m.github.io/trainingsapp/>. Der Build läuft
+deshalb mit `base: '/trainingsapp/'`, der Dev-Server weiterhin unter `/`. Auf dem iPhone in Safari
+öffnen und «Teilen» → «Zum Home-Bildschirm» wählen. Die Daten liegen pro Gerät im Browser.
+
 ## Aufbau
 
 - `src/store.ts`: Zustand (zustand + localStorage): Routinen, Trainings, laufendes Training, Pausen-Timer

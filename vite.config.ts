@@ -3,7 +3,9 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // GitHub Pages liefert die App unter /trainingsapp/ aus; lokal bleibt sie unter /.
+  base: command === 'build' ? '/trainingsapp/' : '/',
   build: { chunkSizeWarningLimit: 800 }, // Übungsindex ist bewusst im Hauptbundle
   server: { host: true }, // im lokalen Netz erreichbar, z. B. zum Testen auf dem iPhone
   plugins: [
@@ -42,4 +44,4 @@ export default defineConfig({
       },
     }),
   ],
-})
+}))
