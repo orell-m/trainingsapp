@@ -4,6 +4,8 @@ import { Icon } from './Icon'
 
 interface Props {
   title: string
+  /** Kleines Element direkt neben dem Titel, z. B. eine Anzahl. */
+  badge?: ReactNode
   /** Erklärtext; der Info-Knopf klappt ihn innerhalb der Karte auf. */
   info?: ReactNode
   /** Text-Knopf rechts in der Kopfzeile, z. B. «Ändern». */
@@ -12,14 +14,17 @@ interface Props {
 }
 
 /** Karte im Profil mit Kopfzeile (Titel, optional Info-Knopf und Aktion). */
-export function ProfileCard({ title, info, action, children }: Props) {
+export function ProfileCard({ title, badge, info, action, children }: Props) {
   const [open, setOpen] = useState(false)
   const id = useId()
 
   return (
     <section className="profile-card" aria-labelledby={id}>
       <div className="profile-card-head">
-        <h3 id={id}>{title}</h3>
+        <div className="profile-card-title">
+          <h3 id={id}>{title}</h3>
+          {badge}
+        </div>
         {action && (
           <button className="profile-card-action" onClick={action.onClick}>
             {action.label}

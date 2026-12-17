@@ -594,4 +594,6 @@ export const en: Record<string, string> = {
   'Keine Rückmeldungen im Zeitraum': 'No feedback in this period',
   'Energie Ø von 5': 'Energy avg. of 5',
   '{delta} zum Zeitraum davor': '{delta} vs. the period before',
+  'Alle ({n})': 'All ({n})',
+  'Weniger': 'Less',
 }

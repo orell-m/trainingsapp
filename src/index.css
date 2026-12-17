@@ -1871,8 +1871,15 @@ main.with-tabbar {
   margin-bottom: var(--space-3);
 }
 
-.profile-card-head h3 {
+.profile-card-title {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.profile-card-head h3 {
   margin: 0;
   font-size: var(--fs-md);
   font-weight: var(--fw-semibold);
@@ -3530,21 +3537,23 @@ main.with-tabbar.no-pad {
   margin-bottom: var(--space-2);
 }
 
-.progress-total small,
 .progress-total span {
   color: var(--muted);
   font-size: var(--fs-xs);
 }
 
 .progress-total strong {
-  font-size: var(--fs-xl);
+  font-size: var(--fs-2xl);
+  line-height: 1.1;
 }
 
-.progress-total strong.up {
-  color: var(--done-strong);
+.progress-total strong.up,
+.progress-list strong.up {
+  color: var(--done-text);
 }
 
-.progress-total strong.down {
+.progress-total strong.down,
+.progress-list strong.down {
   color: var(--red);
 }
 
@@ -3558,10 +3567,11 @@ main.with-tabbar.no-pad {
   border-top: 1px solid var(--pill);
 }
 
+/* Zeile: Name | Wert, darunter Balken und «von → bis» über die ganze Breite */
 .progress-list button {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
   align-items: baseline;
   width: 100%;
   padding: 10px 0;
@@ -3572,21 +3582,91 @@ main.with-tabbar.no-pad {
   text-align: left;
 }
 
-.progress-list span {
-  overflow-wrap: anywhere;
+.progress-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .progress-list small {
   grid-column: 1 / -1;
   color: var(--muted);
+  font-size: var(--fs-xs);
 }
 
-.progress-list strong.up {
-  color: var(--done-strong);
+/* Balken ab der Mittellinie: nach rechts grün, nach links rot */
+.prog-bar {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: var(--r-sm);
+  background: var(--pill-light);
 }
 
-.progress-list strong.down {
-  color: var(--red);
+.prog-bar::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--hairline);
+}
+
+.prog-bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--r-sm);
+}
+
+.prog-bar i.up {
+  left: 50%;
+  background: var(--done-strong);
+}
+
+.prog-bar i.down {
+  right: 50%;
+  background: var(--red);
+}
+
+/* Stillstand: Punkt | Name | Bestwert */
+.stall-list button {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.stall-list small {
+  grid-column: 2 / -1;
+}
+
+.stall-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--orange);
+  align-self: center;
+}
+
+.count-pill {
+  padding: 1px var(--space-2);
+  border-radius: var(--r-lg);
+  background: var(--orange-weak);
+  color: var(--orange);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+
+.stall-none {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+}
+
+.stall-none svg {
+  flex-shrink: 0;
+  color: var(--done-text);
 }
 
 /* Profil: Befinden */
