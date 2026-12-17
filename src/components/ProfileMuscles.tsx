@@ -22,7 +22,7 @@ import { fmtSets, round1 } from '../utils'
 import { axisDate, MAX_WEEKS, weekLabel, weekRangeLabel } from '../weekLabels'
 import { BarChart } from './BarChart'
 import { Icon } from './Icon'
-import { Segmented } from './Segmented'
+import { Chips } from './Chips'
 
 /** Mindestbreite der Satzskala (höchste Fokus-Obergrenze ist 30). */
 const MIN_SCALE = 32
@@ -47,7 +47,7 @@ export function ProfileMuscles({ weeks, allWeeks, today }: Props) {
   const exMap = useExerciseMap()
   const thisWeek = allWeeks[allWeeks.length - 1]
 
-  const [mode, setMode] = useState<'rolling' | 'week' | 'avg'>('rolling')
+  const [mode, setMode] = useState<'rolling' | 'week' | 'avg'>('avg')
   const [weekIdx, setWeekIdx] = useState(MAX_WEEKS - 1)
   const [open, setOpen] = useState<string | null>(null)
   const [info, setInfo] = useState(false)
@@ -103,12 +103,12 @@ export function ProfileMuscles({ weeks, allWeeks, today }: Props) {
         </p>
       )}
 
-      <Segmented
+      <Chips
         label={t('Zeitfenster')}
         options={[
-          { value: 'rolling', label: t('Letzte 7 Tage') },
-          { value: 'week', label: t('Kalenderwoche') },
-          { value: 'avg', label: t('Durchschnitt') },
+          { value: 'avg', label: t('Ø Zeitraum') },
+          { value: 'rolling', label: t('7 Tage') },
+          { value: 'week', label: t('Woche') },
         ]}
         value={mode}
         onChange={setMode}

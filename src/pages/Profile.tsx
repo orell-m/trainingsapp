@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { ProfileMuscles } from '../components/ProfileMuscles'
@@ -6,7 +6,7 @@ import { ProfileOverview, type ProfileArea } from '../components/ProfileOverview
 import { ProfileProgress } from '../components/ProfileProgress'
 import { ProfileWellbeing } from '../components/ProfileWellbeing'
 import { RangePicker } from '../components/RangePicker'
-import { Segmented } from '../components/Segmented'
+import { Tabs } from '../components/Tabs'
 import { LOCALE, t } from '../i18n'
 import { dayStart, lastWeeks, workoutStreak, weekStart, workoutsPerWeek } from '../profileStats'
 import { useStore } from '../store'
@@ -51,7 +51,13 @@ export function Profile() {
       },
       { replace: true, preventScrollReset: true },
     )
-  const openArea = (a: ProfileArea) => setParam('bereich', a)
+  // Klebt die Leiste schon oben, rückt der neue Bereich an ihren Anfang, damit sie ihn nicht überdeckt.
+  const barRef = useRef<HTMLDivElement>(null)
+  const openArea = (a: ProfileArea) => {
+    const top = barRef.current?.getBoundingClientRect().top ?? 0
+    if (top < 0) window.scrollTo({ top: window.scrollY + top })
+    setParam('bereich', a)
+  }
   const setWeeksBack = (w: number) => setParam('zeitraum', String(w))
 
   const weeks = useMemo(() => allWeeks.slice(-weeksBack), [allWeeks, weeksBack])
@@ -113,8 +119,12 @@ export function Profile() {
         </div>
       </div>
 
-      <Segmented label={t('Bereich')} options={AREAS} value={area} onChange={openArea} />
-      <RangePicker value={weeksBack} onChange={setWeeksBack} />
+      {/* Leerer Anker an der Stelle, an der die Leiste ohne Kleben stünde. */}
+      <div ref={barRef} />
+      <div className="profile-bar">
+        <Tabs label={t('Bereich')} options={AREAS} value={area} onChange={openArea} />
+        <RangePicker value={weeksBack} onChange={setWeeksBack} />
+      </div>
 
       {area === 'uebersicht' && (
         <ProfileOverview

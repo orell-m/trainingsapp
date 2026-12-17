@@ -1834,6 +1834,86 @@ main.with-tabbar {
   font-size: var(--fs-xl);
 }
 
+/* Klebende Leiste im Profil: Bereichs-Reiter und Zeitraum-Chips */
+.profile-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  /* Über die ganze Breite der Seite, auch unter der Statusleiste */
+  margin: 0 calc(-1 * var(--space-4)) var(--space-3);
+  padding: var(--safe-top) var(--space-4) var(--space-2);
+  background: var(--glass);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--hairline);
+}
+
+/* Reiter (Navigation zwischen Bereichen) */
+.tabs {
+  display: flex;
+  margin: 0 calc(-1 * var(--space-4)) var(--space-2);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.tabs button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 0;
+  /* Linie des aktiven Reiters liegt auf der Trennlinie */
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.tabs button.on {
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+  border-bottom-color: var(--accent);
+}
+
+/* Schmale Bildschirme: kleinere Schrift, damit die Reiter nicht umbrechen */
+@media (max-width: 400px) {
+  .tabs button {
+    font-size: var(--fs-sm);
+  }
+}
+
+/* Chips (Filter wie Zeitraum oder Zeitfenster) */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+
+.profile-bar .chips {
+  margin: 0;
+}
+
+.chips button {
+  height: 30px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--pill-light);
+  color: var(--text-soft);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.chips button.on {
+  background: var(--accent-weak);
+  color: var(--accent);
+  font-weight: var(--fw-semibold);
+}
+
 /* Segmented Control */
 .segmented {
   display: flex;
@@ -1947,22 +2027,24 @@ main.with-tabbar {
   font-size: var(--fs-sm);
 }
 
+/* Kleine Zeile unter den Chips: ‹ Woche › */
 .week-nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin: 0 0 var(--space-2);
-  font-size: var(--fs-sm);
+  gap: var(--space-1);
+  margin: calc(-1 * var(--space-2)) 0 var(--space-2);
+  font-size: var(--fs-xs);
+  color: var(--text-soft);
 }
 
 .week-nav button {
-  width: 44px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--accent);
-  font-size: var(--fs-xl);
+  font-size: var(--fs-lg);
 }
 
 .week-nav button:disabled {
