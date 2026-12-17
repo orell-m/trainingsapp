@@ -3854,6 +3854,10 @@ main.with-tabbar.no-pad {
 
 /* --- Reihenfolge ändern (ReorderSheet) ------------------------------------ */
 
+.reorder-sheet.instant {
+  animation: none;
+}
+
 .reorder-list {
   position: relative;
   display: flex;

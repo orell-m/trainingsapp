@@ -9,6 +9,7 @@ import { REST_OPTIONS, fmtNum, fmtRest, fmtSetShort, matchPrevious, restAfter, s
 import { unlockAudio } from '../sound'
 import { toBlocks } from '../exerciseBlocks'
 import { useLongPress } from '../useLongPress'
+import type { LongPressPointer } from '../useLongPress'
 import type { WarmupStep } from '../settings'
 import { fmtWarmup } from '../warmupLabel'
 import { BAR_TYPES, barWeight, calcPlates, fromUnit, resolvePrefs, toUnit, usesBar, warmupSchemes, warmupSets } from '../weights'
@@ -148,8 +149,8 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
   const [sheet, setSheet] = useState<SheetState>(null)
   const [shake, setShake] = useState<string | null>(null)
   const [detail, setDetail] = useState<{ id: string; grip?: string } | null>(null)
-  const [reorder, setReorder] = useState<string | null>(null)
-  const bindTitle = useLongPress<string>(setReorder)
+  const [reorder, setReorder] = useState<{ id: string; pointer: LongPressPointer } | null>(null)
+  const bindTitle = useLongPress<string>((id, pointer) => setReorder({ id, pointer }))
   const [replaceFor, setReplaceFor] = useState<number | null>(null)
   const [plateFor, setPlateFor] = useState<{ ei: number; si: number } | null>(null)
   const [noteOpen, setNoteOpen] = useState<string | null>(null)
@@ -622,7 +623,8 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
       {reorder && (
         <ReorderSheet
           exercises={exercises}
-          highlightId={reorder}
+          highlightId={reorder.id}
+          initialDrag={reorder.pointer}
           groups={groups}
           onChange={onChange}
           onClose={() => setReorder(null)}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { t, plural } from '../i18n'
 import { entryName } from '../data/exercises'
 import { toBlocks } from '../exerciseBlocks'
@@ -14,6 +14,8 @@ interface Props {
   exercises: ExerciseEntry[]
   /** Id der Übung, auf deren Titel lange gedrückt wurde; ihr Block ist hervorgehoben. */
   highlightId: string
+  /** Der Finger liegt noch auf dem Titel: Der hervorgehobene Block wird sofort gezogen. */
+  initialDrag?: { pointerId: number; clientY: number }
   groups: Map<string, { letter: string; color: string }>
   onChange: (next: ExerciseEntry[]) => void
   onClose: () => void
@@ -27,16 +29,32 @@ interface Drag {
   /** Mittelpunkte und Höhen der Blöcke zu Beginn (im Inhalt der scrollenden Liste). */
   centers: number[]
   heights: number[]
+  /** Drag begann ausserhalb des Fensters (langer Druck auf den Titel): Events kommen über window. */
+  external: boolean
+  /** Auto-Scrollen erst, wenn der Finger einmal in der Liste war. */
+  armed: boolean
+}
+
+interface DragView {
+  from: number
+  target: number
+  dy: number
+  step: number
 }
 
 /** Fenster zum Umsortieren der Übungen durch Ziehen. Einträge sind Blöcke (Einzelübung oder Supersatz). */
-export function ReorderSheet({ exercises, highlightId, groups, onChange, onClose }: Props) {
+export function ReorderSheet({ exercises, highlightId, initialDrag, groups, onChange, onClose }: Props) {
   const exMap = useExerciseMap()
   const [blocks, setBlocks] = useState(() => toBlocks(exercises))
-  const [drag, setDrag] = useState<{ from: number; target: number; dy: number; step: number } | null>(null)
+  const [drag, setDrag] = useState<DragView | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef<(HTMLDivElement | null)[]>([])
   const info = useRef<Drag | null>(null)
+  // Aktueller Stand für Listener, die nicht neu gebunden werden (kein veralteter State).
+  const dragRef = useRef<DragView | null>(null)
+  const blocksRef = useRef(blocks)
+  const detach = useRef<(() => void) | null>(null)
+  const suppressClickUntil = useRef(0)
   const pointerY = useRef(0)
   const raf = useRef(0)
 
@@ -50,7 +68,9 @@ export function ReorderSheet({ exercises, highlightId, groups, onChange, onClose
     d.centers.forEach((c, i) => {
       if (i !== d.from && c < center) target++
     })
-    setDrag({ from: d.from, target, dy, step: d.heights[d.from] + GAP })
+    const view = { from: d.from, target, dy, step: d.heights[d.from] + GAP }
+    dragRef.current = view
+    setDrag(view)
   }
 
   const tick = () => {
@@ -59,9 +79,12 @@ export function ReorderSheet({ exercises, highlightId, groups, onChange, onClose
     if (!d || !list) return
     const r = list.getBoundingClientRect()
     const y = pointerY.current
+    if (!d.armed && y >= r.top && y <= r.bottom) d.armed = true
     let speed = 0
-    if (y < r.top + EDGE) speed = -MAX_SPEED * Math.min(1, (r.top + EDGE - y) / EDGE)
-    else if (y > r.bottom - EDGE) speed = MAX_SPEED * Math.min(1, (y - (r.bottom - EDGE)) / EDGE)
+    if (d.armed) {
+      if (y < r.top + EDGE) speed = -MAX_SPEED * Math.min(1, (r.top + EDGE - y) / EDGE)
+      else if (y > r.bottom - EDGE) speed = MAX_SPEED * Math.min(1, (y - (r.bottom - EDGE)) / EDGE)
+    }
     if (speed !== 0) {
       const before = list.scrollTop
       list.scrollTop += speed
@@ -70,45 +93,126 @@ export function ReorderSheet({ exercises, highlightId, groups, onChange, onClose
     raf.current = requestAnimationFrame(tick)
   }
 
-  useEffect(() => () => cancelAnimationFrame(raf.current), [])
+  const stopAll = () => {
+    cancelAnimationFrame(raf.current)
+    detach.current?.()
+    detach.current = null
+    info.current = null
+    dragRef.current = null
+  }
 
-  const startDrag = (e: React.PointerEvent, from: number) => {
+  useEffect(() => stopAll, [])
+
+  const finish = (commit: boolean) => {
+    const d = info.current
+    if (!d) return
+    const cur = dragRef.current
+    stopAll()
+    setDrag(null)
+    if (d.external) suppressClickUntil.current = performance.now() + 600
+    if (commit && cur && cur.target !== cur.from) {
+      const next = [...blocksRef.current]
+      const [moved] = next.splice(cur.from, 1)
+      next.splice(cur.target, 0, moved)
+      blocksRef.current = next
+      if (d.external) {
+        onChange(next.flat())
+        onClose()
+      } else {
+        setBlocks(next)
+      }
+    }
+  }
+
+  const beginDrag = (from: number, pointerId: number, clientY: number, external: boolean) => {
     const list = listRef.current
     if (!list) return
-    e.currentTarget.setPointerCapture(e.pointerId)
+    stopAll()
+    const el = itemRefs.current[from]
+    if (external && el) list.scrollTop = el.offsetTop - (list.clientHeight - el.offsetHeight) / 2
     const centers: number[] = []
     const heights: number[] = []
-    itemRefs.current.forEach((el, i) => {
-      if (!el) return
-      centers[i] = el.offsetTop + el.offsetHeight / 2
-      heights[i] = el.offsetHeight
+    itemRefs.current.forEach((item, i) => {
+      if (!item) return
+      centers[i] = item.offsetTop + item.offsetHeight / 2
+      heights[i] = item.offsetHeight
     })
-    pointerY.current = e.clientY
-    info.current = { from, pointerId: e.pointerId, startY: e.clientY, startScroll: list.scrollTop, centers, heights }
-    setDrag({ from, target: from, dy: 0, step: heights[from] + GAP })
+    // Der Block springt unter den Finger, soweit die Liste das zulässt; danach folgt er dessen Bewegung.
+    let offset = 0
+    if (external && el) {
+      const r = list.getBoundingClientRect()
+      const b = el.getBoundingClientRect()
+      const lo = r.top + b.height / 2
+      const hi = r.bottom - b.height / 2
+      if (hi >= lo) offset = Math.min(hi, Math.max(lo, clientY)) - (b.top + b.height / 2)
+    }
+    pointerY.current = clientY
+    info.current = {
+      from,
+      pointerId,
+      startY: clientY - offset,
+      startScroll: list.scrollTop,
+      centers,
+      heights,
+      external,
+      armed: !external,
+    }
+    update()
     raf.current = requestAnimationFrame(tick)
+
+    // iOS Safari: Seite nicht scrollen lassen (sonst pointercancel).
+    const block = (e: TouchEvent) => {
+      if (e.cancelable) e.preventDefault()
+    }
+    document.addEventListener('touchmove', block, { passive: false })
+    const remove: (() => void)[] = [() => document.removeEventListener('touchmove', block)]
+    if (external) {
+      const move = (e: PointerEvent) => {
+        if (e.pointerId !== pointerId) return
+        pointerY.current = e.clientY
+        update()
+      }
+      const up = (e: PointerEvent) => {
+        if (e.pointerId === pointerId) finish(true)
+      }
+      const cancel = (e: PointerEvent) => {
+        if (e.pointerId === pointerId) finish(false)
+      }
+      window.addEventListener('pointermove', move)
+      window.addEventListener('pointerup', up)
+      window.addEventListener('pointercancel', cancel)
+      remove.push(() => {
+        window.removeEventListener('pointermove', move)
+        window.removeEventListener('pointerup', up)
+        window.removeEventListener('pointercancel', cancel)
+      })
+    }
+    detach.current = () => remove.forEach((fn) => fn())
+  }
+
+  // Langer Druck auf einen Titel: Block des hervorgehobenen Eintrags sofort am Finger.
+  useLayoutEffect(() => {
+    if (!initialDrag) return
+    const from = blocksRef.current.findIndex((b) => b.some((e) => e.id === highlightId))
+    if (from >= 0) beginDrag(from, initialDrag.pointerId, initialDrag.clientY, true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const startDrag = (e: React.PointerEvent, from: number) => {
+    e.currentTarget.setPointerCapture(e.pointerId)
+    beginDrag(from, e.pointerId, e.clientY, false)
   }
 
   const moveDrag = (e: React.PointerEvent) => {
-    if (!info.current || e.pointerId !== info.current.pointerId) return
+    if (!info.current || info.current.external || e.pointerId !== info.current.pointerId) return
     pointerY.current = e.clientY
     update()
   }
 
   const endDrag = (e: React.PointerEvent, commit: boolean) => {
     const d = info.current
-    if (!d || e.pointerId !== d.pointerId) return
-    cancelAnimationFrame(raf.current)
-    info.current = null
-    if (commit && drag && drag.target !== drag.from) {
-      setBlocks((prev) => {
-        const next = [...prev]
-        const [moved] = next.splice(drag.from, 1)
-        next.splice(drag.target, 0, moved)
-        return next
-      })
-    }
-    setDrag(null)
+    if (!d || d.external || e.pointerId !== d.pointerId) return
+    finish(commit)
   }
 
   // Verschiebung eines Eintrags während des Ziehens.
@@ -122,8 +226,15 @@ export function ReorderSheet({ exercises, highlightId, groups, onChange, onClose
   }
 
   return (
-    <div className="overlay" onClick={onClose}>
-      <div className="sheet reorder-sheet" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="overlay"
+      onClick={() => {
+        // Das Loslassen nach dem langen Druck darf das Fenster nicht per click schliessen.
+        if (info.current || performance.now() < suppressClickUntil.current) return
+        onClose()
+      }}
+    >
+      <div className={`sheet reorder-sheet${initialDrag ? ' instant' : ''}`} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-group">
           <div className="sheet-title">{t('Reihenfolge ändern')}</div>
           <div className="reorder-list" ref={listRef}>
