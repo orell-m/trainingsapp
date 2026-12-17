@@ -6,7 +6,7 @@ import { dayStart } from '../profileStats'
 import { entryName } from '../data/exercises'
 import { cloneExercises, useExerciseMap, useStore } from '../store'
 import type { Template } from '../types'
-import { DAY_MS, uid } from '../utils'
+import { DAY_MS, setsLabel, uid } from '../utils'
 import { useStartWorkout } from '../useStartWorkout'
 import { Icon } from './Icon'
 import { RoutinePreview } from './RoutinePreview'
@@ -93,7 +93,7 @@ export function RoutineList({ templates }: { templates: Template[] }) {
               <ul className="routine-list">
                 {shown.map((e) => (
                   <li key={e.id}>
-                    {e.sets.length} × {entryName(exMap, e)}
+                    {setsLabel(e.sets)} × {entryName(exMap, e)}
                   </li>
                 ))}
                 {more > 0 && <li className="muted">{t('+{n} weitere', { n: more })}</li>}

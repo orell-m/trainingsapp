@@ -112,6 +112,13 @@ export function matchPrevious(sets: SetEntry[], previous: SetEntry[] | null): (S
 /** Arbeitssatz: zählt für Statistik, Rekorde und Profil (kein Aufwärmen, kein Ausreisser). */
 export const isWorkSet = (s: SetEntry) => s.type !== 'warmup' && !s.outlier
 
+/** Anzahl Sätze ohne Aufwärmsätze, z. B. "3" oder "3 (+ 1 Warm-up)". */
+export const setsLabel = (sets: SetEntry[]) => {
+  const warm = sets.filter((s) => s.type === 'warmup').length
+  const n = sets.length - warm
+  return warm > 0 ? `${n} (${t('+ {n} Warm-up', { n: warm })})` : String(n)
+}
+
 /** Nur die abgehakten Sets; nur diese werden beim Speichern eines Trainings übernommen. */
 export const doneOnly = (exercises: ExerciseEntry[]) =>
   exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))

@@ -107,6 +107,7 @@ export const en: Record<string, string> = {
   '{name} starten': 'Start {name}',
   'zuletzt: {when}': 'last: {when}',
   '+{n} weitere': '+{n} more',
+  '+ {n} Warm-up': '+ {n} warm-up',
   '„{name}“ verschieben nach': 'Move “{name}” to',
   'Importieren': 'Import',
   'Mehr': 'More',

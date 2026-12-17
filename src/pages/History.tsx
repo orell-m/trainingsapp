@@ -7,7 +7,7 @@ import { Sheet, type SheetAction } from '../components/Sheet'
 import { computePrs } from '../prs'
 import { useExerciseMap, useStore } from '../store'
 import type { Workout } from '../types'
-import { fmtDuration, stars, volume } from '../utils'
+import { fmtDuration, setsLabel, stars, volume } from '../utils'
 import { fmtWeight } from '../weights'
 
 const dateFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })
@@ -69,7 +69,7 @@ export function History() {
             {m.title} · {plural(m.items.length, t('{n} Training'), t('{n} Trainings'))}
           </h2>
           {m.items.map((w) => {
-            const sets = w.exercises.reduce((n, e) => n + e.sets.length, 0)
+            const sets = w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.type !== 'warmup').length, 0)
             const unit = w.unit ?? defaultUnit
             const wPrs = prs.get(w.id)
             const r = w.review
@@ -106,7 +106,7 @@ export function History() {
                 <ul className="history-summary">
                   {shown.map((e) => (
                     <li key={e.id}>
-                      {e.sets.length} × {entryName(exMap, e)}
+                      {setsLabel(e.sets)} × {entryName(exMap, e)}
                     </li>
                   ))}
                   {more > 0 && <li className="muted">{t('+{n} weitere', { n: more })}</li>}

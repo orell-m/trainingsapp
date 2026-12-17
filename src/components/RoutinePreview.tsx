@@ -3,6 +3,7 @@ import { entryName } from '../data/exercises'
 import { useState } from 'react'
 import { useExerciseMap, useStore } from '../store'
 import type { Template } from '../types'
+import { setsLabel } from '../utils'
 import { ExerciseDetail } from './ExerciseDetail'
 import { ExerciseThumb } from './ExerciseThumb'
 
@@ -62,7 +63,7 @@ export function RoutinePreview({ template, onClose, onEdit, onStart }: Props) {
                   <ExerciseThumb exercise={ex} />
                   <span className="picker-text">
                     <strong>
-                      {e.sets.length} × {entryName(exMap, e)}
+                      {setsLabel(e.sets)} × {entryName(exMap, e)}
                     </strong>
                     <small>{ex && t(ex.muscle)}</small>
                   </span>
