@@ -1,5 +1,5 @@
 import { MUSCLES, muscleGroupOf } from './data/exercises'
-import type { Exercise, Workout } from './types'
+import type { Exercise, ExerciseEntry, Workout } from './types'
 import { isWorkSet } from './utils'
 
 /** Montag 00:00 (Ortszeit) der Woche, in die der Zeitpunkt fällt. */
@@ -82,13 +82,13 @@ const OVER_CAP_WEIGHT = 0.5
 const capSession = (x: number) => Math.min(x, SESSION_CAP) + Math.max(0, x - SESSION_CAP) * OVER_CAP_WEIGHT
 
 /**
- * Addiert die gewichteten Sätze eines Trainings (ohne Aufwärm- und Ausreisser-Sätze) zu `acc`:
- * zuerst pro Gruppe über alle Übungen aufsummieren, dann deckeln. Der direkte Anteil wird im selben
- * Verhältnis gekürzt.
+ * Gewichtete Sätze pro Muskelgruppe für eine Liste von Übungen (ein Training oder eine Routine), ohne
+ * Aufwärm- und Ausreisser-Sätze: zuerst pro Gruppe über alle Übungen aufsummieren, dann deckeln. Der
+ * direkte Anteil wird im selben Verhältnis gekürzt.
  */
-function addWorkoutSets(acc: SetsByGroup, w: Workout, exMap: Map<string, Exercise>) {
+export function setsPerGroupForExercises(exercises: ExerciseEntry[], exMap: Map<string, Exercise>): SetsByGroup {
   const session = new Map<string, { total: number; direct: number }>()
-  for (const e of w.exercises) {
+  for (const e of exercises) {
     const n = e.sets.filter(isWorkSet).length
     if (!n) continue
     for (const [group, weight] of groupWeights(exMap.get(e.exerciseId))) {
@@ -98,12 +98,25 @@ function addWorkoutSets(acc: SetsByGroup, w: Workout, exMap: Map<string, Exercis
       session.set(group, s)
     }
   }
+  const result: SetsByGroup = {}
   for (const [group, s] of session) {
     const counted = capSession(s.total)
+    result[group] = {
+      total: counted,
+      direct: s.total ? (s.direct * counted) / s.total : 0,
+      capped: s.total > SESSION_CAP,
+    }
+  }
+  return result
+}
+
+/** Addiert die gewichteten Sätze eines Trainings zu `acc`. */
+function addWorkoutSets(acc: SetsByGroup, w: Workout, exMap: Map<string, Exercise>) {
+  for (const [group, s] of Object.entries(setsPerGroupForExercises(w.exercises, exMap))) {
     const a = (acc[group] ??= { total: 0, direct: 0, capped: false })
-    a.total += counted
-    a.direct += s.total ? (s.direct * counted) / s.total : 0
-    if (s.total > SESSION_CAP) a.capped = true
+    a.total += s.total
+    a.direct += s.direct
+    if (s.capped) a.capped = true
   }
 }
 
