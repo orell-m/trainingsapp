@@ -347,6 +347,8 @@ export const en: Record<string, string> = {
   'Zeitfenster': 'Time window',
   'Letzte 7 Tage': 'Last 7 days',
   'Kalenderwoche': 'Calendar week',
+  'Durchschnitt': 'Average',
+  'Ø pro Woche, {range}': 'Avg per week, {range}',
   'Vorherige Woche': 'Previous week',
   'Nächste Woche': 'Next week',
   'Für diese Gruppe gibt es keine Richtwerte.': 'There are no guideline values for this group.',

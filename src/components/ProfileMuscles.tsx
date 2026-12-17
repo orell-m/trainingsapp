@@ -3,6 +3,7 @@ import { t } from '../i18n'
 import {
   dayStart,
   groupsIn,
+  type SetsByGroup,
   SESSION_CAP,
   setsOf,
   setsPerGroupByWeek,
@@ -18,7 +19,7 @@ import {
 } from '../data/volumeLandmarks'
 import { useExerciseMap, useStore } from '../store'
 import { fmtSets, round1 } from '../utils'
-import { axisDate, MAX_WEEKS, weekLabel } from '../weekLabels'
+import { axisDate, MAX_WEEKS, weekLabel, weekRangeLabel } from '../weekLabels'
 import { BarChart } from './BarChart'
 import { Icon } from './Icon'
 import { RangePicker } from './RangePicker'
@@ -51,21 +52,37 @@ export function ProfileMuscles({ weeks, weeksBack, onWeeksBack, allWeeks, today 
   const exMap = useExerciseMap()
   const thisWeek = allWeeks[allWeeks.length - 1]
 
-  const [mode, setMode] = useState<'rolling' | 'week'>('rolling')
+  const [mode, setMode] = useState<'rolling' | 'week' | 'avg'>('rolling')
+  const [avgWeeks, setAvgWeeks] = useState(4)
   const [weekIdx, setWeekIdx] = useState(MAX_WEEKS - 1)
   const [open, setOpen] = useState<string | null>(null)
   const [info, setInfo] = useState(false)
   const setsByWeek = useMemo(() => setsPerGroupByWeek(workouts, exMap, allWeeks), [workouts, exMap, allWeeks])
 
-  // Sätze pro Muskelgruppe: letzte 7 Tage (rollend, inkl. heute) oder eine Kalenderwoche.
+  // Sätze pro Muskelgruppe: letzte 7 Tage (rollend, inkl. heute), eine Kalenderwoche
+  // oder der Durchschnitt pro Woche über die letzten abgeschlossenen Wochen (ohne die laufende).
   const shownWeek = allWeeks[weekIdx]
-  const weekSets = useMemo(
-    () =>
-      mode === 'rolling'
-        ? setsPerGroupInRange(workouts, exMap, dayStart(today, 6), dayStart(today, -1))
-        : (setsByWeek.get(shownWeek) ?? {}),
-    [mode, workouts, exMap, today, setsByWeek, shownWeek],
-  )
+  const avgRange = useMemo(() => allWeeks.slice(-avgWeeks - 1, -1), [allWeeks, avgWeeks])
+  const weekSets = useMemo((): SetsByGroup => {
+    if (mode === 'rolling') return setsPerGroupInRange(workouts, exMap, dayStart(today, 6), dayStart(today, -1))
+    if (mode === 'week') return setsByWeek.get(shownWeek) ?? {}
+    // Wochen ohne Training zählen als 0; sonst wäre der Schnitt zu hoch.
+    const sum: SetsByGroup = {}
+    for (const w of avgRange) {
+      for (const [g, v] of Object.entries(setsByWeek.get(w) ?? {})) {
+        const a = (sum[g] ??= { total: 0, direct: 0, capped: false })
+        a.total += v.total
+        a.direct += v.direct
+        a.capped ||= v.capped
+      }
+    }
+    const n = avgRange.length || 1
+    for (const a of Object.values(sum)) {
+      a.total /= n
+      a.direct /= n
+    }
+    return sum
+  }, [mode, workouts, exMap, today, setsByWeek, shownWeek, avgRange])
   const groups = groupsIn([...setsByWeek.values(), weekSets])
   // sort ist stabil: Gleichstände behalten die Reihenfolge von groups.
   const sorted = [...groups].sort((a, b) => setsOf(weekSets, b) - setsOf(weekSets, a))
@@ -98,6 +115,7 @@ export function ProfileMuscles({ weeks, weeksBack, onWeeksBack, allWeeks, today 
         options={[
           { value: 'rolling', label: t('Letzte 7 Tage') },
           { value: 'week', label: t('Kalenderwoche') },
+          { value: 'avg', label: t('Durchschnitt') },
         ]}
         value={mode}
         onChange={setMode}
@@ -112,6 +130,15 @@ export function ProfileMuscles({ weeks, weeksBack, onWeeksBack, allWeeks, today 
             ›
           </button>
         </div>
+      )}
+
+      {mode === 'avg' && (
+        <>
+          <RangePicker value={avgWeeks} onChange={setAvgWeeks} />
+          <p className="info-text">
+            {t('Ø pro Woche, {range}', { range: weekRangeLabel(avgRange[0], avgRange[avgRange.length - 1]) })}
+          </p>
+        </>
       )}
 
       {focusCount > MAX_FOCUS_MUSCLES && (

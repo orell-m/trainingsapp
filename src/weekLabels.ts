@@ -13,3 +13,10 @@ export const weekLabel = (start: number) => {
   end.setDate(end.getDate() + 6)
   return `${shortDate.format(start)} – ${shortDate.format(end)}`
 }
+
+/** «16. Nov. – 6. Dez.» von Beginn der ersten bis Ende der letzten Woche. */
+export const weekRangeLabel = (firstStart: number, lastStart: number) => {
+  const end = new Date(lastStart)
+  end.setDate(end.getDate() + 6)
+  return `${shortDate.format(firstStart)} – ${shortDate.format(end)}`
+}
