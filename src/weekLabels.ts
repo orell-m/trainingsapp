@@ -22,3 +22,14 @@ export const weekRangeLabel = (firstStart: number, lastStart: number) => {
   end.setDate(end.getDate() + 6)
   return `${shortDate.format(firstStart)} – ${shortDate.format(end)}`
 }
+
+/** «11. Dez. – 17. Dez.» von Tag `from` bis Tag `to` (beide inklusive). */
+export const dayRangeLabel = (from: number, to: number) => `${shortDate.format(from)} – ${shortDate.format(to)}`
+
+/** Kalenderwoche nach ISO 8601 (die Woche mit dem ersten Donnerstag des Jahres ist Woche 1). */
+export const isoWeek = (t: number) => {
+  const d = new Date(t)
+  const thursday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3 - ((d.getDay() + 6) % 7))
+  const jan4 = new Date(thursday.getFullYear(), 0, 4)
+  return 1 + Math.round((thursday.getTime() - jan4.getTime()) / 86_400_000 / 7 - (3 - ((jan4.getDay() + 6) % 7)) / 7)
+}

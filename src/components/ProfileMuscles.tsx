@@ -19,7 +19,7 @@ import {
 } from '../data/volumeLandmarks'
 import { useExerciseMap, useStore } from '../store'
 import { fmtSets, round1 } from '../utils'
-import { axisDate, MAX_WEEKS, weekLabel, weekRangeLabel } from '../weekLabels'
+import { axisDate, dayRangeLabel, isoWeek, MAX_WEEKS, weekLabel, weekRangeLabel } from '../weekLabels'
 import { BarChart } from './BarChart'
 import { ProfileCard } from './ProfileCard'
 import { Chips } from './Chips'
@@ -104,23 +104,31 @@ export function ProfileMuscles({ weeks, allWeeks, today }: Props) {
           value={mode}
           onChange={setMode}
         />
-        {mode === 'week' && (
+        {mode === 'week' ? (
           <div className="week-nav">
             <button aria-label={t('Vorherige Woche')} disabled={weekIdx === 0} onClick={() => setWeekIdx((i) => i - 1)}>
               ‹
             </button>
-            <span>{weekIdx === MAX_WEEKS - 1 ? t('Diese Woche') : weekLabel(shownWeek)}</span>
+            <span>{t('Woche {n}, {range}', { n: isoWeek(shownWeek), range: weekLabel(shownWeek) })}</span>
             <button aria-label={t('Nächste Woche')} disabled={weekIdx === MAX_WEEKS - 1} onClick={() => setWeekIdx((i) => i + 1)}>
               ›
             </button>
           </div>
-        )}
-
-        {mode === 'avg' && (
-          <p className="info-text">
-            {t('Ø pro Woche, {range}', { range: weekRangeLabel(avgRange[0], avgRange[avgRange.length - 1]) })}
+        ) : (
+          <p className="muscle-period">
+            {mode === 'avg'
+              ? t('Ø pro Woche, {range}', { range: weekRangeLabel(avgRange[0], avgRange[avgRange.length - 1]) })
+              : t('Letzte 7 Tage, {range}', { range: dayRangeLabel(dayStart(today, 6), today) })}
           </p>
         )}
+
+        <div className="legend">
+          {ZONES.map((z) => (
+            <span key={z}>
+              <i className={`dot ${z}`} /> {ZONE_LABEL[z]}
+            </span>
+          ))}
+        </div>
 
         {focusCount > MAX_FOCUS_MUSCLES && (
           <p className="focus-hint">
@@ -172,7 +180,7 @@ export function ProfileMuscles({ weeks, allWeeks, today }: Props) {
                   <strong>{fmtSets(v)}</strong>
                 </button>
                 {expanded && (
-                  <>
+                  <div className="group-open">
                     <BarChart
                       title={t('{group}: Sätze pro Woche', { group: t(g) })}
                       bars={weeks.map((w) => ({
@@ -196,7 +204,7 @@ export function ProfileMuscles({ weeks, allWeeks, today }: Props) {
                       )}
                       <p>
                         {t('Ø pro Woche im Zeitraum:')} <strong>{fmtSets(avgSets)}</strong>
-                        {avgZone && <span className={`zone-label ${avgZone}`}> · {ZONE_LABEL[avgZone]}</span>}
+                        {avgZone && <span className={`zone-label ${avgZone}`}>{ZONE_LABEL[avgZone]}</span>}
                       </p>
                       {detail?.capped && (
                         <p className="detail-hint">
@@ -218,18 +226,11 @@ export function ProfileMuscles({ weeks, allWeeks, today }: Props) {
                           }${r.note ? `. ${r.note}` : ''}`
                         : t('Für diese Gruppe gibt es keine Richtwerte.')}
                     </p>
-                  </>
+                  </div>
                 )}
               </div>
             )
           })}
-        </div>
-        <div className="legend">
-          {ZONES.map((z) => (
-            <span key={z}>
-              <i className={`dot ${z}`} /> {ZONE_LABEL[z]}
-            </span>
-          ))}
         </div>
       </ProfileCard>
     </>

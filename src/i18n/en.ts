@@ -596,4 +596,6 @@ export const en: Record<string, string> = {
   '{delta} zum Zeitraum davor': '{delta} vs. the period before',
   'Alle ({n})': 'All ({n})',
   'Weniger': 'Less',
+  'Woche {n}, {range}': 'Week {n}, {range}',
+  'Letzte 7 Tage, {range}': 'Last 7 days, {range}',
 }
