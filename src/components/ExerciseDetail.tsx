@@ -63,8 +63,8 @@ export function ExerciseDetail({ exerciseId, grip, onClose }: Props) {
   const muscles = ex.primary
   // Legende nur für die Stufen, die vorkommen; die Zahlen sind das Gewicht in der Satzzählung.
   const legend = [
-    t('Dunkel: Hauptmuskel'),
-    ex.secondary.length > 0 && t('Blau: stark beteiligt (½)'),
+    t('Dunkelblau: Hauptmuskel'),
+    ex.secondary.length > 0 && t('Hellblau: stark beteiligt (½)'),
     !!ex.minor?.length && t('Grau: leicht beteiligt (¼)'),
     !!ex.tertiary?.length && t('Umrandet: kaum beteiligt (zählt nicht)'),
   ].filter(Boolean)
