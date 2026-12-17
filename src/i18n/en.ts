@@ -495,6 +495,8 @@ export const en: Record<string, string> = {
   'Gong': 'Gong',
   'Glocke hell': 'Bright bell',
   'Wecker': 'Alarm',
+  'Pause vorbei': 'Rest over',
+  'seit {time}': 'since {time}',
   'Signal wiederholen': 'Repeat signal',
   'Kein Ton': 'No sound',
   'Darstellung': 'Appearance',

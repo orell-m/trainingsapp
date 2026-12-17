@@ -3583,6 +3583,10 @@ main.with-tabbar.no-pad {
   accent-color: var(--accent);
 }
 
+.settings-row select {
+  width: auto;
+}
+
 .settings-row input[type='checkbox'] {
   width: 22px;
   height: 22px;

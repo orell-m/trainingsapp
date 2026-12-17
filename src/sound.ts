@@ -100,6 +100,7 @@ export function playSound(sound: TimerSound, volume: number, duck = false, repea
   const duration = length + (repeat - 1) * REPEAT_GAP
   if (duck) duckOthers(duration)
   const ctx = audioCtx
+  if (ctx.state === 'suspended') void ctx.resume()
   const out = getOutput(ctx)
   for (let r = 0; r < repeat; r++)
     for (const n of SOUNDS[sound]) {
@@ -123,4 +124,10 @@ export function restSignal() {
   const { sound, volume, vibrate, duckMusic, repeat } = useStore.getState().settings
   playSound(sound, volume, duckMusic, repeat)
   if (vibrate) navigator.vibrate?.([200, 100, 200])
+}
+
+/** Kurzer Ton (einmal, ohne Vibration), z. B. wenn man eine verpasste Pause bemerkt. */
+export function shortSignal() {
+  const { sound, volume, duckMusic } = useStore.getState().settings
+  playSound(sound, volume, duckMusic, 1)
 }
