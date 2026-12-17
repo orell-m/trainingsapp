@@ -5,7 +5,7 @@ import { exerciseName } from '../data/exercises'
 import { GRIPS, gripLabel, gripsOf } from '../data/variants'
 import { useExerciseMap, useStore } from '../store'
 import type { ExerciseEntry, RestTimer, SetEntry, SetType, WeightUnit } from '../types'
-import { REST_OPTIONS, fmtNum, fmtRest, fmtSetShort, matchPrevious, setBadge, uid } from '../utils'
+import { REST_OPTIONS, fmtNum, fmtRest, fmtSetShort, matchPrevious, restAfter, setBadge, uid } from '../utils'
 import { unlockAudio } from '../sound'
 import type { WarmupStep } from '../settings'
 import { fmtWarmup } from '../warmupLabel'
@@ -239,7 +239,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
     updateSet(ei, si, patch)
     // Im Supersatz geht es ohne Pause direkt zur nächsten Übung der Gruppe.
     const nextInGroup = !!ex.supersetId && exercises[ei + 1]?.supersetId === ex.supersetId
-    onSetDone?.({ ...s, ...patch }, nextInGroup ? 0 : ex.restSeconds, done)
+    onSetDone?.({ ...s, ...patch }, nextInGroup ? 0 : restAfter(ex.sets, si, ex.restSeconds), done)
   }
 
   // Supersatz-Beschriftung: Buchstabe und Farbe in Reihenfolge des ersten Auftretens.
@@ -568,7 +568,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                       {plates.remainder > 0 && ` · ${t('{weight} nicht ladbar', { weight: `${fmtNum(plates.remainder)} ${unit}` })}`}
                     </div>
                   )}
-                  {ex.restSeconds > 0 && (
+                  {restAfter(ex.sets, si, ex.restSeconds) > 0 && (
                     <RestSeparator
                       seconds={ex.restSeconds}
                       rest={rest?.setId === s.id ? rest : null}
