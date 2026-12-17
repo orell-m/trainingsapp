@@ -44,7 +44,9 @@ export function BarChart({ title, bars, format, average, guides = [], valueLabel
   // Bei vielen Wochen nur jede zweite bzw. vierte Datumsangabe; die letzte bleibt immer stehen.
   const every = bars.length <= 8 ? 1 : bars.length <= 14 ? 2 : 4
   const showAxis = (i: number) => (bars.length - 1 - i) % every === 0
-  const valueSize = bars.length > 14 ? 9 : 11
+  // Ab 15 Balken überlappen die Zahlen; dann nur den gewählten Balken beschriften (sein Wert steht auch oben).
+  const dense = bars.length > 14
+  const valueSize = dense ? 9 : 11
 
   return (
     <section className="chart">
@@ -90,7 +92,7 @@ export function BarChart({ title, bars, format, average, guides = [], valueLabel
                   className={`bar${b.current ? ' current' : ''}${i === sel ? ' sel' : ''}`}
                 />
               )}
-              {!empty && (
+              {!empty && (!dense || i === sel) && (
                 <text x={x + bw / 2} y={base - h - 4} textAnchor="middle" className="bar-value" fontSize={valueSize}>
                   {valueLabel ? valueLabel(b.value) : Math.round(b.value * 10) / 10}
                 </text>

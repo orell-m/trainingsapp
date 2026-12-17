@@ -2159,18 +2159,7 @@ main.with-tabbar {
   font-style: normal;
 }
 
-/* Sätze pro Muskelgruppe */
-.section-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: var(--space-4) 0 var(--space-2);
-}
-
-.section-title h3 {
-  margin: 0;
-}
-
+/* Info-Knopf in der Kopfzeile einer ProfileCard */
 .info-toggle {
   display: inline-flex;
   align-items: center;
@@ -2186,15 +2175,6 @@ main.with-tabbar {
 
 .info-toggle[aria-expanded='true'] {
   color: var(--accent);
-}
-
-.info-text {
-  margin: 0 0 var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--r-md);
-  background: var(--pill-light);
-  color: var(--muted);
-  font-size: var(--fs-sm);
 }
 
 /* Muskeln: Zeile unter den Chips, die den gezeigten Zeitraum nennt */

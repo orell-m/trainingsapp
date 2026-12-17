@@ -214,7 +214,6 @@ export const en: Record<string, string> = {
   'Fokus': 'Focus',
   'Notiz (optional)': 'Note (optional)',
   'Ende': 'End',
-  'Trainingsziel': 'Training goal',
   'Aktuelles Ziel': 'Current goal',
   'Ändern': 'Change',
   'Noch kein Ziel festgelegt, zum Beispiel Muskelaufbau oder Kraft.': 'No goal set yet, for example muscle gain or strength.',
