@@ -429,6 +429,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
         const showSticky = !!prefs.stickyNote || stickyOpen === ex.id
         const time = exMap.get(ex.exerciseId)?.tracking === 'time'
         const allDone = ex.sets.length > 0 && ex.sets.every((s) => s.done)
+        const stepSi = mode === 'workout' && !time ? ex.sets.findIndex((s) => !s.done) : -1
 
         return (
           <section
@@ -565,6 +566,25 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                     )}
                   </div>
                   </SwipeToDelete>
+                  {si === stepSi && (
+                    <div className="rep-stepper">
+                      <span className="rep-stepper-label">{t('Wdh.')}</span>
+                      <button
+                        type="button"
+                        aria-label={t('Eine Wiederholung weniger')}
+                        onClick={() => updateSet(ei, si, { reps: Math.max(0, (s.reps ?? p?.reps ?? 0) - 1) })}
+                      >
+                        −1
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={t('Eine Wiederholung mehr')}
+                        onClick={() => updateSet(ei, si, { reps: (s.reps ?? p?.reps ?? 0) + 1 })}
+                      >
+                        +1
+                      </button>
+                    </div>
+                  )}
                   {s.outlier && <div className="outlier-hint">{t('Ausreisser – zählt in keiner Auswertung')}</div>}
                   {plates && (
                     <div className="plate-hint">

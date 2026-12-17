@@ -321,6 +321,8 @@ export const en: Record<string, string> = {
   'Zeit (Sek.)': 'Time (sec)',
   'Wiederh.': 'Reps',
   'Set abhaken': 'Tick off set',
+  'Eine Wiederholung weniger': 'One rep fewer',
+  'Eine Wiederholung mehr': 'One rep more',
   'Ausreisser – zählt in keiner Auswertung': 'Outlier – not counted in any statistics',
   'Ersetzen': 'Replace',
   'Ausreisser-Markierung entfernen': 'Remove outlier mark',
