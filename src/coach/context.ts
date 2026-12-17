@@ -39,6 +39,7 @@ const MAX_CHARS = 40_000
 /** Längere Notizen werden gekürzt. */
 const NOTE_MAX = 240
 
+const WEEKDAYS_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 const dateLong = new Intl.DateTimeFormat('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 export const dateShort = new Intl.DateTimeFormat('de-CH', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })
 export const dateFull = new Intl.DateTimeFormat('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -97,6 +98,8 @@ function routinesSection(data: CoachData, name: (id: string) => string): string[
     out.push(`### Ordner «${f.name}»${f.active ? ' (aktiv, aktuell verwendet)' : ''}`)
     const list = data.templates.filter((t) => t.folderId === f.id)
     out.push(...(list.length ? list.map(line) : ['- (keine Routinen)']))
+    const plan = f.schedule?.map((id, i) => `${WEEKDAYS_SHORT[i]} ${list.find((t) => t.id === id)?.name ?? 'Ruhetag'}`)
+    if (plan && list.some((t) => f.schedule?.includes(t.id))) out.push(`- Wochenplan: ${plan.join(', ')}`)
   }
   const loose = data.templates.filter((t) => !t.folderId || !data.folders.some((f) => f.id === t.folderId))
   if (loose.length) {

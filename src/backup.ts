@@ -147,8 +147,24 @@ function parseWorkout(w: Record<string, unknown> & { id: string }): Workout | nu
   })
 }
 
+/** Wochenplan: Array aus genau 7 Einträgen (Text oder null); sonst verworfen. */
+function parseSchedule(v: unknown): (string | null)[] | undefined {
+  if (!Array.isArray(v) || v.length !== 7) return undefined
+  const days = v.map((x) => (typeof x === 'string' && x ? x : null))
+  return days.some((x) => x != null) ? days : undefined
+}
+
 function parseFolder(f: Record<string, unknown> & { id: string }): Folder {
-  return { id: f.id, name: str(f.name)?.trim() || 'Ordner', active: f.active === true, createdAt: num(f.createdAt) ?? Date.now() }
+  const perWeek = num(f.perWeek)
+  const schedule = parseSchedule(f.schedule)
+  return {
+    id: f.id,
+    name: str(f.name)?.trim() || 'Ordner',
+    active: f.active === true,
+    ...(perWeek != null && perWeek >= 1 && perWeek <= 7 ? { perWeek } : {}),
+    ...(schedule ? { schedule } : {}),
+    createdAt: num(f.createdAt) ?? Date.now(),
+  }
 }
 
 const FOCUS_IDS = GOAL_FOCI.map((f) => f.value)

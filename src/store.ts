@@ -323,9 +323,15 @@ export const useStore = create<State>()(
         if (!src) return null
         const copy: Folder = { id: uid(), name: `${src.name} (${t('Kopie')})`, createdAt: Date.now(), ...(src.perWeek ? { perWeek: src.perWeek } : {}) }
         const now = Date.now()
+        const idMap = new Map<string, string>()
         const templates = s.templates
           .filter((t) => t.folderId === id)
-          .map((t) => ({ ...t, id: uid(), folderId: copy.id, exercises: cloneExercises(t.exercises), createdAt: now, updatedAt: now }))
+          .map((t) => {
+            const newId = uid()
+            idMap.set(t.id, newId)
+            return { ...t, id: newId, folderId: copy.id, exercises: cloneExercises(t.exercises), createdAt: now, updatedAt: now }
+          })
+        if (src.schedule) copy.schedule = src.schedule.map((tid) => (tid != null ? (idMap.get(tid) ?? null) : null))
         set({ folders: [...s.folders, copy], templates: [...s.templates, ...templates] })
         return copy.id
       },

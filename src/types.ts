@@ -71,8 +71,10 @@ export interface Folder {
   id: string
   name: string
   active?: boolean
-  /** Geplante Trainings pro Woche für die Muskelverteilung des Ordners (fehlt: Schätzung aus dem Verlauf). */
+  /** Alter Wert: geplante Trainings pro Woche; nur Rückfall, solange kein Wochenplan gesetzt ist. */
   perWeek?: number
+  /** Wochenplan: 7 Einträge, Index 0 = Montag … 6 = Sonntag; Routinen-ID oder null (Ruhetag). */
+  schedule?: (string | null)[]
   createdAt: number
 }
 

@@ -24,34 +24,59 @@ export interface SplitGroup {
   zone?: VolumeZone
 }
 
+/** Anzahl Wochentage im Wochenplan (Index 0 = Montag … 6 = Sonntag). */
+export const WEEK_DAYS = 7
+
+/** Hat der Plan mindestens einen belegten Tag, der zu einer Routine der Liste passt? */
+export function hasSchedule(schedule: (string | null)[] | undefined, templates: Template[]): boolean {
+  if (!schedule) return false
+  const ids = new Set(templates.map((tpl) => tpl.id))
+  return schedule.some((id) => id != null && ids.has(id))
+}
+
+/** Wie oft pro Woche jede Routine laut Wochenplan dran ist; unbekannte IDs (nicht im Ordner) zählen nicht. */
+export function scheduleCounts(schedule: (string | null)[] | undefined, templates: Template[]): Record<string, number> {
+  const counts: Record<string, number> = {}
+  const ids = new Set(templates.map((tpl) => tpl.id))
+  for (const id of schedule ?? []) {
+    if (id != null && ids.has(id)) counts[id] = (counts[id] ?? 0) + 1
+  }
+  return counts
+}
+
+/** Rückfall ohne Wochenplan: perWeek Trainings gleichmässig auf die Routinen mit Sätzen verteilt. */
+export function evenCounts(templates: Template[], exMap: Map<string, Exercise>, perWeek: number): Record<string, number> {
+  const withSets = templates.filter((tpl) => topGroups(routineSets(tpl, exMap), 1).length > 0)
+  const counts: Record<string, number> = {}
+  for (const tpl of withSets) counts[tpl.id] = perWeek / withSets.length
+  return counts
+}
+
 /**
- * Sätze pro Muskelgruppe eines Splits (Routinen eines Ordners). Ein Durchgang ist jede Routine einmal;
- * Wochenwert = Durchgang × perWeek ÷ Anzahl Routinen mit Sätzen. Alle Gruppen aus VOLUME_LANDMARKS
- * kommen vor, auch mit 0 Sätzen.
+ * Sätze pro Muskelgruppe eines Splits (Routinen eines Ordners). perCycle: jede Routine einmal.
+ * Wochenwert = Σ Sätze der Routine × Häufigkeit pro Woche (counts, Routinen-ID → Anzahl; fehlend = 0).
+ * Alle Gruppen aus VOLUME_LANDMARKS kommen vor, auch mit 0 Sätzen.
  */
 export function splitSets(
   templates: Template[],
   exMap: Map<string, Exercise>,
-  perWeek: number,
+  counts: Record<string, number>,
 ): Record<string, SplitGroup> {
   const cycle: Record<string, number> = {}
-  let routines = 0
+  const week: Record<string, number> = {}
   for (const tpl of templates) {
-    const sets = routineSets(tpl, exMap)
-    let any = false
-    for (const [g, v] of Object.entries(sets)) {
+    const n = counts[tpl.id] ?? 0
+    for (const [g, v] of Object.entries(routineSets(tpl, exMap))) {
       cycle[g] = (cycle[g] ?? 0) + v.total
-      if (v.total > 0) any = true
+      week[g] = (week[g] ?? 0) + v.total * n
     }
-    if (any) routines++
   }
-  const factor = routines ? perWeek / routines : 0
   const result: Record<string, SplitGroup> = {}
   for (const g of new Set([...Object.keys(VOLUME_LANDMARKS), ...Object.keys(cycle)])) {
     const perCycle = cycle[g] ?? 0
-    const week = perCycle * factor
+    const perWeek = week[g] ?? 0
     const r = VOLUME_LANDMARKS[g]
-    result[g] = r ? { perCycle, perWeek: week, zone: zoneOf(week, r) } : { perCycle, perWeek: week }
+    result[g] = r ? { perCycle, perWeek, zone: zoneOf(perWeek, r) } : { perCycle, perWeek }
   }
   return result
 }

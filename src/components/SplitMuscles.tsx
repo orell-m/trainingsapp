@@ -1,17 +1,27 @@
 import { useMemo, useState } from 'react'
-import { t } from '../i18n'
+import { LOCALE, t } from '../i18n'
 import { VOLUME_LANDMARKS, ZONE_LABEL, type VolumeZone } from '../data/volumeLandmarks'
-import { defaultPerWeek, routineSets, splitSets, topGroups } from '../splitStats'
+import {
+  WEEK_DAYS,
+  defaultPerWeek,
+  evenCounts,
+  hasSchedule,
+  routineSets,
+  scheduleCounts,
+  splitSets,
+  topGroups,
+} from '../splitStats'
 import { useExerciseMap, useStore } from '../store'
 import type { Folder, Template } from '../types'
 import { fmtNum, fmtSets } from '../utils'
 import { ProfileCard } from './ProfileCard'
-import { Segmented } from './Segmented'
 
 /** Mindestbreite der Satzskala, wie im Profil. */
 const MIN_SCALE = 32
 const ZONES: VolumeZone[] = ['below', 'maintain', 'grow', 'focus', 'over']
-const PER_WEEK_OPTIONS = [2, 3, 4, 5, 6]
+/** Wochentagsnamen Montag bis Sonntag (der 1. Januar 2024 war ein Montag). */
+const weekdayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'long' })
+const WEEKDAYS = Array.from({ length: WEEK_DAYS }, (_, i) => weekdayFmt.format(new Date(2024, 0, 1 + i)))
 
 interface Props {
   folder: Folder
@@ -30,8 +40,22 @@ export function SplitMuscles({ folder, templates }: Props) {
     [templates, exMap],
   )
   const routinesWithSets = perRoutine.filter((r) => r.top.length > 0)
-  const perWeek = folder.perWeek ?? defaultPerWeek(workouts, now) ?? templates.length
-  const groups = useMemo(() => splitSets(templates, exMap, perWeek), [templates, exMap, perWeek])
+  const planned = hasSchedule(folder.schedule, templates)
+  const counts = useMemo(
+    () =>
+      planned ? scheduleCounts(folder.schedule, templates) : evenCounts(templates, exMap, folder.perWeek ?? defaultPerWeek(workouts, now) ?? templates.length),
+    [planned, folder.schedule, folder.perWeek, templates, exMap, workouts, now],
+  )
+  const groups = useMemo(() => splitSets(templates, exMap, counts), [templates, exMap, counts])
+
+  const setDay = (i: number, id: string | null) => {
+    const next = Array.from({ length: WEEK_DAYS }, (_, d) => (d === i ? id : (folder.schedule?.[d] ?? null)))
+    saveFolder({ ...folder, schedule: next })
+  }
+  const summary = templates
+    .filter((tpl) => (counts[tpl.id] ?? 0) > 0)
+    .map((tpl) => `${tpl.name} ${fmtNum(counts[tpl.id])}×`)
+    .join(' · ')
 
   if (!routinesWithSets.length) return null
 
@@ -53,19 +77,35 @@ export function SplitMuscles({ folder, templates }: Props) {
     <ProfileCard
       title={t('Muskelverteilung')}
       info={t(
-        'Gezählt wie im Profil: Hauptmuskel 1 Satz, stark beteiligter Nebenmuskel ½, Aufwärmsätze zählen nicht. Wochenwert = Sätze eines Durchgangs × Trainings pro Woche ÷ Anzahl Routinen. Die Werte zeigen die Planung, nicht das tatsächliche Training.',
+        'Gezählt wie im Profil: Hauptmuskel 1 Satz, stark beteiligter Nebenmuskel ½, Aufwärmsätze zählen nicht. Wochenwert = Sätze der Routine × Anzahl Trainings pro Woche laut Wochenplan, über alle Routinen summiert. Die Werte zeigen die Planung, nicht das tatsächliche Training.',
       )}
     >
-      <p className="split-label">{t('Trainings pro Woche')}</p>
-      <Segmented
-        label={t('Trainings pro Woche')}
-        options={PER_WEEK_OPTIONS.map((n) => ({ value: n, label: String(n) }))}
-        value={perWeek}
-        onChange={(n) => saveFolder({ ...folder, perWeek: n })}
-      />
-      <p className="split-note">
-        {t('Jede Routine etwa {x}× pro Woche', { x: fmtNum(Math.round((perWeek / routinesWithSets.length) * 10) / 10) })}
-      </p>
+      <p className="split-label">{t('Wochenplan')}</p>
+      <div className="week-plan">
+        {WEEKDAYS.map((day, i) => {
+          const id = folder.schedule?.[i] ?? null
+          return (
+            <label key={day} className="week-plan-row">
+              <span>{day}</span>
+              <select value={templates.some((tpl) => tpl.id === id) ? (id ?? '') : ''} onChange={(e) => setDay(i, e.target.value || null)}>
+                <option value="">{t('Ruhetag')}</option>
+                {templates.map((tpl) => (
+                  <option key={tpl.id} value={tpl.id}>
+                    {tpl.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )
+        })}
+      </div>
+      {planned ? (
+        <p className="split-note">{t('{list} pro Woche', { list: summary })}</p>
+      ) : (
+        <p className="split-note">
+          {t('Noch kein Wochenplan: Die Trainings sind gleichmässig auf die Routinen verteilt. Lege fest, wann du welche Routine trainierst, damit die Verteilung stimmt.')}
+        </p>
+      )}
 
       {low && (
         <div className="split-hint low">
