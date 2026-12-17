@@ -18,6 +18,7 @@ import { NumInput } from './NumInput'
 import { PlateCalculator } from './PlateCalculator'
 import { RestSeparator } from './Rest'
 import { Sheet, type SheetAction } from './Sheet'
+import { SwipeToDelete } from './SwipeToDelete'
 
 type SheetState =
   | { kind: 'set'; ei: number; si: number }
@@ -144,6 +145,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
   const exMap = useExerciseMap()
   const allPrefs = useStore((s) => s.exercisePrefs)
   const setPref = useStore((s) => s.setExercisePref)
+  const stopRest = useStore((s) => s.stopRest)
   const warmupMethod = useStore((s) => s.settings.warmupMethod)
   const customWarmup = useStore((s) => s.settings.customWarmup)
   const [sheet, setSheet] = useState<SheetState>(null)
@@ -181,8 +183,11 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
       return { ...e, sets: [...e.sets, s] }
     })
 
-  const removeSet = (ei: number, si: number) =>
+  const removeSet = (ei: number, si: number) => {
+    const id = exercises[ei]?.sets[si]?.id
+    if (id && rest?.setId === id) stopRest()
     updateEx(ei, (e) => ({ ...e, sets: e.sets.filter((_, j) => j !== si) }))
+  }
 
   const moveEx = (ei: number, dir: -1 | 1) => {
     const next = moveExercise(exercises, ei, dir)
@@ -507,6 +512,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                   : null
               return (
                 <div key={s.id}>
+                  <SwipeToDelete onDelete={() => removeSet(ei, si)}>
                   <div className={`set-row${s.done ? ' done' : ''}${s.outlier ? ' outlier' : ''}`}>
                     <button className={`badge ${badge.cls}`} onClick={() => setSheet({ kind: 'set', ei, si })}>
                       {badge.label}
@@ -558,6 +564,7 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                       </button>
                     )}
                   </div>
+                  </SwipeToDelete>
                   {s.outlier && <div className="outlier-hint">{t('Ausreisser – zählt in keiner Auswertung')}</div>}
                   {plates && (
                     <div className="plate-hint">

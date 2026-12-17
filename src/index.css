@@ -3720,3 +3720,54 @@ main.with-tabbar.no-pad {
   background: var(--pill-light);
   color: var(--text-soft);
 }
+
+/* Set-Zeile nach links wischen, um sie zu löschen */
+.swipe-row {
+  position: relative;
+  overflow: hidden;
+  margin: 0 -4px;
+  border-radius: var(--r-md);
+  touch-action: pan-y;
+}
+
+.swipe-row.drag {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.swipe-row.collapse {
+  transition: height 0.2s ease;
+}
+
+.swipe-content {
+  position: relative;
+}
+
+.swipe-row.drag .swipe-content {
+  background: var(--bg-page);
+}
+
+.swipe-row.out .swipe-content {
+  background: var(--bg-page);
+  transition: transform 0.2s ease;
+}
+
+.swipe-row.idle .swipe-content {
+  transition: transform 0.15s ease;
+}
+
+.swipe-content > .set-row {
+  margin: 0;
+}
+
+.swipe-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: var(--space-4);
+  background: var(--red);
+  color: #fff;
+  font-weight: var(--fw-semibold);
+}
