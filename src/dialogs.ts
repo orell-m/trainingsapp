@@ -9,6 +9,8 @@ interface DialogOptions {
   cancelLabel?: string
   /** Bestätigen-Knopf in Warnfarbe (für Löschen/Verwerfen). */
   danger?: boolean
+  /** Abbrechen ist die Standardwahl: blauer Knopf rechts mit Fokus, Bestätigen weiss links. Ergebnis bleibt: true = bestätigt. */
+  preferCancel?: boolean
 }
 
 export interface DialogState extends DialogOptions {

@@ -10,14 +10,23 @@ export function DialogHost() {
       <div className="dialog" role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <p>{d.message}</p>
         <div className="dialog-actions">
-          {d.cancellable && (
+          {d.cancellable && !d.preferCancel && (
             <button className="btn-secondary" onClick={() => d.resolve(false)}>
               {d.cancelLabel ?? t('Abbrechen')}
             </button>
           )}
-          <button className={d.danger ? 'btn-danger' : 'btn-primary'} autoFocus onClick={() => d.resolve(true)}>
+          <button
+            className={d.preferCancel ? 'btn-secondary' : d.danger ? 'btn-danger' : 'btn-primary'}
+            autoFocus={!d.preferCancel}
+            onClick={() => d.resolve(true)}
+          >
             {d.confirmLabel ?? 'OK'}
           </button>
+          {d.cancellable && d.preferCancel && (
+            <button className="btn-primary" autoFocus onClick={() => d.resolve(false)}>
+              {d.cancelLabel ?? t('Abbrechen')}
+            </button>
+          )}
         </div>
       </div>
     </div>

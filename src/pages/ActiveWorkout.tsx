@@ -94,6 +94,7 @@ export function ActiveWorkout() {
       (await ask(t('Routine „{name}“ mit den Werten dieses Trainings aktualisieren?', { name: tpl.name }), {
         confirmLabel: t('Aktualisieren'),
         cancelLabel: t('Nicht ändern'),
+        preferCancel: true,
       }))
     setReviewFor({ update })
   }
