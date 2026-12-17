@@ -6,6 +6,7 @@ import { NameDialog } from '../components/NameDialog'
 import { RoutineList } from '../components/RoutineList'
 import { Sheet } from '../components/Sheet'
 import { useStore } from '../store'
+import { SplitMuscles } from '../components/SplitMuscles'
 
 /** Ein Routinenordner mit seinen Routinen. */
 export function FolderPage() {
@@ -75,6 +76,8 @@ export function FolderPage() {
       ) : (
         <RoutineList templates={templates} />
       )}
+
+      <SplitMuscles folder={folder} templates={templates} />
 
       {menu && (
         <Sheet
