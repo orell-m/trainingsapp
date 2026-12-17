@@ -72,6 +72,8 @@ export function History() {
             const sets = w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.type !== 'warmup').length, 0)
             const unit = w.unit ?? defaultUnit
             const wPrs = prs.get(w.id)
+            const rmN = wPrs?.filter((p) => p.kind === 'e1rm').length ?? 0
+            const otherN = (wPrs?.length ?? 0) - rmN
             const r = w.review
             const shown = w.exercises.slice(0, MAX_EXERCISES)
             const more = w.exercises.length - shown.length
@@ -96,9 +98,14 @@ export function History() {
                 <p className="history-figures">
                   {fmtDuration(((w.finishedAt ?? w.startedAt) - w.startedAt) / 1000)} ·{' '}
                   {fmtWeight(volume(w.exercises), unit)} · {sets} Sets
-                  {wPrs && (
+                  {rmN > 0 && (
+                    <span className="pr-badge-small gold" title={t('Neues 1RM')}>
+                      🥇 {rmN > 1 ? t('{n}× 1RM', { n: rmN }) : t('1RM')}
+                    </span>
+                  )}
+                  {otherN > 0 && (
                     <span className="pr-badge-small" title={t('Bestleistungen')}>
-                      🏆 {wPrs.length}
+                      🏆 {otherN}
                     </span>
                   )}
                 </p>

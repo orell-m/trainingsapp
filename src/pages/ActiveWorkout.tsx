@@ -39,12 +39,19 @@ export function ActiveWorkout() {
   // Beim Beenden sorgt die Seite selbst für das Ziel (Verlauf); nur sonst zurück zur Startseite.
   if (!active) {
     if (newPrs) {
+      const rmCount = newPrs.prs.filter((p) => p.kind === 'e1rm').length
       return (
         <div className="overlay center">
           <div className="preview review">
             <div className="preview-head">
               <span />
-              <h3>🏆 {t('Neue Bestleistungen')}</h3>
+              <h3>
+                {rmCount === 0
+                  ? `🏆 ${t('Neue Bestleistungen')}`
+                  : rmCount === 1
+                    ? `🥇 ${t('Neues 1RM!')}`
+                    : `🥇 ${t('{n} neue 1RM!', { n: rmCount })}`}
+              </h3>
               <span />
             </div>
             <div className="preview-list">

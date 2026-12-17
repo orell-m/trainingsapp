@@ -61,6 +61,8 @@
   --note-text: #a16207;
   --note-ink: #713f12;
   --pr-bg: #fff7e0;
+  --gold: #a16a00;
+  --gold-bg: #fff1c2;
   --done-text: #1d7a36;
   color-scheme: light dark;
   --field-border: rgba(60, 60, 67, 0.18);
@@ -116,6 +118,8 @@
   --note-text: #f0c75a;
   --note-ink: #f5dc8a;
   --pr-bg: #3a3112;
+  --gold: #f2c14e;
+  --gold-bg: #4a3a0c;
 }
 
 * {
@@ -2477,6 +2481,45 @@ main.with-tabbar {
   font-size: var(--fs-sm);
 }
 
+/* 1RM-Rekord: goldene Karte vor den übrigen Bestleistungen */
+.pr-rm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: var(--space-2) 0;
+  padding: var(--space-3);
+  border: 1.5px solid var(--gold);
+  border-radius: var(--r-md);
+  background: var(--gold-bg);
+  text-align: left;
+}
+
+.pr-rm-card .pr-rm-label {
+  color: var(--gold);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pr-rm-card .pr-rm-value {
+  color: var(--gold);
+  font-size: 1.75rem;
+  font-weight: var(--fw-bold);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-rm-card .pr-rm-name {
+  font-weight: var(--fw-semibold);
+}
+
+.pr-rm-card .pr-rm-detail {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
 /* --- Dritte Muskelstufe -------------------------------------------------- */
 
 .tag.light {
@@ -2776,6 +2819,12 @@ button:active:not(:disabled) {
   font-size: var(--fs-sm);
   font-weight: var(--fw-semibold);
   font-variant-numeric: tabular-nums;
+}
+
+.pr-badge-small.gold {
+  background: var(--gold-bg);
+  color: var(--gold);
+  font-weight: var(--fw-semibold);
 }
 
 .pr-badge-small {
