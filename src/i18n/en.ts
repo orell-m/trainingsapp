@@ -584,4 +584,9 @@ export const en: Record<string, string> = {
   'Eine Woche: {value}.': 'One week: {value}.',
   'Zu wenig Daten für ein Diagramm (mindestens zwei Wochen mit Werten im Zeitraum).': 'Not enough data for a chart (at least two weeks with values in the period).',
   '{title}: {n} Wochen, zuletzt {value}': '{title}: {n} weeks, latest {value}',
+  'Speichern fehlgeschlagen: Der Speicher des Browsers ist voll. Neue Eingaben gehen beim Schliessen verloren. Exportiere deine Daten in den Einstellungen.':
+    'Saving failed: the browser storage is full. New entries will be lost when you close the app. Export your data in Settings.',
+  'Deine gespeicherten Daten konnten nicht geladen werden. Sie bleiben unverändert erhalten; bis zur Klärung wird nichts gespeichert. Rohdaten jetzt als Datei sichern?':
+    'Your saved data could not be loaded. It stays untouched, and nothing will be saved until this is resolved. Save the raw data as a file now?',
+  'Sichern': 'Save',
 }

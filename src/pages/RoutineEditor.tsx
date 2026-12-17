@@ -32,12 +32,14 @@ export function RoutineEditor() {
   )
   const [draft, setDraft] = useState(initial)
   const [picker, setPicker] = useState(false)
+  /** Gesetzt beim Löschen: Die Routine fehlt dann im Store, die Seite soll aber nicht selbst umleiten. */
+  const [leaving, setLeaving] = useState(false)
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial)
   // Rückfrage bei ungespeicherten Änderungen, auch beim Schliessen und bei der Zurück-Taste.
   const allowLeave = useLeaveGuard(dirty)
 
-  if (id && !existing) return <Navigate to="/" replace />
+  if (id && !existing) return leaving ? null : <Navigate to="/" replace />
 
   // Zurück zum Ordner der Routine, sonst zur Startseite.
   const home = draft.folderId ? `/ordner/${draft.folderId}` : '/'
@@ -102,6 +104,7 @@ export function RoutineEditor() {
           onClick={async () => {
             if (!(await ask(t('Routine „{name}“ löschen?', { name: existing.name }), { confirmLabel: t('Löschen'), danger: true }))) return
             allowLeave()
+            setLeaving(true)
             deleteTemplate(existing.id)
             nav(home)
           }}

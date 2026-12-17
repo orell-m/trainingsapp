@@ -1,7 +1,8 @@
 import { t } from './i18n'
 import { useCallback, useMemo } from 'react'
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist, type PersistStorage } from 'zustand/middleware'
+import { ask, notice } from './dialogs'
 import { buildExerciseMap, EXERCISES, LEGACY_IDS, splitLegGroup, splitOldGroup } from './data/exercises'
 import type {
   Exercise,
@@ -20,7 +21,7 @@ import type { BackupData } from './backup'
 import { cleanWorkoutText } from './legacyNotes'
 import { MERGED_IDS, migrateMergedEntry } from './data/variants'
 import { DEFAULT_SETTINGS, parseSettings, type Settings } from './settings'
-import { doneOnly, uid } from './utils'
+import { doneOnly, download, localDateStamp, uid } from './utils'
 
 export type CustomExerciseInput = Pick<Exercise, 'name' | 'muscle' | 'equipment' | 'description' | 'photoId' | 'tracking'>
 
@@ -103,12 +104,15 @@ interface State {
   stopRest: () => void
 }
 
-/** Tiefe Kopie mit neuen IDs; done wird zurückgesetzt. */
+/**
+ * Tiefe Kopie mit neuen IDs; done wird zurückgesetzt. Die Ausreisser-Markierung gilt nur für den
+ * einen Satz eines Trainings und wird weder in die Routine noch ins nächste Training übernommen.
+ */
 export const cloneExercises = (exercises: ExerciseEntry[]): ExerciseEntry[] =>
   exercises.map((e) => ({
     ...e,
     id: uid(),
-    sets: e.sets.map((s) => ({ ...s, id: uid(), done: false })),
+    sets: e.sets.map(({ outlier: _outlier, ...s }) => ({ ...s, id: uid(), done: false })),
   }))
 
 export const newExercise = (exerciseId: string): ExerciseEntry => ({
@@ -140,6 +144,70 @@ const cleanWorkout = (w: Workout): Workout => ({
   review: w.review ? { ...w.review, note: w.review.note?.trim() || null } : undefined,
   exercises: doneOnly(w.exercises).filter((e) => e.sets.length > 0),
 })
+
+const STORE_KEY = 'trainingsapp'
+
+/** Gesetzt, wenn die gespeicherten Daten beim Start nicht gelesen werden konnten: Dann wird nichts überschrieben. */
+let loadFailed = false
+/** Der Hinweis «Speichern fehlgeschlagen» erscheint nur einmal pro Sitzung. */
+let saveWarned = false
+
+/**
+ * localStorage mit Schutz vor Datenverlust: Ist der Speicher voll, wirft setItem. Ohne Abfangen bräche die
+ * Aktion mittendrin ab und niemand merkte, dass nichts mehr gespeichert wird. Konnte der Start die Daten
+ * nicht lesen, wird der Schlüssel nicht mehr beschrieben, sonst würde der leere Zustand die Daten ersetzen.
+ */
+const safeStorage = createJSONStorage<unknown>(() => ({
+  getItem: (name) => localStorage.getItem(name),
+  removeItem: (name) => localStorage.removeItem(name),
+  setItem: (name, value) => {
+    if (loadFailed) return
+    try {
+      localStorage.setItem(name, value)
+    } catch (e) {
+      console.error(e)
+      if (saveWarned) return
+      saveWarned = true
+      void notice(
+        t('Speichern fehlgeschlagen: Der Speicher des Browsers ist voll. Neue Eingaben gehen beim Schliessen verloren. Exportiere deine Daten in den Einstellungen.'),
+      )
+    }
+  },
+}))
+
+/**
+ * Konnten die Daten beim Start nicht gelesen werden (kaputter Eintrag, Fehler in der Migration), bleibt der
+ * gespeicherte Text unangetastet und wird zusätzlich als Datei angeboten.
+ */
+function onLoadError(error: unknown) {
+  console.error(error)
+  loadFailed = true
+  const raw = localStorage.getItem(STORE_KEY)
+  if (!raw) return
+  void ask(
+    t('Deine gespeicherten Daten konnten nicht geladen werden. Sie bleiben unverändert erhalten; bis zur Klärung wird nichts gespeichert. Rohdaten jetzt als Datei sichern?'),
+    { confirmLabel: t('Sichern') },
+  ).then((ok) => ok && download(raw, 'application/json', `trainingsapp-rohdaten-${localDateStamp()}.json`))
+}
+
+/**
+ * Fügt die gespeicherten Daten in den Anfangszustand ein. Einstellungen werden dabei immer geprüft, damit
+ * später hinzugekommene Felder einen Standardwert haben. Ausreisser-Markierungen gehören nicht in Routinen
+ * (frühere Versionen haben sie beim Aktualisieren einer Routine mitkopiert).
+ */
+function mergeStored(persisted: unknown, current: State): State {
+  const p = (persisted ?? {}) as Partial<State>
+  return {
+    ...current,
+    ...p,
+    settings: parseSettings(p.settings),
+    templates: (p.templates ?? current.templates).map((tpl) =>
+      tpl.exercises.some((e) => e.sets.some((s) => s.outlier))
+        ? { ...tpl, exercises: tpl.exercises.map((e) => ({ ...e, sets: e.sets.map(({ outlier: _o, ...s }) => s) })) }
+        : tpl,
+    ),
+  }
+}
 
 /** Ersetzt den Eintrag mit gleicher ID oder hängt ihn an. */
 const upsert = <T extends { id: string }>(xs: T[], x: T) =>
@@ -399,8 +467,13 @@ export const useStore = create<State>()(
       stopRest: () => set({ rest: null }),
     }),
     {
-      name: 'trainingsapp',
+      name: STORE_KEY,
       version: 11,
+      storage: safeStorage as PersistStorage<State>,
+      merge: mergeStored,
+      onRehydrateStorage: () => (_state, error) => {
+        if (error) onLoadError(error)
+      },
       migrate: (persisted, version) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const s = persisted as any

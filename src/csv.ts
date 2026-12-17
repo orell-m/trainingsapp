@@ -1,8 +1,7 @@
 import { buildExerciseMap } from './data/exercises'
 import { t } from './i18n'
 import { useStore } from './store'
-import { download } from './backup'
-import { durationMinutes } from './utils'
+import { download, durationMinutes, localDateStamp } from './utils'
 import type { SetType } from './types'
 
 const TYPE_NAME: Record<SetType, string> = {
@@ -84,5 +83,5 @@ export function exportCsv() {
   }
   // BOM, damit Excel die Umlaute richtig liest; Strichpunkt ist das hiesige Trennzeichen.
   const text = '\uFEFF' + rows.map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n'
-  download(text, 'text/csv', `trainingsapp-export-${new Date().toISOString().slice(0, 10)}.csv`)
+  download(text, 'text/csv', `trainingsapp-export-${localDateStamp()}.csv`)
 }

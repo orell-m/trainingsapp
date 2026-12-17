@@ -6,7 +6,7 @@ import { MUSCLES, splitOldGroup } from './data/exercises'
 import { parseSettings, type Settings } from './settings'
 import { useStore } from './store'
 import { GOAL_FOCI } from './goals'
-import { DAY_MS } from './utils'
+import { DAY_MS, download, localDateStamp } from './utils'
 import { BAR_TYPES } from './weights'
 import type {
   BarId,
@@ -245,19 +245,10 @@ export function parseBackup(text: string): Omit<BackupData, 'app' | 'version' | 
   }
 }
 
-export function download(content: string, type: string, filename: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 /** Exportiert alle Daten als Datei und merkt sich den Zeitpunkt für die Sicherungs-Erinnerung. */
 export function exportAll() {
   const s = useStore.getState()
-  const name = `trainingsapp-export-${new Date().toISOString().slice(0, 10)}.json`
+  const name = `trainingsapp-export-${localDateStamp()}.json`
   download(JSON.stringify(buildBackup(s), null, 2), 'application/json', name)
   s.markBackup()
 }

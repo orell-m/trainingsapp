@@ -9,6 +9,22 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
+/** Heutiges Datum in Ortszeit als JJJJ-MM-TT, z. B. für Dateinamen (toISOString wäre UTC). */
+export const localDateStamp = (ms = Date.now()) => {
+  const d = new Date(ms)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/** Bietet einen Text als Datei zum Herunterladen an. */
+export function download(content: string, type: string, filename: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 export const fmtNum = (n: number | null | undefined) =>
   n == null ? '' : String(Math.round(n * 100) / 100)
 
