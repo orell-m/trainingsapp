@@ -71,6 +71,8 @@ export interface Folder {
   id: string
   name: string
   active?: boolean
+  /** Geplante Trainings pro Woche für die Muskelverteilung des Ordners (fehlt: Schätzung aus dem Verlauf). */
+  perWeek?: number
   createdAt: number
 }
 

@@ -321,7 +321,7 @@ export const useStore = create<State>()(
         const s = get()
         const src = s.folders.find((f) => f.id === id)
         if (!src) return null
-        const copy: Folder = { id: uid(), name: `${src.name} (${t('Kopie')})`, createdAt: Date.now() }
+        const copy: Folder = { id: uid(), name: `${src.name} (${t('Kopie')})`, createdAt: Date.now(), ...(src.perWeek ? { perWeek: src.perWeek } : {}) }
         const now = Date.now()
         const templates = s.templates
           .filter((t) => t.folderId === id)
