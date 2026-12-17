@@ -1884,19 +1884,19 @@ main.with-tabbar {
   }
 }
 
-/* Chips (Filter wie Zeitraum oder Zeitfenster) */
-.chips {
+/* Filter-Chips (Zeitraum, Zeitfenster); nicht zu verwechseln mit .chips/.chip der Übungsauswahl */
+.filter-chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   margin: 0 0 var(--space-3);
 }
 
-.profile-bar .chips {
+.profile-bar .filter-chips {
   margin: 0;
 }
 
-.chips button {
+.filter-chips button {
   height: 30px;
   padding: 0 var(--space-3);
   border: 0;
@@ -1908,7 +1908,7 @@ main.with-tabbar {
   white-space: nowrap;
 }
 
-.chips button.on {
+.filter-chips button.on {
   background: var(--accent-weak);
   color: var(--accent);
   font-weight: var(--fw-semibold);
