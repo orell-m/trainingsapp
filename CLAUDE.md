@@ -20,7 +20,7 @@ Wenn Claude beim Programmieren einen Fehler macht und ihn bemerkt (beim Testen, 
 
 - **Regex auf Übungsnamen ohne Wortgrenzen:** `chin` traf «Ma**chin**e», dadurch landeten Maschinenübungen beim Latissimus. Kurze Muster mit `\b` oder genauer Schreibweise (`chin-?up`) eingrenzen und das Ergebnis an allen echten Übungsnamen prüfen.
 - **Store-Version vor der Migration erhöht:** Der Dev-Server (HMR) hat die Daten im Browser schon auf die neue Version gehoben, bevor der Migrationsblock da war; die Migration lief danach nie. Migrationsblock und `version` im selben Schritt ändern, Tests mit einer Sicherung auf der alten Version starten.
-- **Zahlenformat `de-CH`:** Schreibt Dezimalzahlen mit Punkt («7.5»). Wo ein Komma gewünscht ist (Satzzahlen), `fmtSets` bzw. `de-DE` verwenden.
+- **Zahlenformat:** Dezimalzahlen erscheinen in der ganzen App mit Punkt («7.5»), auch auf Deutsch. Zahlen nur über `fmtNum`, `fmtSets`, `fmtFixed1`, `fmtPercent`, `fmtDelta` bzw. `fmtWeight` ausgeben (alle nutzen `en-GB`); nie `de-DE` oder `de-CH` für Zahlen verwenden. Eingabefelder (`NumInput`) akzeptieren weiterhin Komma und Punkt und speichern mit Punkt.
 - **Lange Gruppennamen im Profil:** «Rotatorenmanschette» wurde in der schmalen Spalte abgeschnitten. Neue Namen bei 375 px Breite ansehen; die Spalte bricht mit `hyphens: auto` um.
 - **Rangfolge mit `indexOf`:** Ein unbekannter Schlüssel ergab `-1` und rutschte damit nach vorne statt nach hinten. `-1` immer ausdrücklich behandeln.
 - **Typumwandlung mit spitzen Klammern:** `<T>[...]` ist wegen `erasableSyntaxOnly` verboten. Immer `[...] as T` schreiben.

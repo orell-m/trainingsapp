@@ -97,7 +97,7 @@ export function warmupSchemes(method: WarmupMethod, custom: WarmupStep[]): Warmu
   }
 }
 
-/** Erzeugt Aufwärm-Sets relativ zum Arbeitsgewicht (kg), gerundet auf 2,5 kg bzw. 5 lbs. */
+/** Erzeugt Aufwärm-Sets relativ zum Arbeitsgewicht (kg), gerundet auf 2.5 kg bzw. 5 lbs. */
 export function warmupSets(workingKg: number | null, scheme: WarmupStep[], unit: WeightUnit, bar: BarType): SetEntry[] {
   const step = unit === 'kg' ? 2.5 : 5
   // «Leere Stange» entfällt bei Übungen ohne Stange.

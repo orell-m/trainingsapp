@@ -1,4 +1,4 @@
-import { t, LANG } from './i18n'
+import { t } from './i18n'
 import { useEffect, useState } from 'react'
 import type { ExerciseEntry, SetEntry, Workout, WeightUnit } from './types'
 
@@ -35,25 +35,28 @@ export const DAY_MS = 86_400_000
 /** Bewertung als fünf Sterne: «★★★☆☆». */
 export const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
 
-const setsFormat = new Intl.NumberFormat(LANG === 'en' ? 'en-GB' : 'de-DE', { maximumFractionDigits: 1 })
+/** Zahlen werden in allen Sprachen mit Punkt als Dezimalzeichen angezeigt (7.5). */
+const NUMBER_LOCALE = 'en-GB'
 
-/** Satzzahl mit höchstens einer Nachkommastelle und Komma: 7,5 bzw. 8. */
+const setsFormat = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 1 })
+
+/** Satzzahl mit höchstens einer Nachkommastelle und Punkt: 7.5 bzw. 8. */
 export const fmtSets = (n: number) => setsFormat.format(round1(n))
 
-const fixed1Format = new Intl.NumberFormat(LANG === 'en' ? 'en-GB' : 'de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-const signedFormat = new Intl.NumberFormat(LANG === 'en' ? 'en-GB' : 'de-DE', {
+const fixed1Format = new Intl.NumberFormat(NUMBER_LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const signedFormat = new Intl.NumberFormat(NUMBER_LOCALE, {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
   signDisplay: 'always',
 })
 
-/** Immer genau eine Nachkommastelle: 3,0. */
+/** Immer genau eine Nachkommastelle: 3.0. */
 export const fmtFixed1 = (n: number) => fixed1Format.format(n)
 
-/** Veränderung als Prozent mit Vorzeichen: 0.024 → «+2,4 %». */
+/** Veränderung als Prozent mit Vorzeichen: 0.024 → «+2.4 %». */
 export const fmtPercent = (ratio: number) => `${signedFormat.format(ratio * 100)}\u00a0%`
 
-/** Differenz mit Vorzeichen und einer Nachkommastelle: «+0,4». */
+/** Differenz mit Vorzeichen und einer Nachkommastelle: «+0.4». */
 export const fmtDelta = (n: number) => signedFormat.format(n)
 
 export function fmtDuration(totalSeconds: number) {
