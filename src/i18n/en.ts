@@ -353,6 +353,7 @@ export const en: Record<string, string> = {
   'Trainings pro Woche': 'Workouts per week',
   'Sätze pro Muskelgruppe': 'Sets per muscle group',
   'Muskelverteilung': 'Muscle distribution',
+  'Schwerpunkt: {groups}': 'Focus: {groups}',
   'Gezählt wie im Profil: Hauptmuskel 1 Satz, stark beteiligter Nebenmuskel ½, Aufwärmsätze zählen nicht. Wochenwert = Sätze eines Durchgangs × Trainings pro Woche ÷ Anzahl Routinen. Die Werte zeigen die Planung, nicht das tatsächliche Training.': 'Counted as in the profile: main muscle 1 set, strongly involved secondary muscle ½, warm-up sets do not count. Weekly value = sets of one cycle × workouts per week ÷ number of routines. The values show the plan, not the training actually done.',
   'Jede Routine etwa {x}× pro Woche': 'Each routine about {x}× per week',
   'Zu wenig Volumen': 'Too little volume',

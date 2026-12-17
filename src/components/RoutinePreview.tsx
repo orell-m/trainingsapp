@@ -1,9 +1,10 @@
 import { LOCALE, t } from '../i18n'
 import { entryName } from '../data/exercises'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useExerciseMap, useStore } from '../store'
 import type { Template } from '../types'
 import { setsLabel } from '../utils'
+import { routineSets, topGroups } from '../splitStats'
 import { ExerciseDetail } from './ExerciseDetail'
 import { ExerciseThumb } from './ExerciseThumb'
 
@@ -32,6 +33,7 @@ export function RoutinePreview({ template, onClose, onEdit, onStart }: Props) {
   const exMap = useExerciseMap()
   const lastDone = useStore((s) => s.workouts.find((w) => w.templateId === template.id)?.finishedAt ?? null)
   const [detail, setDetail] = useState<string | null>(null)
+  const focus = useMemo(() => topGroups(routineSets(template, exMap)), [template, exMap])
 
   if (detail) return <ExerciseDetail exerciseId={detail} onClose={() => setDetail(null)} />
 
@@ -49,6 +51,8 @@ export function RoutinePreview({ template, onClose, onEdit, onStart }: Props) {
         </div>
 
         <p className="muted preview-last">{t('Zuletzt durchgeführt: {when}', { when: lastDone ? fmtAgo(lastDone) : t('noch nie') })}</p>
+
+        {focus.length > 0 && <p className="preview-meta">{t('Schwerpunkt: {groups}', { groups: focus.map((x) => t(x.group)).join(', ') })}</p>}
 
         {template.location?.trim() && <p className="preview-meta">{t('Ort: {place}', { place: template.location })}</p>}
         {template.note?.trim() && <p className="preview-meta note">{template.note}</p>}
