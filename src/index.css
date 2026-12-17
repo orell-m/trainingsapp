@@ -3700,9 +3700,43 @@ main.with-tabbar.no-pad {
   color: var(--done-text);
 }
 
-/* Profil: Befinden */
-.wellbeing-tiles small,
-.wellbeing-tiles span {
+/* Profil: Befinden. Kennzahlen in der Karte ohne eigenen Kasten */
+.profile-stats.flat {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.profile-stats small {
   overflow-wrap: anywhere;
   hyphens: auto;
+}
+
+/* Veränderung zum Zeitraum davor */
+.delta-pill {
+  align-self: center;
+  margin-top: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--r-lg);
+  font-size: var(--fs-xs);
+  font-style: normal;
+  font-weight: var(--fw-semibold);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.delta-pill.up {
+  background: color-mix(in srgb, var(--done-strong) 16%, transparent);
+  color: var(--done-text);
+}
+
+.delta-pill.down {
+  background: var(--red-weak);
+  color: var(--red);
+}
+
+.delta-pill.neutral {
+  background: var(--pill-light);
+  color: var(--text-soft);
 }

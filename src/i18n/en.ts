@@ -572,8 +572,6 @@ export const en: Record<string, string> = {
   'Noch keine Rückmeldungen. Die Werte stammen aus der Rückmeldung am Ende eines Trainings.': 'No feedback yet. These values come from the review at the end of a workout.',
   'von {max}': 'of {max}',
   '{value} von {max}': '{value} of {max}',
-  '{delta} gegenüber dem Zeitraum davor': '{delta} vs. the period before',
-  'Ø im Zeitraum, verglichen mit dem Zeitraum davor.': 'Average in this period, compared with the period before.',
   'Bewertung nach Energie': 'Rating by energy',
   'Ab 10 Trainings mit Energie und Bewertung siehst du hier, wie deine Tagesform mit der Bewertung zusammenhängt.': 'From 10 workouts with energy and rating on, you will see here how your form on the day relates to the rating.',
   'Eine Woche: {value}.': 'One week: {value}.',
@@ -598,4 +596,8 @@ export const en: Record<string, string> = {
   'Weniger': 'Less',
   'Woche {n}, {range}': 'Week {n}, {range}',
   'Letzte 7 Tage, {range}': 'Last 7 days, {range}',
+  'Im Zeitraum': 'In this period',
+  'Wert': 'Value',
+  'Ø der Rückmeldungen im gewählten Zeitraum. Die Pille zeigt die Veränderung zum gleich langen Zeitraum davor: grün besser, rot schlechter. Bei der Anstrengung ist höher nicht automatisch besser, deshalb bleibt sie grau.':
+    'Average of your feedback in the selected period. The pill shows the change from the equally long period before: green is better, red is worse. Higher effort is not automatically better, so it stays grey.',
 }
