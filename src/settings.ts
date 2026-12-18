@@ -31,6 +31,8 @@ export interface Settings {
   duckMusic: boolean
   /** Wie oft das Signal gespielt wird. */
   repeat: 1 | 2 | 3
+  /** Coach erstellt am Sonntag um 9 Uhr (bzw. beim nächsten Öffnen der App) einen Wochenrückblick. */
+  weeklyReview: boolean
 }
 
 export const MAX_WARMUP_STEPS = 6
@@ -51,6 +53,7 @@ export const DEFAULT_SETTINGS: Settings = {
   vibrate: true,
   duckMusic: true,
   repeat: 1,
+  weeklyReview: true,
 }
 
 const oneOf = <T extends string>(x: unknown, allowed: readonly T[], fallback: T): T =>
@@ -80,6 +83,7 @@ export function parseSettings(raw: unknown): Settings {
     vibrate: typeof s.vibrate === 'boolean' ? s.vibrate : d.vibrate,
     duckMusic: typeof s.duckMusic === 'boolean' ? s.duckMusic : d.duckMusic,
     repeat: s.repeat === 2 || s.repeat === 3 ? s.repeat : d.repeat,
+    weeklyReview: typeof s.weeklyReview === 'boolean' ? s.weeklyReview : d.weeklyReview,
   }
 }
 

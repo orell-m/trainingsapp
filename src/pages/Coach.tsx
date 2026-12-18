@@ -6,6 +6,7 @@ import { clearApiKey, getApiKey, setApiKey } from '../coach/apiKey'
 import { coachErrorMessage } from '../coach/client'
 import { askCoach, type CoachRequest } from '../coach/send'
 import { useCoach } from '../coach/store'
+import { useCoachActivity } from '../coach/weekly'
 import { Sheet } from '../components/Sheet'
 import { ask } from '../dialogs'
 import { useStore } from '../store'
@@ -80,18 +81,30 @@ export function Coach() {
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const request = useRef<CoachRequest | null>(null)
+  const unread = useCoach((s) => s.unread)
+  const weekly = useCoachActivity((s) => s.weekly)
+  const weeklyError = useCoachActivity((s) => s.error)
 
   // Auto-Scroll ans Ende bei neuen Nachrichten und während die Antwort eintrifft.
   useEffect(() => {
     window.scrollTo({ top: document.documentElement.scrollHeight })
   }, [lines.length, live, busy, error, status])
 
+  // Neuer Wochenrückblick: zum Bericht scrollen und als gelesen markieren (auch wenn er bei offener Seite eintrifft).
+  // Steht nach dem Auto-Scroll, damit dieser Effekt zuletzt läuft.
+  useEffect(() => {
+    if (!unread) return
+    const marks = document.querySelectorAll('[data-weekly]')
+    marks[marks.length - 1]?.scrollIntoView({ block: 'start' })
+    useCoach.getState().markRead()
+  }, [unread])
+
   // Laufende Anfrage beim Verlassen der Seite abbrechen.
   useEffect(() => () => request.current?.abort(), [])
 
   const send = async () => {
     const text = input.trim()
-    if (!text || busy) return
+    if (!text || busy || useCoachActivity.getState().weekly) return
     const store = useCoach.getState()
     const userMessage = { role: 'user' as const, content: text }
     const history = [...store.messages, userMessage]
@@ -101,6 +114,7 @@ export function Coach() {
     setLive('')
     setInput('')
     setBusy(true)
+    useCoachActivity.setState({ sending: true })
     store.addUser(userMessage, { id: uid(), role: 'user', text })
     try {
       const req = askCoach(history, context, { onText: setLive, onStatus: setStatus })
@@ -115,6 +129,7 @@ export function Coach() {
       if (msg !== t('Abgebrochen')) setError(msg)
     } finally {
       request.current = null
+      useCoachActivity.setState({ sending: false })
       setLive('')
       setStatus(null)
       setBusy(false)
@@ -171,17 +186,30 @@ export function Coach() {
             <button type="button" className="text-btn chat-data-btn" onClick={showData}>
               {t('Welche Daten sieht der Coach?')}
             </button>
-            {lines.map((l) => (
+            {lines.map((l) =>
+              l.kind === 'weekly' ? (
+                <div key={l.id} className="chat-marker" data-weekly>
+                  {l.text}
+                </div>
+              ) : (
               <div key={l.id} className={`bubble ${l.role}`}>
                 {l.role === 'assistant' ? l.text && <Markdown text={l.text} /> : <p>{l.text}</p>}
                 {l.note && <small className="bubble-note">{l.note}</small>}
               </div>
-            ))}
-            {busy && (
+              ),
+            )}
+            {(busy || weekly) && (
               <div className="bubble assistant">
-                {live ? <Markdown text={live} /> : !status && <span className="typing">{t('Der Coach schreibt …')}</span>}
+                {live ? (
+                  <Markdown text={live} />
+                ) : (
+                  !status && <span className="typing">{weekly ? t('Der Coach erstellt den Wochenrückblick …') : t('Der Coach schreibt …')}</span>
+                )}
                 {status && <span className="tool-status">{status}</span>}
               </div>
+            )}
+            {weeklyError && !weekly && (
+              <p className="weekly-note">{t('Wochenrückblick konnte nicht erstellt werden ({msg}). Neuer Versuch später.', { msg: weeklyError })}</p>
             )}
             {error && (
               <p className="chat-error" role="alert">
@@ -202,7 +230,7 @@ export function Coach() {
               placeholder={t('Frage an den Coach')}
               aria-label={t('Nachricht')}
               value={input}
-              disabled={busy}
+              disabled={busy || weekly}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {

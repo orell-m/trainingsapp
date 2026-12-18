@@ -634,4 +634,11 @@ export const en: Record<string, string> = {
   'Wert': 'Value',
   'Ø der Rückmeldungen im gewählten Zeitraum. Die Pille zeigt die Veränderung zum gleich langen Zeitraum davor: grün besser, rot schlechter. Bei der Anstrengung ist höher nicht automatisch besser, deshalb bleibt sie grau.':
     'Average of your feedback in the selected period. The pill shows the change from the equally long period before: green is better, red is worse. Higher effort is not automatically better, so it stays grey.',
+  'Wochenrückblick am Sonntag': 'Weekly review on Sunday',
+  'Der Coach wertet am Sonntag um 9 Uhr die Woche aus und macht einen Vorschlag für die nächste. Das klappt nur, wenn die App geöffnet wird: sonst erscheint der Rückblick beim nächsten Öffnen. Er kostet wie eine Frage einen kleinen Betrag.':
+    'On Sunday at 9:00 the coach reviews the week and suggests changes for the next one. This only works while the app is opened: otherwise the review appears the next time you open it. It costs a small amount, like a question.',
+  'Neue Mitteilung vom Coach': 'New message from the coach',
+  'Wochenrückblick · {from}–{to}': 'Weekly review · {from}–{to}',
+  'Der Coach erstellt den Wochenrückblick …': 'The coach is preparing the weekly review …',
+  'Wochenrückblick konnte nicht erstellt werden ({msg}). Neuer Versuch später.': 'The weekly review could not be created ({msg}). Trying again later.',
 }

@@ -15,6 +15,8 @@ import { RouteError } from './components/ErrorBoundary'
 import { Icon } from './components/Icon'
 import { RestWatcher } from './components/Rest'
 import { ActiveWorkout } from './pages/ActiveWorkout'
+import { WeeklyReviewWatcher } from './coach/WeeklyReviewWatcher'
+import { useCoach } from './coach/store'
 import { Coach } from './pages/Coach'
 import { Exercises } from './pages/Exercises'
 import { History } from './pages/History'
@@ -46,6 +48,7 @@ function TabLayout() {
   const { pathname } = useLocation()
   const inFolder = pathname.startsWith('/ordner')
   const dock = useRef<HTMLDivElement>(null)
+  const coachUnread = useCoach((s) => s.unread)
 
   // Höhe von Tab-Leiste und Banner als CSS-Variable, damit das Eingabefeld des Coachs darüber sitzt.
   useEffect(() => {
@@ -93,7 +96,10 @@ function TabLayout() {
           <NavLink to="/coach">
             {({ isActive }) => (
               <>
-                <Icon name="chat" size={24} filled={isActive} />
+                <span className="tab-icon">
+                  <Icon name="chat" size={24} filled={isActive} />
+                  {coachUnread && <span className="tab-dot" role="img" aria-label={t('Neue Mitteilung vom Coach')} />}
+                </span>
                 {t('Coach')}
               </>
             )}
@@ -117,6 +123,7 @@ function Root() {
   return (
     <>
       <RestWatcher />
+      <WeeklyReviewWatcher />
       <DialogHost />
       <Outlet />
       {/* Neue Seite: nach oben scrollen; Zurück-Taste: alte Position wiederherstellen. */}

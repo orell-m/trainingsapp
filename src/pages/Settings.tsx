@@ -44,7 +44,7 @@ export function SettingsPage() {
   const set = useStore((s) => s.setSettings)
   const lastBackupAt = useStore((s) => s.lastBackupAt)
   const fileInput = useRef<HTMLInputElement>(null)
-  const { unit, bar, warmupMethod, customWarmup, sound, volume, vibrate, duckMusic, repeat } = settings
+  const { unit, bar, warmupMethod, customWarmup, sound, volume, vibrate, duckMusic, repeat, weeklyReview } = settings
 
   // Beispiel für die Vorschau der Aufwärmsätze.
   const example = unit === 'kg' ? 100 : 225
@@ -228,6 +228,16 @@ export function SettingsPage() {
         </button>
         <p className="muted small">
           {t('Auf dem iPhone vibriert eine Web-App nicht, und im Hintergrund kommt meist kein Ton.')}
+        </p>
+      </Section>
+
+      <Section title={t('Coach')}>
+        <label className="settings-row">
+          <span>{t('Wochenrückblick am Sonntag')}</span>
+          <input type="checkbox" checked={weeklyReview} onChange={(e) => set({ weeklyReview: e.target.checked })} />
+        </label>
+        <p className="muted small">
+          {t('Der Coach wertet am Sonntag um 9 Uhr die Woche aus und macht einen Vorschlag für die nächste. Das klappt nur, wenn die App geöffnet wird: sonst erscheint der Rückblick beim nächsten Öffnen. Er kostet wie eine Frage einen kleinen Betrag.')}
         </p>
       </Section>
 

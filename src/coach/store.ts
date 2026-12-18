@@ -9,6 +9,8 @@ export type CoachMessage = Anthropic.Beta.BetaMessageParam
 export interface ChatLine {
   id: string
   role: 'user' | 'assistant'
+  /** 'weekly': Zwischenzeile des automatischen Wochenrückblicks (die echte Auftrags-Nachricht steht nur in `messages`). */
+  kind?: 'weekly'
   text: string
   /** Hinweis unter der Blase, z. B. bei abgeschnittener oder abgelehnter Antwort. */
   note?: string
@@ -28,6 +30,14 @@ interface CoachState {
   /** Nimmt die letzte Nutzernachricht zurück (nach Fehler oder Abbruch). */
   removeLastUser: () => void
   reset: () => void
+  /** Mitteilung vom Coach, die noch nicht angesehen wurde (Wochenrückblick). */
+  unread: boolean
+  /** Termin (Sonntag 09:00) des letzten erstellten Wochenrückblicks; 0: noch keiner. */
+  weeklyDue: number
+  /** Hängt Auftrag und Bericht an, aktualisiert die Datenübersicht des Gesprächs und markiert als ungelesen. */
+  addWeekly: (messages: CoachMessage[], lines: ChatLine[], context: string, due: number) => void
+  setWeeklyDue: (due: number) => void
+  markRead: () => void
 }
 
 // Eigener Store, nicht im Hauptstore «trainingsapp» und nicht im Daten-Export.
@@ -37,6 +47,8 @@ export const useCoach = create<CoachState>()(
       messages: [],
       lines: [],
       context: null,
+      unread: false,
+      weeklyDue: 0,
       setContext: (context) => set({ context }),
       addUser: (message, line) => set((s) => ({ messages: [...s.messages, message], lines: [...s.lines, line] })),
       addReply: (messages, line) => set((s) => ({ messages: [...s.messages, ...messages], lines: [...s.lines, line] })),
@@ -46,7 +58,11 @@ export const useCoach = create<CoachState>()(
           // Ohne Nachrichten gibt es kein laufendes Gespräch mehr: die Übersicht wird neu gebaut.
           return { messages, lines: s.lines.slice(0, -1), context: messages.length ? s.context : null }
         }),
-      reset: () => set({ messages: [], lines: [], context: null }),
+      reset: () => set({ messages: [], lines: [], context: null, unread: false }),
+      addWeekly: (messages, lines, context, due) =>
+        set((s) => ({ messages: [...s.messages, ...messages], lines: [...s.lines, ...lines], context, unread: true, weeklyDue: due })),
+      setWeeklyDue: (weeklyDue) => set({ weeklyDue }),
+      markRead: () => set({ unread: false }),
     }),
     { name: 'trainingsapp-coach', version: 2 },
   ),
