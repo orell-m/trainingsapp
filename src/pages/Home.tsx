@@ -50,7 +50,10 @@ export function Home() {
 
   // «Heute dran» laut Wochenplan des aktiven Ordners.
   const plan = useMemo(
-    () => (activeFolder ? todayPlan(activeFolder.schedule, inFolder(activeFolder.id), workouts, now) : ({ kind: 'none' } as const)),
+    () =>
+      activeFolder
+        ? todayPlan(activeFolder.schedule, templates.filter((tpl) => tpl.folderId === activeFolder.id), workouts, now)
+        : ({ kind: 'none' } as const),
     [activeFolder, templates, workouts, now],
   )
   const whenLabel = (daysAhead: number) =>
