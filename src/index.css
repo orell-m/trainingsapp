@@ -4022,3 +4022,49 @@ body.reorder-drag * {
   hyphens: auto;
   overflow-wrap: anywhere;
 }
+
+/* Startseite: «Heute dran» laut Wochenplan */
+.plan-today {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
+}
+
+.plan-today-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.plan-today-title {
+  margin: 0;
+  font-weight: var(--fw-bold);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.plan-today-sub {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.plan-today.rest .plan-today-title,
+.plan-today.done .plan-today-title {
+  color: var(--muted);
+}
+
+.plan-today-done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--done-strong);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}

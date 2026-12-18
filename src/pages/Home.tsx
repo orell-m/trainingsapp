@@ -1,4 +1,4 @@
-import { t, plural } from '../i18n'
+import { LOCALE, t, plural } from '../i18n'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { backupDue, exportAll } from '../backup'
@@ -7,9 +7,12 @@ import { NameDialog } from '../components/NameDialog'
 import { RoutineList } from '../components/RoutineList'
 import { Sheet } from '../components/Sheet'
 import { dayStart, weekStart } from '../profileStats'
+import { todayPlan, weekdayIndex } from '../splitStats'
 import { useStore } from '../store'
 import { useStartWorkout } from '../useStartWorkout'
 import { DAY_MS, uid } from '../utils'
+
+const weekdayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'long' })
 
 const DAY_LETTERS = [t('Mo'), t('Di'), t('Mi'), t('Do'), t('Fr'), t('Sa'), t('So')]
 
@@ -45,9 +48,53 @@ export function Home() {
     return { days, count: workouts.filter((w) => w.startedAt >= monday).length }
   }, [workouts, now])
 
+  // «Heute dran» laut Wochenplan des aktiven Ordners.
+  const plan = useMemo(
+    () => (activeFolder ? todayPlan(activeFolder.schedule, inFolder(activeFolder.id), workouts, now) : ({ kind: 'none' } as const)),
+    [activeFolder, templates, workouts, now],
+  )
+  const whenLabel = (daysAhead: number) =>
+    daysAhead === 1
+      ? t('morgen')
+      : weekdayFmt.format(new Date(2024, 0, 1 + ((weekdayIndex(now) + daysAhead) % 7)))
+
   return (
     <div className="page">
       <h1>{t('Training')}</h1>
+
+      {plan.kind === 'routine' && (
+        <section className={`plan-today${plan.done ? ' done' : ''}`} aria-label={t('Heute dran')}>
+          <div className="plan-today-text">
+            <p className="plan-today-title">{t('Heute: {name}', { name: plan.template.name })}</p>
+            <p className="plan-today-sub">
+              {plural(plan.template.exercises.length, t('{n} Übung'), t('{n} Übungen'))}
+            </p>
+          </div>
+          {plan.done ? (
+            <span className="plan-today-done">
+              <Icon name="check" size={20} />
+              {t('erledigt')}
+            </span>
+          ) : (
+            <button className="play-btn" aria-label={t('{name} starten', { name: plan.template.name })} onClick={() => start(plan.template.id)}>
+              <Icon name="play" size={20} filled />
+            </button>
+          )}
+        </section>
+      )}
+
+      {plan.kind === 'rest' && (
+        <section className="plan-today rest" aria-label={t('Heute dran')}>
+          <div className="plan-today-text">
+            <p className="plan-today-title">{t('Heute: Ruhetag')}</p>
+            {plan.next && (
+              <p className="plan-today-sub">
+                {t('Als Nächstes: {name} ({when})', { name: plan.next.template.name, when: whenLabel(plan.next.daysAhead) })}
+              </p>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="week-card" aria-label={t('Wochenübersicht')}>
         <div className="week-dots">

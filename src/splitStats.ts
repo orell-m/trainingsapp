@@ -1,5 +1,5 @@
 import { VOLUME_LANDMARKS, zoneOf, type VolumeZone } from './data/volumeLandmarks'
-import { lastWeeks, setsPerGroupForExercises, workoutsPerWeek, type SetsByGroup } from './profileStats'
+import { dayStart, lastWeeks, setsPerGroupForExercises, workoutsPerWeek, type SetsByGroup } from './profileStats'
 import type { Exercise, Template, Workout } from './types'
 
 /** Gewichtete Sätze pro Muskelgruppe einer Routine, gezählt wie ein Training (ohne Aufwärmsätze, mit Deckel). */
@@ -90,4 +90,42 @@ export function defaultPerWeek(workouts: Workout[], now: number): number | null 
   const total = workoutsPerWeek(workouts, weeks).reduce((a, b) => a + b, 0)
   if (!total) return null
   return Math.min(7, Math.max(1, Math.round(total / weeks.length)))
+}
+
+export type TodayPlan =
+  | { kind: 'none' }
+  | { kind: 'routine'; template: Template; done: boolean }
+  | { kind: 'rest'; next: { template: Template; daysAhead: number } | null }
+
+/** Wochentag-Index mit Montag = 0. */
+export const weekdayIndex = (now: number): number => (new Date(now).getDay() + 6) % 7
+
+/**
+ * Was laut Wochenplan heute dran ist: eine Routine (mit Hinweis, ob sie heute schon abgeschlossen wurde),
+ * ein Ruhetag (mit der nächsten geplanten Routine) oder nichts (kein Plan bzw. keine passende Routine).
+ */
+export function todayPlan(
+  schedule: (string | null)[] | undefined,
+  templates: Template[],
+  workouts: Workout[],
+  now: number,
+): TodayPlan {
+  if (!hasSchedule(schedule, templates) || !schedule) return { kind: 'none' }
+  const byId = new Map(templates.map((tpl) => [tpl.id, tpl]))
+  const today = weekdayIndex(now)
+  const at = (offset: number) => {
+    const id = schedule[(today + offset) % WEEK_DAYS]
+    return id != null ? byId.get(id) : undefined
+  }
+  const current = at(0)
+  if (current) {
+    const day = dayStart(now)
+    const done = workouts.some((w) => w.finishedAt != null && w.templateId === current.id && dayStart(w.startedAt) === day)
+    return { kind: 'routine', template: current, done }
+  }
+  for (let offset = 1; offset < WEEK_DAYS; offset++) {
+    const template = at(offset)
+    if (template) return { kind: 'rest', next: { template, daysAhead: offset } }
+  }
+  return { kind: 'rest', next: null }
 }
