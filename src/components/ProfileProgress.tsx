@@ -42,7 +42,7 @@ export function ProfileProgress({ weeksBack, now }: { weeksBack: number; now: nu
       <ProfileCard
         title={t('Progression')}
         info={t(
-          'Pro Training zählt bei Übungen mit Gewicht das beste geschätzte 1RM, sonst die meisten Wiederholungen in einem Satz. Jeder Griff zählt als eigene Übung. Progression: der beste Wert der letzten 2 Trainings im Vergleich zum besten Wert der letzten 2 Trainings vor dem Zeitraum, für die Übungen der letzten 10 Trainings. Stillstand: in den letzten 4 Trainings mehr als 0.5 % über dem früheren Bestwert kam nicht vor (ab 5 Trainings, davon mindestens 3 in den letzten 2 Monaten).',
+          'Pro Training zählt bei Übungen mit Gewicht das beste geschätzte 1RM, sonst die meisten Wiederholungen in einem Satz. Jeder Griff zählt als eigene Übung. Progression: der beste Wert der letzten 2 Trainings im Vergleich zum besten Wert der letzten 2 Trainings vor dem Zeitraum, für die Übungen der letzten 10 Trainings. Stillstand: in den letzten 5 Trainings mehr als 0.5 % über dem früheren Bestwert kam nicht vor (ab 6 Trainings, davon mindestens 3 in den letzten 2 Monaten, und die Übung wurde im letzten Monat gemacht).',
         )}
         action={
           items.length > PREVIEW
@@ -95,7 +95,7 @@ export function ProfileProgress({ weeksBack, now }: { weeksBack: number; now: nu
         ) : (
           <p className="stall-none">
             <Icon name="check" size={20} />
-            <span>{t('Kein Stillstand. Bei allen Übungen gab es in den letzten 4 Trainings einen neuen Bestwert.')}</span>
+            <span>{t('Kein Stillstand. Bei allen Übungen gab es in den letzten 5 Trainings einen neuen Bestwert.')}</span>
           </p>
         )}
       </ProfileCard>

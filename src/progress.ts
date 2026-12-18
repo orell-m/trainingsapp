@@ -57,32 +57,35 @@ const bestOf = (units: Unit[]) => Math.max(...units.map((u) => u.value))
 const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null)
 
 /** Einheiten, die für «zuletzt» zählen. */
-const STALL_SESSIONS = 4
+const STALL_SESSIONS = 5
 /** Mindestens so viele Einheiten, damit es etwas zum Vergleichen gibt. */
-const STALL_MIN_SESSIONS = 5
+const STALL_MIN_SESSIONS = 6
 /** Stillstand nur bei Übungen, die in den letzten 2 Monaten mehr als 2-mal gemacht wurden. */
 const STALL_RECENT_DAYS = 61
 const STALL_MIN_RECENT = 3
+/** Und die letzte Einheit liegt höchstens so viele Tage zurück (letzter Monat). */
+const STALL_LAST_DAYS = 31
 /** Bis 0.5 % über dem früheren Bestwert zählt nicht als neuer Bestwert. */
 const STALL_TOLERANCE = 1.005
 
 export interface Stall extends ExerciseRef {
   kind: ValueKind
-  /** Bester Wert vor den letzten 4 Einheiten. */
+  /** Bester Wert vor den letzten 5 Einheiten. */
   best: number
-  /** Datum der ersten der letzten 4 Einheiten. */
+  /** Datum der ersten der letzten 5 Einheiten. */
   since: number
   /** Datum der letzten Einheit. */
   last: number
   sessions: number
 }
 
-/** Übungen ohne neuen Bestwert in den letzten 4 Einheiten, zuletzt trainierte zuerst. */
+/** Übungen ohne neuen Bestwert in den letzten 5 Einheiten, zuletzt trainierte zuerst. */
 export function stagnation(workouts: Workout[], exMap: Map<string, Exercise>, now: number): Stall[] {
   const done = finished(workouts)
   const result: Stall[] = []
   for (const s of seriesOf(done, done, exMap)) {
     if (s.units.length < STALL_MIN_SESSIONS) continue
+    if (now - s.units[s.units.length - 1].date > STALL_LAST_DAYS * DAY_MS) continue
     if (s.units.filter((u) => now - u.date <= STALL_RECENT_DAYS * DAY_MS).length < STALL_MIN_RECENT) continue
     const recent = s.units.slice(-STALL_SESSIONS)
     const best = bestOf(s.units.slice(0, -STALL_SESSIONS))
