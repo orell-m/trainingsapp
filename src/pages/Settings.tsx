@@ -1,11 +1,11 @@
-import { useRef, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { exportAll, importFile } from '../backup'
 import { NumInput } from '../components/NumInput'
 import { Segmented } from '../components/Segmented'
 import { exportCsv } from '../csv'
 import { LANG, LOCALE, t } from '../i18n'
-import { MAX_WARMUP_STEPS, type Language, type TimerSound, type WarmupMethod, type WarmupStep } from '../settings'
+import { MAX_WARMUP_STEPS, type DietPhase, type Language, type TimerSound, type WarmupMethod, type WarmupStep } from '../settings'
 import { restSignal, unlockAudio } from '../sound'
 import { useStore } from '../store'
 import { fmtNum } from '../utils'
@@ -29,6 +29,13 @@ const SOUNDS: { value: TimerSound; label: string }[] = [
 
 const backupDate = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })
 
+const PHASES: { value: DietPhase; label: string }[] = [
+  { value: 'bulk', label: t('Aufbau (Bulk)') },
+  { value: 'leanbulk', label: t('Leichter Aufbau') },
+  { value: 'maintain', label: t('Erhalt') },
+  { value: 'cut', label: t('Diät (Cut)') },
+]
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
@@ -45,6 +52,8 @@ export function SettingsPage() {
   const lastBackupAt = useStore((s) => s.lastBackupAt)
   const fileInput = useRef<HTMLInputElement>(null)
   const { unit, bar, warmupMethod, customWarmup, sound, volume, vibrate, duckMusic, repeat, weeklyReview } = settings
+  const { phase, bodyWeight, bodyWeightAt, height, birthYear } = settings
+  const [thisYear] = useState(() => new Date().getFullYear())
 
   // Beispiel für die Vorschau der Aufwärmsätze.
   const example = unit === 'kg' ? 100 : 225
@@ -70,6 +79,65 @@ export function SettingsPage() {
         <div className="topbar-title">{t('Einstellungen')}</div>
         <span className="topbar-spacer" />
       </header>
+
+      <Section title={t('Persönliche Daten')}>
+        <label className="settings-row">
+          <span>{t('Phase')}</span>
+          <select
+            aria-label={t('Phase')}
+            value={phase ?? ''}
+            onChange={(e) => set({ phase: (e.target.value || null) as DietPhase | null })}
+          >
+            <option value="">{t('Keine Angabe')}</option>
+            {PHASES.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="settings-row">
+          <span>
+            {t('Körpergewicht')} ({unit})
+            {bodyWeightAt && (
+              <small className="settings-sub">{t('Stand: {date}', { date: backupDate.format(bodyWeightAt) })}</small>
+            )}
+          </span>
+          <NumInput
+            className="settings-num"
+            decimal
+            value={toUnit(bodyWeight, unit)}
+            onChange={(v) => {
+              // Ohne Prüfung speichern, sonst würde ein Zwischenstand beim Tippen («8» auf dem Weg zu «80») gelöscht;
+              // unplausible Werte verwirft parseSettings beim nächsten Laden, der Coach ignoriert sie.
+              const kg = fromUnit(v, unit)
+              set({ bodyWeight: kg, bodyWeightAt: kg != null ? Date.now() : null })
+            }}
+          />
+        </label>
+        <label className="settings-row">
+          <span>{t('Grösse (cm)')}</span>
+          <NumInput
+            className="settings-num"
+            value={height}
+            onChange={(v) => set({ height: v })}
+          />
+        </label>
+        <label className="settings-row">
+          <span>
+            {t('Geburtsjahr')}
+            {birthYear != null && birthYear >= 1900 && birthYear <= thisYear && <small className="settings-sub">{t('etwa {n} Jahre alt', { n: thisYear - birthYear })}</small>}
+          </span>
+          <NumInput
+            className="settings-num"
+            value={birthYear}
+            onChange={(v) => set({ birthYear: v })}
+          />
+        </label>
+        <p className="muted small">
+          {t('Der Coach berücksichtigt diese Angaben bei seinen Vorschlägen. Sie bleiben auf diesem Gerät und gehören zur Sicherung.')}
+        </p>
+      </Section>
 
       <Section title={t('Darstellung')}>
         <Segmented

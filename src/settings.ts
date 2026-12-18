@@ -7,6 +7,9 @@ export type Language = 'de' | 'en'
 export type BarSetting = 'olympic' | 'women'
 export type WarmupMethod = 'standard' | 'strength' | 'bar' | 'custom'
 export type TimerSound = 'beeps' | 'gong' | 'bell' | 'alarm' | 'off'
+/** Ernährungsphase für den Coach: Aufbau, leichter Aufbau, Erhalt oder Diät. */
+export type DietPhase = 'bulk' | 'leanbulk' | 'maintain' | 'cut'
+export const DIET_PHASES: readonly DietPhase[] = ['bulk', 'leanbulk', 'maintain', 'cut']
 
 /** Ein Aufwärmsatz: Anteil vom Arbeitsgewicht in Prozent (0: leere Stange) und Wiederholungen. */
 export interface WarmupStep {
@@ -33,6 +36,15 @@ export interface Settings {
   repeat: 1 | 2 | 3
   /** Coach erstellt am Sonntag um 9 Uhr (bzw. beim nächsten Öffnen der App) einen Wochenrückblick. */
   weeklyReview: boolean
+  /** Persönliche Daten für den Coach; null = keine Angabe. */
+  phase: DietPhase | null
+  /** Körpergewicht in kg und wann es eingetragen wurde. */
+  bodyWeight: number | null
+  bodyWeightAt: number | null
+  /** Grösse in cm. */
+  height: number | null
+  /** Geburtsjahr (daraus das ungefähre Alter, damit die Angabe nicht veraltet). */
+  birthYear: number | null
 }
 
 export const MAX_WARMUP_STEPS = 6
@@ -54,10 +66,19 @@ export const DEFAULT_SETTINGS: Settings = {
   duckMusic: true,
   repeat: 1,
   weeklyReview: true,
+  phase: null,
+  bodyWeight: null,
+  bodyWeightAt: null,
+  height: null,
+  birthYear: null,
 }
 
 const oneOf = <T extends string>(x: unknown, allowed: readonly T[], fallback: T): T =>
   allowed.includes(x as T) ? (x as T) : fallback
+
+/** Zahl im Bereich [min, max], sonst null. */
+const numIn = (x: unknown, min: number, max: number): number | null =>
+  typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max ? x : null
 
 const isStep = (x: unknown): x is WarmupStep => {
   const s = x as Partial<WarmupStep> | null
@@ -84,6 +105,11 @@ export function parseSettings(raw: unknown): Settings {
     duckMusic: typeof s.duckMusic === 'boolean' ? s.duckMusic : d.duckMusic,
     repeat: s.repeat === 2 || s.repeat === 3 ? s.repeat : d.repeat,
     weeklyReview: typeof s.weeklyReview === 'boolean' ? s.weeklyReview : d.weeklyReview,
+    phase: DIET_PHASES.includes(s.phase as DietPhase) ? (s.phase as DietPhase) : null,
+    bodyWeight: numIn(s.bodyWeight, 20, 400),
+    bodyWeightAt: numIn(s.bodyWeightAt, 0, Number.MAX_SAFE_INTEGER),
+    height: numIn(s.height, 100, 250),
+    birthYear: numIn(s.birthYear, 1900, 2100),
   }
 }
 

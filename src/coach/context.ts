@@ -18,6 +18,7 @@ import {
   exerciseTimeSessions,
 } from '../stats'
 import { currentGoal, fmtSpan, goalDetail, goalTitle, pastGoals } from '../goals'
+import type { Settings } from '../settings'
 import type { Exercise, ExerciseEntry, Folder, Goal, SetEntry, Template, Workout } from '../types'
 import { durationMinutes, fmtNum, fmtSeconds, fmtSets, fmtSetShort, isWorkSet, round1 } from '../utils'
 
@@ -28,6 +29,8 @@ export interface CoachData {
   goals: Goal[]
   workouts: Workout[]
   customExercises: Exercise[]
+  /** Persönliche Angaben aus den Einstellungen (fehlt z. B. in Tests). */
+  settings?: Pick<Settings, 'phase' | 'bodyWeight' | 'bodyWeightAt' | 'height' | 'birthYear'>
 }
 
 /** Betrachtete Wochen für Trainings und Wochenstatistik. */
@@ -204,6 +207,28 @@ function recordsSection(data: CoachData, name: (id: string) => string): string[]
   return out
 }
 
+const PHASE_TEXT = {
+  bulk: 'Aufbau (Bulk, Kalorienüberschuss)',
+  leanbulk: 'leichter Aufbau (Lean Bulk, kleiner Kalorienüberschuss)',
+  maintain: 'Erhalt (etwa ausgeglichene Kalorien)',
+  cut: 'Diät (Cut, Kaloriendefizit)',
+} as const
+
+/** Persönliche Angaben aus den Einstellungen; unplausible Werte (z. B. halb getippt) werden weggelassen. */
+function personSection(data: CoachData, now: number): string[] {
+  const s = data.settings
+  const out = ['## Person']
+  const year = new Date(now).getFullYear()
+  const ok = (v: number | null | undefined, min: number, max: number): v is number => v != null && v >= min && v <= max
+  if (s?.phase) out.push(`- Ernährungsphase: ${PHASE_TEXT[s.phase]}`)
+  if (ok(s?.bodyWeight, 20, 400))
+    out.push(`- Körpergewicht: ${fmtNum(round1(s.bodyWeight))} kg${s.bodyWeightAt ? ` (eingetragen am ${dateFull.format(s.bodyWeightAt)})` : ''}`)
+  if (ok(s?.height, 100, 250)) out.push(`- Grösse: ${fmtNum(s.height)} cm`)
+  if (ok(s?.birthYear, 1900, year)) out.push(`- Alter: etwa ${year - s.birthYear} Jahre (Jahrgang ${s.birthYear})`)
+  if (out.length === 1) out.push('- (keine Angaben)')
+  return out
+}
+
 /** Teile der Übersicht, die für alle Detailstufen gleich sind (nur einmal berechnet). */
 interface Fixed {
   name: (id: string) => string
@@ -251,6 +276,8 @@ export function buildCoachContext(data: CoachData, now: number = Date.now()): st
     head: [
       `# Trainingsdaten des Nutzers (Stand: ${dateLong.format(now)})`,
       'Alle Gewichte sind in kg. Sätze stehen als Gewicht×Wiederholungen, bei Körpergewicht nur als Wiederholungen, bei Zeitübungen als Dauer. (F) = bis zum Versagen, (D) = Dropsatz. Aufwärmsätze und als Ausreisser markierte Sätze sind weggelassen. Das geschätzte 1RM berechnet sich nach Epley.',
+      '',
+      ...personSection(data, now),
       '',
       ...goalsSection(data, now),
       '',
