@@ -3016,28 +3016,80 @@ button:active:not(:disabled) {
   text-decoration: line-through;
 }
 
-.rep-stepper {
+.numpad-spacer {
+  /* Platz unter der Liste, damit sich das letzte Set über den Zahlenblock scrollen lässt */
+  height: calc(var(--safe-bottom) + 300px);
+}
+
+.numpad {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 90;
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 64px 64px 44px;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
   gap: var(--space-2);
-  align-items: center;
-  padding: 0 var(--space-1);
-  margin: 0 -4px var(--space-1);
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-2) calc(var(--safe-bottom) + var(--space-2));
+  background: var(--pill-light);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
-.rep-stepper-label {
-  grid-column: 2;
-  font-size: var(--fs-xs);
-  color: var(--muted);
+.numpad-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
 }
 
-.rep-stepper button {
-  min-height: 40px;
+.numpad-side {
+  display: grid;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.numpad-key {
+  min-height: 52px;
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--fs-xl);
+  line-height: var(--lh-xl);
+  font-weight: var(--fw-medium);
   touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+  transition: background-color 0.08s;
+}
+
+.numpad-key:active {
+  background: var(--pill);
+}
+
+.numpad-side .numpad-key {
+  background: var(--pill);
+}
+
+.numpad-side .numpad-key:active {
+  background: var(--faint-2);
+}
+
+.numpad-side .numpad-done {
+  grid-row: span 2;
+  background: var(--accent-fill);
+  color: #fff;
+  font-size: var(--fs-md);
   font-weight: var(--fw-semibold);
-  border-radius: var(--r-md);
-  background: var(--surface-2, var(--done));
-  color: inherit;
+}
+
+.numpad-side .numpad-done:active {
+  background: var(--accent);
 }
 
 .outlier-hint {

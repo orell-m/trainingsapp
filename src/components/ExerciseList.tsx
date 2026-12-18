@@ -1,5 +1,5 @@
 import { t } from '../i18n'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ask, notice } from '../dialogs'
 import { exerciseName } from '../data/exercises'
 import { GRIPS, gripLabel, gripsOf } from '../data/variants'
@@ -19,6 +19,8 @@ import { ExerciseThumb } from './ExerciseThumb'
 import { ReorderSheet } from './ReorderSheet'
 import { Icon } from './Icon'
 import { NumInput } from './NumInput'
+import type { NumInputHandle } from './NumInput'
+import { NumPad } from './NumPad'
 import { PlateCalculator } from './PlateCalculator'
 import { RestSeparator } from './Rest'
 import { Sheet, type SheetAction } from './Sheet'
@@ -156,7 +158,43 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
   const [noteOpen, setNoteOpen] = useState<string | null>(null)
   const [stickyOpen, setStickyOpen] = useState<string | null>(null)
   const [focusedWeight, setFocusedWeight] = useState<string | null>(null)
-  const [focusedReps, setFocusedReps] = useState<string | null>(null)
+  // Eigener Zahlenblock (nur Touch-Geräte): welches Feld gerade aktiv ist
+  const [coarse] = useState(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches)
+  const [pad, setPad] = useState<{ decimal: boolean } | null>(null)
+  const padHandle = useRef<NumInputHandle | null>(null)
+
+  const openPad = (el: HTMLInputElement, decimal: boolean) => {
+    if (!coarse) return
+    setPad({ decimal })
+    // Set über dem Zahlenblock sichtbar machen (nach dem Rendern, wenn die Höhe des Blocks feststeht)
+    window.setTimeout(() => {
+      const row = el.closest('.set-row')
+      const padEl = document.querySelector('.numpad')
+      if (!row || !padEl) return
+      const limit = padEl.getBoundingClientRect().top - 56 // Platz für Scheibenrechner-Hinweis
+      const r = row.getBoundingClientRect()
+      if (r.bottom > limit) window.scrollBy({ top: r.bottom - limit, behavior: 'smooth' })
+      else if (r.top < 60) window.scrollBy({ top: r.top - 60, behavior: 'smooth' })
+    }, 30)
+  }
+  const closePad = () => {
+    // Beim Wechsel zwischen zwei Feldern kommt der Fokus gleich zurück: dann offen lassen
+    window.setTimeout(() => {
+      if (!(document.activeElement as HTMLElement | null)?.hasAttribute('data-numpad')) setPad(null)
+    }, 0)
+  }
+
+  // Tippen ausserhalb von Feldern und Zahlenblock schliesst den Block (iOS nimmt den Fokus dabei nicht immer weg)
+  useEffect(() => {
+    if (!pad) return
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null
+      if (target?.closest('.numpad, [data-numpad]')) return
+      ;(document.activeElement as HTMLElement | null)?.blur()
+    }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [pad])
 
   const prefsOf = (exerciseId: string) => {
     const p = resolvePrefs(exMap.get(exerciseId), allPrefs[exerciseId])
@@ -531,6 +569,11 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                         value={s.seconds ?? null}
                         placeholder={mode === 'workout' ? p?.seconds : null}
                         onChange={(v) => updateSet(ei, si, { seconds: v })}
+                        step={5}
+                        noKeyboard={coarse}
+                        handleRef={padHandle}
+                        onFocus={(el) => openPad(el, false)}
+                        onBlur={closePad}
                       />
                     ) : (
                       <>
@@ -540,16 +583,27 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                           value={toUnit(s.weight, unit)}
                           placeholder={mode === 'workout' ? toUnit(p?.weight, unit) : null}
                           onChange={(v) => updateSet(ei, si, { weight: fromUnit(v, unit) })}
-                          onFocus={() => setFocusedWeight(s.id)}
-                          onBlur={() => setFocusedWeight((f) => (f === s.id ? null : f))}
+                          step={unit === 'kg' ? 2.5 : 5}
+                          noKeyboard={coarse}
+                          handleRef={padHandle}
+                          onFocus={(el) => {
+                            setFocusedWeight(s.id)
+                            openPad(el, true)
+                          }}
+                          onBlur={() => {
+                            setFocusedWeight((f) => (f === s.id ? null : f))
+                            closePad()
+                          }}
                         />
                         <NumInput
                           className="cell"
                           value={s.reps}
                           placeholder={mode === 'workout' ? p?.reps : null}
                           onChange={(v) => updateSet(ei, si, { reps: v })}
-                          onFocus={() => setFocusedReps(s.id)}
-                          onBlur={() => setFocusedReps((f) => (f === s.id ? null : f))}
+                          noKeyboard={coarse}
+                          handleRef={padHandle}
+                          onFocus={(el) => openPad(el, false)}
+                          onBlur={closePad}
                         />
                       </>
                     )}
@@ -568,29 +622,6 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
                     )}
                   </div>
                   </SwipeToDelete>
-                  {!time && focusedReps === s.id && (
-                    <div className="rep-stepper">
-                      <span className="rep-stepper-label">{t('Wdh.')}</span>
-                      <button
-                        type="button"
-                        onPointerDown={(e) => e.preventDefault()}
-                        onMouseDown={(e) => e.preventDefault()}
-                        aria-label={t('Eine Wiederholung weniger')}
-                        onClick={() => updateSet(ei, si, { reps: Math.max(0, (s.reps ?? p?.reps ?? 0) - 1) })}
-                      >
-                        −1
-                      </button>
-                      <button
-                        type="button"
-                        onPointerDown={(e) => e.preventDefault()}
-                        onMouseDown={(e) => e.preventDefault()}
-                        aria-label={t('Eine Wiederholung mehr')}
-                        onClick={() => updateSet(ei, si, { reps: (s.reps ?? p?.reps ?? 0) + 1 })}
-                      >
-                        +1
-                      </button>
-                    </div>
-                  )}
                   {s.outlier && <div className="outlier-hint">{t('Ausreisser – zählt in keiner Auswertung')}</div>}
                   {plates && (
                     <div className="plate-hint">
@@ -619,6 +650,17 @@ export function ExerciseList({ exercises, onChange, mode, previous, rest, unit: 
         )
       })}
 
+      {pad && (
+        <>
+          <div className="numpad-spacer" aria-hidden="true" />
+          <NumPad
+            decimal={pad.decimal}
+            onKey={(k) => padHandle.current?.key(k)}
+            onStep={(d) => padHandle.current?.step(d)}
+            onDone={() => (document.activeElement as HTMLElement | null)?.blur()}
+          />
+        </>
+      )}
       {sheetProps && <Sheet {...sheetProps} onClose={() => setSheet(null)} />}
       {reorder && (
         <ReorderSheet
