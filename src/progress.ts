@@ -65,12 +65,14 @@ const STALL_RECENT_DAYS = 61
 const STALL_MIN_RECENT = 3
 /** Und die letzte Einheit liegt höchstens so viele Tage zurück (letzter Monat). */
 const STALL_LAST_DAYS = 31
-/** Bis 0.5 % über dem früheren Bestwert zählt nicht als neuer Bestwert. */
+/** Vergleichswert: bester Wert der Einheiten in den 3 Monaten vor den letzten 5 (nicht der Bestwert aller Zeiten). */
+const STALL_BASELINE_DAYS = 91
+/** Bis 0.5 % über dem Vergleichswert zählt nicht als Fortschritt. */
 const STALL_TOLERANCE = 1.005
 
 export interface Stall extends ExerciseRef {
   kind: ValueKind
-  /** Bester Wert vor den letzten 5 Einheiten. */
+  /** Bester Wert in den 3 Monaten vor den letzten 5 Einheiten. */
   best: number
   /** Datum der ersten der letzten 5 Einheiten. */
   since: number
@@ -79,7 +81,10 @@ export interface Stall extends ExerciseRef {
   sessions: number
 }
 
-/** Übungen ohne neuen Bestwert in den letzten 5 Einheiten, zuletzt trainierte zuerst. */
+/**
+ * Übungen, die in den letzten 5 Einheiten nicht über den besten Wert der 3 Monate davor hinauskamen,
+ * zuletzt trainierte zuerst. Ein alter Spitzenwert (z. B. vor einer Pause) hält eine Übung so nicht dauerhaft im Stillstand.
+ */
 export function stagnation(workouts: Workout[], exMap: Map<string, Exercise>, now: number): Stall[] {
   const done = finished(workouts)
   const result: Stall[] = []
@@ -88,7 +93,11 @@ export function stagnation(workouts: Workout[], exMap: Map<string, Exercise>, no
     if (now - s.units[s.units.length - 1].date > STALL_LAST_DAYS * DAY_MS) continue
     if (s.units.filter((u) => now - u.date <= STALL_RECENT_DAYS * DAY_MS).length < STALL_MIN_RECENT) continue
     const recent = s.units.slice(-STALL_SESSIONS)
-    const best = bestOf(s.units.slice(0, -STALL_SESSIONS))
+    const from = recent[0].date - STALL_BASELINE_DAYS * DAY_MS
+    const baseline = s.units.slice(0, -STALL_SESSIONS).filter((u) => u.date >= from)
+    // Keine Einheit in den 3 Monaten davor (z. B. nach langer Pause): nichts zum Vergleichen.
+    if (!baseline.length) continue
+    const best = bestOf(baseline)
     if (bestOf(recent) > best * STALL_TOLERANCE) continue
     result.push({ exerciseId: s.exerciseId, grip: s.grip, kind: s.kind, best, since: recent[0].date, last: recent[recent.length - 1].date, sessions: STALL_SESSIONS })
   }
