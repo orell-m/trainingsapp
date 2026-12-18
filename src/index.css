@@ -896,6 +896,10 @@ main.with-tabbar {
 .modal {
   position: fixed;
   inset: 0;
+  /* Am sichtbaren Bereich ausrichten (siehe viewportFix.ts): iOS verschiebt feste Elemente nach der Tastatur. */
+  top: var(--vv-top, 0px);
+  bottom: auto;
+  height: var(--vv-height, 100%);
   z-index: 50;
   display: flex;
   flex-direction: column;

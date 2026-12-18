@@ -138,7 +138,11 @@ export function Exercises() {
         {filtered.slice(0, limit).map((e) => {
           const u = usage.get(e.id)
           return (
-            <button key={e.id} className="picker-main db-item" onClick={() => setDetail(e.id)}>
+            <button key={e.id} className="picker-main db-item" onClick={() => {
+                // Tastatur der Suche zuerst schliessen, sonst liegt das Fenster auf iOS verschoben.
+                ;(document.activeElement as HTMLElement | null)?.blur()
+                setDetail(e.id)
+              }}>
               <ExerciseThumb exercise={e} />
               <span className="picker-text">
                 <strong>{e.name}</strong>
