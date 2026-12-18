@@ -28,7 +28,7 @@ interface Props {
   templates: Template[]
 }
 
-/** Ordnerseite: Muskelverteilung des Splits (Schwerpunkte, zu wenig und zu viel Volumen, alle Gruppen). */
+/** Ordnerseite: Wochenplanung des Splits (Wochenplan und geplantes Volumen) (Schwerpunkte, zu wenig und zu viel Volumen, alle Gruppen). */
 export function SplitMuscles({ folder, templates }: Props) {
   const exMap = useExerciseMap()
   const workouts = useStore((s) => s.workouts)
@@ -75,7 +75,7 @@ export function SplitMuscles({ folder, templates }: Props) {
 
   return (
     <ProfileCard
-      title={t('Muskelverteilung')}
+      title={t('Wochenplanung')}
       info={t(
         'Gezählt wie im Profil: Hauptmuskel 1 Satz, stark beteiligter Nebenmuskel ½, Aufwärmsätze zählen nicht. Wochenwert = Sätze der Routine × Anzahl Trainings pro Woche laut Wochenplan, über alle Routinen summiert. Die Werte zeigen die Planung, nicht das tatsächliche Training.',
       )}

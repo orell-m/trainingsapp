@@ -3960,7 +3960,7 @@ body.reorder-drag * {
   flex: 1;
 }
 
-/* Ordnerseite: Muskelverteilung des Splits */
+/* Ordnerseite: Wochenplanung des Splits (Wochenplan und geplantes Volumen) */
 .split-label,
 .split-note {
   margin: 0 0 var(--space-1);
