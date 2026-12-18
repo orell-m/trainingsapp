@@ -169,7 +169,13 @@ export function ReorderSheet({ exercises, highlightId, initialDrag, groups, onCh
       if (e.cancelable) e.preventDefault()
     }
     document.addEventListener('touchmove', block, { passive: false })
-    const remove: (() => void)[] = [() => document.removeEventListener('touchmove', block)]
+    // iOS Safari: Textauswahl während des Ziehens ganz unterbinden.
+    const noSelect = (e: Event) => e.preventDefault()
+    document.addEventListener('selectstart', noSelect)
+    const remove: (() => void)[] = [
+      () => document.removeEventListener('touchmove', block),
+      () => document.removeEventListener('selectstart', noSelect),
+    ]
     if (external) {
       const move = (e: PointerEvent) => {
         if (e.pointerId !== pointerId) return

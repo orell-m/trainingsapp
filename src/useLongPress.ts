@@ -37,6 +37,7 @@ export function useLongPress<K>(onLongPress: (key: K, pointer: LongPressPointer)
         timer.current = null
         fired.current = true
         navigator.vibrate?.(10)
+        window.getSelection()?.removeAllRanges()
         onLongPress(key, last.current)
       }, DELAY_MS)
     },
