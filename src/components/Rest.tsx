@@ -54,7 +54,7 @@ export function RestSeparator({
     const pct = Math.min(100, (remaining / rest.duration) * 100)
     return (
       <button className="rest-sep running" onClick={onClick}>
-        <span className="rest-progress" style={{ width: `${pct}%` }} />
+        <span className="rest-progress" style={{ transform: `scaleX(${pct / 100})` }} />
         <span className="t">{fmtDuration(Math.ceil(remaining))}</span>
       </button>
     )

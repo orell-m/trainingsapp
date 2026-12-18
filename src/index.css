@@ -680,9 +680,10 @@ main.with-tabbar {
 
 .rest-sep.running .rest-progress {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0;
   background: var(--accent-soft);
-  transition: width 0.25s linear;
+  transform-origin: left center;
+  transition: transform 0.25s linear;
 }
 
 .add-set {
@@ -703,6 +704,10 @@ main.with-tabbar {
   right: 0;
   bottom: 0;
   z-index: 20;
+  /* Eigene Ebene: Ohne sie verrutscht die Leiste auf iOS beim Scrollen, weil sie sich viermal pro Sekunde neu zeichnet (die Tab-Leiste hat diese Ebene durch backdrop-filter). */
+  transform: translateZ(0);
+  will-change: transform;
+  -webkit-backface-visibility: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3027,6 +3032,7 @@ button:active:not(:disabled) {
   right: 0;
   bottom: 0;
   z-index: 90;
+  transform: translateZ(0);
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
   gap: var(--space-2);
