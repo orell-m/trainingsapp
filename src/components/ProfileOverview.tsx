@@ -7,7 +7,6 @@ import { useExerciseMap, useStore } from '../store'
 import { fmtDelta, fmtFixed1, fmtPercent } from '../utils'
 import { axisDate, weekLabel } from '../weekLabels'
 import { BarChart } from './BarChart'
-import { GoalSection } from './GoalSection'
 import { ProfileCard } from './ProfileCard'
 
 export type ProfileArea = 'uebersicht' | 'fortschritt' | 'muskeln' | 'befinden'
@@ -96,8 +95,6 @@ export function ProfileOverview({ weeks, perWeek, average, weeksBack, now, onOpe
           </GlanceTile>
         </div>
       </ProfileCard>
-
-      <GoalSection />
 
       <ProfileCard title={t('Trainings pro Woche')}>
         <BarChart
