@@ -484,6 +484,12 @@ main.with-tabbar {
   -webkit-user-select: none;
 }
 
+.exercise-title * {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .exercise-head h3 {
   color: var(--accent);
   font-size: var(--fs-lg);
@@ -3853,6 +3859,16 @@ main.with-tabbar.no-pad {
 }
 
 /* --- Reihenfolge ändern (ReorderSheet) ------------------------------------ */
+
+/* Keine Textauswahl und kein Lupen-Menü im Fenster; Klasse am body gilt nur während eines Drags. */
+.reorder-sheet,
+.reorder-sheet *,
+body.reorder-drag,
+body.reorder-drag * {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
 
 .reorder-sheet.instant {
   animation: none;

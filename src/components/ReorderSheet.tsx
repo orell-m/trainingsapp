@@ -94,6 +94,7 @@ export function ReorderSheet({ exercises, highlightId, initialDrag, groups, onCh
   }
 
   const stopAll = () => {
+    document.body.classList.remove('reorder-drag')
     cancelAnimationFrame(raf.current)
     detach.current?.()
     detach.current = null
@@ -128,6 +129,9 @@ export function ReorderSheet({ exercises, highlightId, initialDrag, groups, onCh
     const list = listRef.current
     if (!list) return
     stopAll()
+    // Keine Textauswahl während des Ziehens; eine schon begonnene Auswahl (langer Druck) löschen.
+    document.body.classList.add('reorder-drag')
+    window.getSelection()?.removeAllRanges()
     const el = itemRefs.current[from]
     if (external && el) list.scrollTop = el.offsetTop - (list.clientHeight - el.offsetHeight) / 2
     const centers: number[] = []
