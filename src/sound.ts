@@ -4,8 +4,9 @@ import { useStore } from './store'
 // Ton am Ende der Pause, ohne Dateien direkt im Browser erzeugt.
 // iOS erlaubt Audio nur nach einer Nutzeraktion, daher wird der AudioContext
 // beim Abhaken eines Sets «entsperrt».
-// Grenze auf dem iPhone: Im Stumm-Modus ist nichts zu hören. WebKit legt 'auto', 'ambient' und
-// 'transient' in die Kategorie «Ambient»; der einzige hörbare Typ ('playback') hält fremde Musik an.
+// Stumm-Modus auf dem iPhone: WebKit legt 'auto', 'ambient' und 'transient' in die Kategorie «Ambient»,
+// die stumm bleibt. Hörbar ist nur 'playback', und das hält fremde Musik an. Deshalb gilt 'playback'
+// (Einstellung ringInSilent) nur für die Dauer des Signals, nie während der Pause.
 let audioCtx: AudioContext | null = null
 let output: AudioNode | null = null
 
@@ -38,7 +39,8 @@ export function unlockAudio() {
       output = null
       audioCtx = new AudioContext()
     }
-    if (audioCtx.state !== 'running') void audioCtx.resume().catch(() => {})
+    // Immer aufrufen: Nur ein resume() in der Nutzeraktion erlaubt spätere ohne sie (z. B. am Pausenende).
+    void audioCtx.resume().catch(() => {})
   } catch {
     /* kein Audio verfügbar */
   }
@@ -46,7 +48,7 @@ export function unlockAudio() {
 
 /** Läuft gerade eine Pause: Jede Berührung darf einen unterbrochenen Ton wieder in Gang bringen. */
 export function recoverAudio() {
-  if (audioCtx && audioCtx.state !== 'running') unlockAudio()
+  if (audioCtx?.state !== 'running') unlockAudio()
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -104,65 +106,101 @@ declare global {
   }
 }
 
-let restoreTimer: ReturnType<typeof setTimeout> | undefined
-let previousSession: AudioSessionType | undefined
-
-/** Stellt andere Audioquellen (Musik) für die Dauer des Tons leiser; danach wird der alte Wert wiederhergestellt. */
-function duckOthers(seconds: number) {
+/** Setzt den Typ der Audiositzung; false, wenn der Browser das nicht kann. */
+function setSessionType(type: AudioSessionType): boolean {
   try {
-    const session = navigator.audioSession
-    if (!session) return
-    if (restoreTimer === undefined) previousSession = session.type
-    else clearTimeout(restoreTimer)
-    session.type = 'transient'
-    restoreTimer = setTimeout(() => {
-      restoreTimer = undefined
-      try {
-        if (previousSession) session.type = previousSession
-      } catch {
-        /* nicht unterstützt */
-      }
-    }, seconds * 1000 + 300)
+    if (!navigator.audioSession) return false
+    navigator.audioSession.type = type
+    return true
   } catch {
-    /* nicht unterstützt */
+    return false
   }
 }
 
+/** Nummer des jüngsten Signals: Nur dieses räumt am Ende auf, auch wenn sich Signale überlappen. */
+let lastSignal = 0
+/** Die Audiositzung steht gerade auf 'playback'. */
+let loud = false
+
+/**
+ * Stellt auf 'playback'. WebKit setzt die Kategorie zwar sofort, der Ton wird trotzdem angehalten und neu
+ * gestartet, damit die Ausgabe sicher unter der neuen Kategorie beginnt.
+ */
+async function makeLoud(ctx: AudioContext, signal: number): Promise<boolean> {
+  if (!navigator.audioSession) return true
+  if (!loud) {
+    await settle(ctx.suspend())
+    // Inzwischen läuft ein neueres Signal, das sich um alles kümmert.
+    if (signal !== lastSignal) return false
+    loud = setSessionType('playback')
+  }
+  return ensureRunning(ctx)
+}
+
+/**
+ * Gibt die Audioausgabe nach einem lauten Signal frei, damit fremde Musik weiterlaufen kann und das nächste
+ * Abhaken sie nicht wieder unterbricht.
+ */
+async function release(ctx: AudioContext, signal: number) {
+  if (!loud) return
+  await settle(ctx.suspend())
+  if (signal !== lastSignal) return
+  // Zuerst den Typ: Solange 'playback' vorgegeben ist, deaktiviert WebKit die Sitzung nicht.
+  setSessionType('auto')
+  loud = false
+  // Läuft schon die nächste Pause, braucht sie diesen (freigeschalteten) Kontext noch.
+  if (useStore.getState().rest) return
+  if (ctx === audioCtx) {
+    audioCtx = null
+    output = null
+  }
+  void ctx.close().catch(() => {})
+}
+
 /** Spielt den Ton. Läuft die Audioausgabe nicht an, passiert nichts (nichts wird für später eingeplant). */
-export async function playSound(sound: TimerSound, volume: number, duck = false, repeat = 1): Promise<void> {
+export async function playSound(sound: TimerSound, volume: number, ringInSilent = false, repeat = 1): Promise<void> {
   const ctx = audioCtx
   if (!ctx || sound === 'off' || volume <= 0) return
   const length = Math.max(...SOUNDS[sound].map((n) => n.at + n.length + 0.02))
   const duration = length + (repeat - 1) * REPEAT_GAP
-  playingUntil = Date.now() + duration * 1000 + 500
-  if (duck) duckOthers(duration)
-  if (!(await ensureRunning(ctx)) || ctx !== audioCtx) return
-  const out = getOutput(ctx)
-  for (let r = 0; r < repeat; r++)
-    for (const n of SOUNDS[sound]) {
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      const start = ctx.currentTime + r * REPEAT_GAP + n.at
-      osc.type = n.wave ?? 'sine'
-      osc.frequency.value = n.freq
-      gain.gain.setValueAtTime(0.001, start)
-      gain.gain.linearRampToValueAtTime(volume * 0.9 * (n.level ?? 1), start + 0.005)
-      gain.gain.exponentialRampToValueAtTime(0.001, start + n.length)
-      osc.connect(gain).connect(out)
-      osc.start(start)
-      osc.stop(start + n.length + 0.02)
-    }
+  const signal = ++lastSignal
+  playingUntil = Date.now() + duration * 1000 + 1500
+  try {
+    // Erst prüfen, ob überhaupt etwas zu hören sein wird: sonst die Musik nicht anhalten.
+    if (!(await ensureRunning(ctx))) return
+    if (ringInSilent && !(await makeLoud(ctx, signal))) return
+    if (ctx !== audioCtx) return
+    const out = getOutput(ctx)
+    for (let r = 0; r < repeat; r++)
+      for (const n of SOUNDS[sound]) {
+        const osc = ctx.createOscillator()
+        const gain = ctx.createGain()
+        const start = ctx.currentTime + r * REPEAT_GAP + n.at
+        osc.type = n.wave ?? 'sine'
+        osc.frequency.value = n.freq
+        gain.gain.setValueAtTime(0.001, start)
+        gain.gain.linearRampToValueAtTime(volume * 0.9 * (n.level ?? 1), start + 0.005)
+        gain.gain.exponentialRampToValueAtTime(0.001, start + n.length)
+        osc.connect(gain).connect(out)
+        osc.start(start)
+        osc.stop(start + n.length + 0.02)
+      }
+    playingUntil = Date.now() + duration * 1000 + 500
+    await sleep(duration * 1000 + 300)
+  } finally {
+    if (signal === lastSignal) await release(ctx, signal)
+  }
 }
 
 /** Signal am Pausenende gemäss den Einstellungen. */
 export function restSignal() {
-  const { sound, volume, vibrate, duckMusic, repeat } = useStore.getState().settings
-  void playSound(sound, volume, duckMusic, repeat)
+  const { sound, volume, vibrate, ringInSilent, repeat } = useStore.getState().settings
+  void playSound(sound, volume, ringInSilent, repeat).catch(() => {})
   if (vibrate) navigator.vibrate?.([200, 100, 200])
 }
 
 /** Kurzer Ton (einmal, ohne Vibration), z. B. wenn man eine verpasste Pause bemerkt. */
 export function shortSignal() {
-  const { sound, volume, duckMusic } = useStore.getState().settings
-  void playSound(sound, volume, duckMusic, 1)
+  const { sound, volume, ringInSilent } = useStore.getState().settings
+  void playSound(sound, volume, ringInSilent, 1).catch(() => {})
 }

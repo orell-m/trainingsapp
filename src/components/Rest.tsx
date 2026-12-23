@@ -120,7 +120,7 @@ export function RestWatcher() {
         const late = Date.now() - rest.endsAt
         if (late < 5000) {
           restSignal()
-          // Sichtbares Signal dazu: Im Stumm-Modus ist der Ton auf dem iPhone nicht zu hören.
+          // Sichtbares Signal dazu, falls der Ton nicht zu hören ist (z. B. Stumm-Modus ohne «auch läuten»).
           setMissed({ endsAt: rest.endsAt, shownAt: Date.now() })
         } else if (late < MISSED_MAX_MS) {
           setMissed({ endsAt: rest.endsAt, shownAt: null })

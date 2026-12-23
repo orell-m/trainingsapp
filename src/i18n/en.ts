@@ -531,7 +531,7 @@ export const en: Record<string, string> = {
   'Ton': 'Sound',
   'Lautstärke': 'Volume',
   'Vibration': 'Vibration',
-  'Musik beim Signal leiser stellen': 'Lower music during the signal',
+  'Auch im Stumm-Modus läuten (hält die Musik an)': 'Also ring in silent mode (pauses music)',
   'Probehören': 'Preview',
   'Daten': 'Data',
   'Sicherung exportieren': 'Export backup',
@@ -651,8 +651,8 @@ export const en: Record<string, string> = {
   'Geburtsjahr': 'Year of birth',
   'etwa {n} Jahre alt': 'about {n} years old',
   'Der Coach berücksichtigt diese Angaben bei seinen Vorschlägen. Sie bleiben auf diesem Gerät und gehören zur Sicherung.': 'The coach takes these details into account in its suggestions. They stay on this device and are part of the backup.',
-  'iPhone: Im Stumm-Modus ist das Signal nicht zu hören, und die Musik wird nicht leiser. Eine Web-App vibriert dort nicht, und im Hintergrund kommt meist kein Ton. Am Pausenende erscheint unten «Pause vorbei».':
-    'iPhone: In silent mode the signal cannot be heard, and music is not lowered. A web app does not vibrate there, and in the background there is usually no sound. When the rest ends, “Rest over” appears at the bottom.',
+  'iPhone: Mit dem Schalter ist das Signal auch im Stumm-Modus zu hören. Die Musik hält dabei an; vielleicht musst du sie danach selbst wieder starten. Ohne den Schalter läuft sie weiter, im Stumm-Modus bleibt das Signal aber stumm. Im Hintergrund kommt meist kein Ton, und eine Web-App vibriert dort nicht.':
+    'iPhone: With this switch on, the signal can also be heard in silent mode. Music pauses for it; you may have to restart it yourself. With the switch off, music keeps playing, but the signal stays silent in silent mode. In the background there is usually no sound, and a web app does not vibrate there.',
   'Wochenrückblick konnte nicht erstellt werden: {msg}': 'The weekly review could not be created: {msg}',
   'Die App versucht es von selbst noch einmal.': 'The app will try again by itself.',
   'Jetzt erneut versuchen': 'Try again now',

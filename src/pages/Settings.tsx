@@ -51,7 +51,7 @@ export function SettingsPage() {
   const set = useStore((s) => s.setSettings)
   const lastBackupAt = useStore((s) => s.lastBackupAt)
   const fileInput = useRef<HTMLInputElement>(null)
-  const { unit, bar, warmupMethod, customWarmup, sound, volume, vibrate, duckMusic, repeat, weeklyReview } = settings
+  const { unit, bar, warmupMethod, customWarmup, sound, volume, vibrate, ringInSilent, repeat, weeklyReview } = settings
   const { phase, bodyWeight, bodyWeightAt, height, birthYear } = settings
   const [thisYear] = useState(() => new Date().getFullYear())
 
@@ -281,8 +281,8 @@ export function SettingsPage() {
           <input type="checkbox" checked={vibrate} onChange={(e) => set({ vibrate: e.target.checked })} />
         </label>
         <label className="settings-row">
-          <span>{t('Musik beim Signal leiser stellen')}</span>
-          <input type="checkbox" checked={duckMusic} onChange={(e) => set({ duckMusic: e.target.checked })} />
+          <span>{t('Auch im Stumm-Modus läuten (hält die Musik an)')}</span>
+          <input type="checkbox" checked={ringInSilent} onChange={(e) => set({ ringInSilent: e.target.checked })} />
         </label>
         <button
           className="btn-accent-soft wide"
@@ -295,7 +295,7 @@ export function SettingsPage() {
           {t('Probehören')}
         </button>
         <p className="muted small">
-          {t('iPhone: Im Stumm-Modus ist das Signal nicht zu hören, und die Musik wird nicht leiser. Eine Web-App vibriert dort nicht, und im Hintergrund kommt meist kein Ton. Am Pausenende erscheint unten «Pause vorbei».')}
+          {t('iPhone: Mit dem Schalter ist das Signal auch im Stumm-Modus zu hören. Die Musik hält dabei an; vielleicht musst du sie danach selbst wieder starten. Ohne den Schalter läuft sie weiter, im Stumm-Modus bleibt das Signal aber stumm. Im Hintergrund kommt meist kein Ton, und eine Web-App vibriert dort nicht.')}
         </p>
       </Section>
 

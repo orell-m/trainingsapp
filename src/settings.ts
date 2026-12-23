@@ -30,8 +30,8 @@ export interface Settings {
   /** 0–1. */
   volume: number
   vibrate: boolean
-  /** Andere Audioquellen (Musik) beim Signal kurz leiser stellen. */
-  duckMusic: boolean
+  /** Signal auch im Stumm-Modus (iPhone) hörbar; fremde Musik hält dafür an. */
+  ringInSilent: boolean
   /** Wie oft das Signal gespielt wird. */
   repeat: 1 | 2 | 3
   /** Coach erstellt am Sonntag um 9 Uhr (bzw. beim nächsten Öffnen der App) einen Wochenrückblick. */
@@ -63,7 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sound: 'beeps',
   volume: 0.5,
   vibrate: true,
-  duckMusic: true,
+  ringInSilent: true,
   repeat: 1,
   weeklyReview: true,
   phase: null,
@@ -102,7 +102,7 @@ export function parseSettings(raw: unknown): Settings {
     sound: oneOf(s.sound, ['beeps', 'gong', 'bell', 'alarm', 'off'], d.sound),
     volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : d.volume,
     vibrate: typeof s.vibrate === 'boolean' ? s.vibrate : d.vibrate,
-    duckMusic: typeof s.duckMusic === 'boolean' ? s.duckMusic : d.duckMusic,
+    ringInSilent: typeof s.ringInSilent === 'boolean' ? s.ringInSilent : d.ringInSilent,
     repeat: s.repeat === 2 || s.repeat === 3 ? s.repeat : d.repeat,
     weeklyReview: typeof s.weeklyReview === 'boolean' ? s.weeklyReview : d.weeklyReview,
     phase: DIET_PHASES.includes(s.phase as DietPhase) ? (s.phase as DietPhase) : null,
