@@ -8,7 +8,7 @@ type Side = keyof typeof BODY_MAP
 const GROUPS: Record<string, { side: Side; parts: string[]; crop: [number, number, number] }> = {
   Brust: { side: 'front', parts: ['chest'], crop: [142, 190, 440] },
   Latissimus: { side: 'back', parts: ['lats'], crop: [863, 270, 440] },
-  'Oberer Rücken': { side: 'back', parts: ['scapula'], crop: [863, 220, 440] },
+  'Oberer Rücken': { side: 'back', parts: ['scapula', 'trapezius'], crop: [863, 220, 440] },
   Trapez: { side: 'back', parts: ['trapezius'], crop: [863, 180, 440] },
   'Unterer Rücken': { side: 'back', parts: ['lower-back'], crop: [863, 340, 440] },
   'Vordere Schulter': { side: 'front', parts: ['deltoids'], crop: [142, 170, 440] },
