@@ -38,10 +38,20 @@ Alle Daten liegen lokal im Browser (localStorage, Schlüssel `trainingsapp`).
 ## Übungsdatenbank
 
 Quelle: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense / Public Domain),
-fixiert auf einen Commit in `scripts/build-exercises.mjs`. Bilder werden von GitHub geladen und vom
-Service Worker gecacht.
+fixiert auf einen Commit in `scripts/build-exercises.mjs`. Die Fotos der Datenbank werden nicht verwendet.
 
 ```sh
 npm run data:split   # englische Anleitungen in Pakete scripts/translations/en/ aufteilen
 npm run data:build   # Index + deutsche Anleitungen erzeugen; prüft scripts/translations/de/
 ```
+
+## Zeichnungen der Übungen
+
+Die Bilder in `public/exercises/` stammen von [Everkinetic](https://github.com/everkinetic/data) (`ek-…`) und
+[Workout Guide](https://github.com/bryllim/workout-guide) von Bryl Lim (`wg-…`), beide
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Sie sind bearbeitet (zugeschnitten, einheitliche
+Strichstärke) und stehen unter derselben Lizenz. Der Service Worker speichert sie beim ersten Anzeigen.
+
+`scripts/exercise-images.json` ordnet jeder Übung eine Zeichnung zu. Nach Änderungen
+`python3 scripts/build-exercise-images.py` ausführen (Voraussetzungen stehen im Skript). Übungen ohne passende
+Zeichnung zeigen eine Muskelgrafik (`src/components/MuscleFigure.tsx`, Umrisse in `src/data/bodyMap.ts`, MIT).

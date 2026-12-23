@@ -17,6 +17,9 @@ installViewportFix()
 // Bittet den Browser, die lokalen Daten nicht automatisch zu löschen (wichtig v. a. auf iOS).
 void navigator.storage?.persist?.()
 
+// Frühere Übungsfotos (bis Dezember 2026) aus dem Offline-Speicher entfernen.
+if ('caches' in window) void caches.delete('exercise-images').catch(() => {})
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>

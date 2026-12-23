@@ -14,16 +14,15 @@ export default defineConfig(({ command }) => ({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       workbox: {
-        // Übungsbilder werden bei Bedarf geladen und danach offline aus dem Cache bedient.
+        // Zeichnungen der Übungen werden bei Bedarf geladen und danach offline aus dem Cache bedient.
         runtimeCaching: [
           {
-            urlPattern: ({ url }) =>
-              url.origin === 'https://raw.githubusercontent.com' && url.pathname.startsWith('/yuhonas/free-exercise-db/'),
-            handler: 'CacheFirst',
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/exercises\/[^/]+\.webp$/.test(url.pathname),
+            handler: 'StaleWhileRevalidate',
             options: {
-              cacheName: 'exercise-images',
-              expiration: { maxEntries: 2000, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
+              cacheName: 'exercise-drawings',
+              expiration: { maxEntries: 1000, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [200] },
             },
           },
         ],

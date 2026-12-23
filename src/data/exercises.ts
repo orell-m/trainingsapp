@@ -3,15 +3,30 @@ import type { Exercise } from '../types'
 import { EXTRA_EXERCISES } from './exercises.extra'
 import { MUSCLE_OVERRIDES, checkOverrideIds } from './muscleOverrides'
 import { splitSecondary } from './muscleTiers'
+import drawings from './exerciseImages.generated.json'
 import generated from './exercises.generated.json'
 import { HIDDEN_EXERCISES } from './hiddenExercises'
 import { EXERCISE_GRIPS, MERGED_IDS, NAME_OVERRIDES, gripLabel } from './variants'
 
-/** Commit der free-exercise-db (Unlicense), siehe scripts/build-exercises.mjs. */
-const SOURCE_COMMIT = 'f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5'
+// --- Zeichnungen -------------------------------------------------------------
 
-export const imageUrl = (path: string) =>
-  `https://raw.githubusercontent.com/yuhonas/free-exercise-db/${SOURCE_COMMIT}/exercises/${path}`
+/** Übung → [Zeichnung, Anzahl Positionen]; erzeugt von scripts/build-exercise-images.py. */
+const DRAWINGS = drawings as unknown as Record<string, [key: string, frames: number] | undefined>
+
+/** Adresse einer Zeichnung in public/exercises/. */
+export const imageUrl = (file: string) => `${import.meta.env.BASE_URL}exercises/${file}`
+
+/** Zeichnungen der Positionen einer Übung; leer, wenn es keine passende gibt (dann Muskelgrafik). */
+const drawingFiles = (id: string) => {
+  const [key, frames] = DRAWINGS[id] ?? ['', 0]
+  return Array.from({ length: frames }, (_, i) => `${key}-${i + 1}.webp`)
+}
+
+/** Kräftiger gezeichnetes, eng beschnittenes Listenbild. */
+export const thumbUrl = (id: string) => {
+  const drawing = DRAWINGS[id]
+  return drawing ? imageUrl(`${drawing[0]}-t.webp`) : null
+}
 
 // --- Deutsche Bezeichnungen -------------------------------------------------
 
@@ -175,7 +190,6 @@ interface GeneratedExercise {
   level: string
   primary: string[]
   secondary: string[]
-  images: string[]
 }
 
 /** Haupt-, Neben- und leicht beteiligte Muskeln: von Hand geprüft (muscleOverrides.ts) oder nach Regel. */
@@ -186,7 +200,7 @@ export const EXERCISES: Exercise[] = [
   ...(generated as GeneratedExercise[]).map((e) => {
     const m = musclesOf(e)
     const muscle = muscleGroupOf(m.primary[0], { name: e.name, primary: m.primary }) ?? 'Sonstige'
-    return { ...e, ...m, muscle, name: NAME_OVERRIDES[e.id] ?? e.name, ...(HIDDEN_EXERCISES.has(e.id) && { hidden: true }) }
+    return { ...e, ...m, muscle, images: drawingFiles(e.id), name: NAME_OVERRIDES[e.id] ?? e.name, ...(HIDDEN_EXERCISES.has(e.id) && { hidden: true }) }
   }),
   ...EXTRA_EXERCISES.map((e) => ({ ...e, ...musclesOf(e) })),
 ]

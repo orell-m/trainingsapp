@@ -16,7 +16,7 @@ export interface Exercise {
   minor?: string[]
   /** Kaum beteiligt: wird angezeigt, zählt in der Statistik nicht. Fehlt bei eigenen Übungen. */
   tertiary?: string[]
-  /** Relative Bildpfade der Datenbank, siehe imageUrl(). */
+  /** Dateinamen der Zeichnungen, siehe imageUrl(); leer, wenn es keine gibt. */
   images: string[]
   /** Fest hinterlegte Anleitung (nur Zusatz-Übungen); sonst lazy aus instructions.de.json. */
   instructions?: string[]

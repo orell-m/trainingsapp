@@ -11,6 +11,7 @@ import {
 import { usePhoto } from '../photos'
 import { useExerciseMap } from '../store'
 import { CustomExerciseForm } from './CustomExerciseForm'
+import { MuscleFigure } from './MuscleFigure'
 import { ExerciseStats, type StatsTab } from './ExerciseStats'
 
 const TABS: { id: 'info' | StatsTab; label: string }[] = [
@@ -61,6 +62,9 @@ export function ExerciseDetail({ exerciseId, grip, onClose }: Props) {
 
   const steps = ex.instructions ?? (loaded?.id === exerciseId ? loaded.steps : null)
   const muscles = ex.primary
+  const drawingSource = ex.images[0]?.startsWith('wg-')
+    ? { name: 'Workout Guide (Bryl Lim, Everkinetic)', url: 'https://github.com/bryllim/workout-guide' }
+    : { name: 'Everkinetic', url: 'https://github.com/everkinetic/data' }
   // Legende nur für die Stufen, die vorkommen; die Zahlen sind das Gewicht in der Satzzählung.
   const legend = [
     t('Dunkelblau: Hauptmuskel'),
@@ -105,14 +109,15 @@ export function ExerciseDetail({ exerciseId, grip, onClose }: Props) {
           <div
             className="detail-media"
             onClick={() => setPaused((p) => !p)}
-            title={paused ? t('Antippen zum Abspielen') : t('Antippen zum Anhalten')}
+            title={imageCount < 2 ? undefined : paused ? t('Antippen zum Abspielen') : t('Antippen zum Anhalten')}
           >
             {ex.images.map((img, i) => (
-              <img key={img} src={imageUrl(img)} alt="" className={i === frame ? 'on' : ''} />
+              <img key={img} src={imageUrl(img)} alt="" className={i === frame ? 'drawing on' : 'drawing'} />
             ))}
-            {paused && <span className="paused">❚❚</span>}
+            {paused && imageCount > 1 && <span className="paused">❚❚</span>}
           </div>
         )}
+        {imageCount === 0 && !ex.custom && <MuscleFigure exercise={ex} />}
         {photo && <img className="detail-photo" src={photo} alt="" />}
 
         <h2 className="detail-name">{ex.name}</h2>
@@ -167,8 +172,29 @@ export function ExerciseDetail({ exerciseId, grip, onClose }: Props) {
           <p className="muted">{t('Keine Anleitung vorhanden.')}</p>
         )}
 
-        {!ex.custom && ex.images.length > 0 && (
-          <p className="source">{t('Bilder und Anleitung: free-exercise-db (Public Domain)')}</p>
+        {!ex.custom && (
+          <p className="source">
+            {imageCount > 0 ? (
+              <>
+                {t('Zeichnung (bearbeitet):')}{' '}
+                <a href={drawingSource.url} target="_blank" rel="noreferrer">
+                  {drawingSource.name}
+                </a>
+                ,{' '}
+                <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">
+                  CC BY-SA 4.0
+                </a>
+              </>
+            ) : (
+              t('Muskelgrafik: react-native-body-highlighter (MIT)')
+            )}
+            {!ex.instructions && (
+              <>
+                <br />
+                {t('Anleitung: free-exercise-db (Public Domain)')}
+              </>
+            )}
+          </p>
         )}
           </>
         )}

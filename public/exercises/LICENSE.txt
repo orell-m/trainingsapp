@@ -1,0 +1,8 @@
+Zeichnungen in diesem Ordner / Drawings in this folder: CC BY-SA 4.0
+https://creativecommons.org/licenses/by-sa/4.0/
+
+ek-*  Everkinetic, https://github.com/everkinetic/data
+wg-*  Workout Guide by Bryl Lim, https://github.com/bryllim/workout-guide,
+      based on pose artwork by Everkinetic
+
+Changes: cropped, uniform stroke width, converted to black lines on transparent background (WebP).
