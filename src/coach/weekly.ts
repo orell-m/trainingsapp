@@ -7,21 +7,22 @@ import { progression, stagnation, wellbeing, WELLBEING_FIELDS } from '../progres
 import { useStore } from '../store'
 import { fmtFixed1, fmtPercent, fmtSets, uid } from '../utils'
 import { getApiKey } from './apiKey'
-import { coachErrorMessage } from './client'
+import { CoachReplyError, coachErrorMessage, transientError } from './client'
 import { buildCoachContext, dateFull, dateShort, exerciseMapOf, type CoachData } from './context'
 import { askCoach } from './send'
 import { useCoach, type CoachMessage } from './store'
 
-/** Nach einem Fehler frühestens nach so vielen Millisekunden erneut versuchen. */
-const RETRY_MS = 30 * 60_000
+/** Höchstens so viele Versuche pro Termin starten von selbst (jeder kann etwas kosten). */
+const MAX_ATTEMPTS = 4
+/** Wartezeit vor dem nächsten Versuch: nach einem Verbindungsabbruch kurz, bei einer Störung länger. */
+const RETRY_MS = { connection: 10_000, server: 5 * 60_000 }
 /** So oft (bei offener App) wird geprüft, ob ein Bericht fällig ist. */
 export const CHECK_MS = 60_000
 
-/** Flüchtiger Zustand (nicht gespeichert): läuft gerade ein Bericht oder eine Frage, und der letzte Fehler. */
-export const useCoachActivity = create<{ weekly: boolean; sending: boolean; error: string | null }>(() => ({
+/** Flüchtiger Zustand (nicht gespeichert): läuft gerade ein Bericht oder eine Frage. */
+export const useCoachActivity = create<{ weekly: boolean; sending: boolean }>(() => ({
   weekly: false,
   sending: false,
-  error: null,
 }))
 
 /** Letzter Sonntag 09:00 (Ortszeit), der erreicht oder vorbei ist: der Termin des Wochenrückblicks. */
@@ -144,38 +145,50 @@ Aktuelle Fakten (Stand ${dateFull.format(now)}):
 ${weekFacts(data, from, to.getTime(), now)}`
 }
 
-let lastFailureAt = 0
-
-/** Prüft, ob ein Wochenrückblick fällig ist, und erstellt ihn. Mehrfaches gleichzeitiges Aufrufen ist harmlos. */
-export async function checkWeeklyReview(now: number = Date.now()): Promise<void> {
+/**
+ * Prüft, ob ein Wochenrückblick fällig ist, und erstellt ihn. Mehrfaches gleichzeitiges Aufrufen ist harmlos.
+ * `manual`: vom Nutzer ausgelöst, dann unabhängig von Termin, Einstellung und bisherigen Fehlversuchen.
+ */
+export async function checkWeeklyReview({ manual = false, now = Date.now() } = {}): Promise<void> {
   const activity = useCoachActivity.getState()
   if (activity.weekly || activity.sending) return
-  if (!useStore.getState().settings.weeklyReview || !getApiKey()) return
+  if (!getApiKey() || (!manual && !useStore.getState().settings.weeklyReview)) return
   const due = lastDue(now)
   const coach = useCoach.getState()
-  if (coach.weeklyDue >= due) return
-  if (now - lastFailureAt < RETRY_MS) return
-  // Offene, unbeantwortete Nutzernachricht im Verlauf: später.
-  if (coach.messages[coach.messages.length - 1]?.role === 'user') return
+  const fail = coach.weeklyFail?.due === due ? coach.weeklyFail : null
+  if (!manual) {
+    if (coach.weeklyDue >= due) return
+    if (fail && (fail.wait == null || fail.attempts >= MAX_ATTEMPTS || now - fail.at < fail.wait)) return
+  }
 
   const data = useStore.getState()
   // Ohne ein einziges beendetes Training gibt es nichts zu besprechen.
   if (!data.workouts.some((w) => w.finishedAt != null)) {
-    coach.setWeeklyDue(due)
+    if (manual)
+      coach.setWeeklyFail({ due, attempts: 0, at: now, wait: null, message: t('Noch kein beendetes Training') })
+    else coach.setWeeklyDue(due)
     return
   }
 
   useCoachActivity.setState({ weekly: true })
   const startLength = coach.messages.length
+  const attempts = (fail?.attempts ?? 0) + 1
+  // Schon vor der Anfrage speichern: Beendet iOS die App mittendrin, zählt der Versuch trotzdem.
+  coach.setWeeklyFail({ due, attempts, at: now, wait: RETRY_MS.connection, message: '' })
   try {
-    const context = buildCoachContext(data, now)
-    const order: CoachMessage = { role: 'user', content: weeklyPrompt(data, due, now) }
+    // Die Übersicht eines laufenden Gesprächs bleibt unverändert (sonst lehnt die API den Verlauf ab);
+    // der aktuelle Stand kommt dann mit dem Auftrag am Ende.
+    const fresh = buildCoachContext(data, now)
+    const context = coach.messages.length && coach.context ? coach.context : fresh
+    const update =
+      context === fresh ? '' : `\n\nAktuelle Datenübersicht (ersetzt die ältere aus dem Systemprompt):\n${fresh}`
+    const order: CoachMessage = { role: 'user', content: weeklyPrompt(data, due, now) + update }
     const req = askCoach([...coach.messages, order], context, { onText: () => {}, onStatus: () => {} })
     const reply = await req.done
     const latest = useCoach.getState()
     // Gespräch wurde inzwischen geändert (z. B. neues Gespräch): Bericht verwerfen, später neu versuchen.
-    if (latest.messages.length !== startLength) throw new Error('changed')
-    if (!reply.text.trim()) throw new Error(reply.note ?? t('Unbekannter Fehler'))
+    if (latest.messages.length !== startLength) return latest.setWeeklyFail(fail)
+    if (!reply.text.trim()) throw new CoachReplyError(reply.note ?? t('Die Antwort war leer'))
     const from = reviewWeekStart(due)
     const end = new Date(from)
     end.setDate(end.getDate() + 6)
@@ -193,11 +206,15 @@ export async function checkWeeklyReview(now: number = Date.now()): Promise<void>
       context,
       due,
     )
-    useCoachActivity.setState({ error: null })
   } catch (e) {
-    lastFailureAt = Date.now()
-    const msg = e instanceof Error && e.message === 'changed' ? null : coachErrorMessage(e)
-    useCoachActivity.setState({ error: msg })
+    const kind = transientError(e)
+    const wait = kind && attempts < MAX_ATTEMPTS ? RETRY_MS[kind] : null
+    useCoach.getState().setWeeklyFail({ due, attempts, at: Date.now(), wait, message: coachErrorMessage(e) })
+    // Ist die App noch sichtbar, nicht erst auf die nächste Rückkehr warten.
+    if (wait != null)
+      setTimeout(() => {
+        if (document.visibilityState === 'visible') void checkWeeklyReview()
+      }, wait + 100)
   } finally {
     useCoachActivity.setState({ weekly: false })
   }

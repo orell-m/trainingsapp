@@ -4,6 +4,8 @@ import { useStore } from './store'
 // Ton am Ende der Pause, ohne Dateien direkt im Browser erzeugt.
 // iOS erlaubt Audio nur nach einer Nutzeraktion, daher wird der AudioContext
 // beim Abhaken eines Sets «entsperrt».
+// Grenze auf dem iPhone: Im Stumm-Modus ist nichts zu hören. WebKit legt 'auto', 'ambient' und
+// 'transient' in die Kategorie «Ambient»; der einzige hörbare Typ ('playback') hält fremde Musik an.
 let audioCtx: AudioContext | null = null
 let output: AudioNode | null = null
 
@@ -22,13 +24,46 @@ function getOutput(ctx: AudioContext): AudioNode {
   return output
 }
 
+/** Bis zu diesem Zeitpunkt (ms) läuft noch ein Ton. */
+let playingUntil = 0
+
+/**
+ * In einer Nutzeraktion aufrufen. Nimmt jedes Mal einen neuen AudioContext: Nach Unterbrüchen durch andere
+ * Apps bleibt ein alter auf iOS oft 'interrupted' oder meldet 'running' und ist trotzdem stumm.
+ */
 export function unlockAudio() {
   try {
-    audioCtx ??= new AudioContext()
-    if (audioCtx.state === 'suspended') void audioCtx.resume()
+    if (!audioCtx || Date.now() > playingUntil) {
+      void audioCtx?.close().catch(() => {})
+      output = null
+      audioCtx = new AudioContext()
+    }
+    if (audioCtx.state !== 'running') void audioCtx.resume().catch(() => {})
   } catch {
     /* kein Audio verfügbar */
   }
+}
+
+/** Läuft gerade eine Pause: Jede Berührung darf einen unterbrochenen Ton wieder in Gang bringen. */
+export function recoverAudio() {
+  if (audioCtx && audioCtx.state !== 'running') unlockAudio()
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/** resume() bleibt bei einem unterbrochenen Kontext offen, deshalb höchstens kurz warten. */
+const settle = (p: Promise<void>) => Promise.race([p.catch(() => {}), sleep(400)])
+
+/** Prüft, ob die Audio-Uhr wirklich läuft, und versucht sonst einmal suspend() und resume(). */
+async function ensureRunning(ctx: AudioContext): Promise<boolean> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await settle(ctx.suspend())
+    if (attempt || ctx.state !== 'running') await settle(ctx.resume())
+    const before = ctx.currentTime
+    await sleep(100)
+    if (ctx.state === 'running' && ctx.currentTime > before) return true
+  }
+  return false
 }
 
 /** Abstand zwischen zwei Wiederholungen des Signals in Sekunden. */
@@ -93,14 +128,15 @@ function duckOthers(seconds: number) {
   }
 }
 
-/** Spielt den Ton und liefert die Dauer in Sekunden (0, wenn nichts gespielt wird). */
-export function playSound(sound: TimerSound, volume: number, duck = false, repeat = 1): number {
-  if (!audioCtx || sound === 'off' || volume <= 0) return 0
+/** Spielt den Ton. Läuft die Audioausgabe nicht an, passiert nichts (nichts wird für später eingeplant). */
+export async function playSound(sound: TimerSound, volume: number, duck = false, repeat = 1): Promise<void> {
+  const ctx = audioCtx
+  if (!ctx || sound === 'off' || volume <= 0) return
   const length = Math.max(...SOUNDS[sound].map((n) => n.at + n.length + 0.02))
   const duration = length + (repeat - 1) * REPEAT_GAP
+  playingUntil = Date.now() + duration * 1000 + 500
   if (duck) duckOthers(duration)
-  const ctx = audioCtx
-  if (ctx.state === 'suspended') void ctx.resume()
+  if (!(await ensureRunning(ctx)) || ctx !== audioCtx) return
   const out = getOutput(ctx)
   for (let r = 0; r < repeat; r++)
     for (const n of SOUNDS[sound]) {
@@ -116,18 +152,17 @@ export function playSound(sound: TimerSound, volume: number, duck = false, repea
       osc.start(start)
       osc.stop(start + n.length + 0.02)
     }
-  return duration
 }
 
 /** Signal am Pausenende gemäss den Einstellungen. */
 export function restSignal() {
   const { sound, volume, vibrate, duckMusic, repeat } = useStore.getState().settings
-  playSound(sound, volume, duckMusic, repeat)
+  void playSound(sound, volume, duckMusic, repeat)
   if (vibrate) navigator.vibrate?.([200, 100, 200])
 }
 
 /** Kurzer Ton (einmal, ohne Vibration), z. B. wenn man eine verpasste Pause bemerkt. */
 export function shortSignal() {
   const { sound, volume, duckMusic } = useStore.getState().settings
-  playSound(sound, volume, duckMusic, 1)
+  void playSound(sound, volume, duckMusic, 1)
 }

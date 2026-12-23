@@ -2,10 +2,10 @@ import { t } from '../i18n'
 import { useEffect, useSyncExternalStore } from 'react'
 import { useStore } from '../store'
 import type { RestTimer } from '../types'
-import { restSignal, shortSignal } from '../sound'
+import { recoverAudio, restSignal, shortSignal } from '../sound'
 import { fmtDuration, fmtRest, useNow } from '../utils'
 
-/** Eine verpasste Pause: Die App war im Hintergrund, als sie endete. Nur im Speicher, nicht gespeichert. */
+/** Eine beendete Pause, die noch gemeldet wird (auch nach Ablauf im Hintergrund). Nur im Speicher. */
 interface MissedRest {
   endsAt: number
   /** Seit wann die Meldung sichtbar ist; null, solange die App noch im Hintergrund ist. */
@@ -38,6 +38,10 @@ function subscribeMissed(cb: () => void) {
   return () => void listeners.delete(cb)
 }
 
+/** Verbleibende Sekunden, nie mehr als die Pausendauer (sonst erschiene beim Aufrunden z. B. 2:01). */
+const restRemaining = (rest: RestTimer, now: number) =>
+  Math.min(rest.duration, Math.max(0, (rest.endsAt - now) / 1000))
+
 /** Trennlinie zwischen zwei Sets mit Pausenzeit; zeigt den Countdown, wenn diese Pause läuft. */
 export function RestSeparator({
   seconds,
@@ -48,9 +52,9 @@ export function RestSeparator({
   rest: RestTimer | null
   onClick: () => void
 }) {
-  const now = useNow(rest ? 250 : null)
+  const now = useNow(rest ? 250 : null, rest)
   if (rest) {
-    const remaining = Math.max(0, (rest.endsAt - now) / 1000)
+    const remaining = restRemaining(rest, now)
     const pct = Math.min(100, (remaining / rest.duration) * 100)
     return (
       <button className="rest-sep running" onClick={onClick}>
@@ -72,7 +76,7 @@ export function RestTimerBar() {
   const adjust = useStore((s) => s.adjustRest)
   const stop = useStore((s) => s.stopRest)
   const miss = useSyncExternalStore(subscribeMissed, () => missed)
-  const now = useNow(rest || miss ? 250 : null)
+  const now = useNow(rest || miss ? 250 : null, rest ?? miss)
   if (!rest) {
     if (!miss || miss.shownAt == null) return null
     return (
@@ -84,7 +88,7 @@ export function RestTimerBar() {
       </div>
     )
   }
-  const remaining = Math.max(0, (rest.endsAt - now) / 1000)
+  const remaining = restRemaining(rest, now)
   return (
     <div className="rest-bar">
       <button onClick={() => adjust(-15)}>−15</button>
@@ -106,13 +110,19 @@ export function RestWatcher() {
   const stop = useStore((s) => s.stopRest)
   useEffect(() => {
     if (!rest) return
+    // Meldung der vorigen Pause verwerfen, sonst käme sie nach «Überspringen» wieder hervor.
+    setMissed(null)
+    document.addEventListener('click', recoverAudio, true)
     const id = setTimeout(
       () => {
         // Erst beim Auslösen prüfen: War die App im Hintergrund, feuert der Timer verspätet,
         // dann soll kein Ton mehr kommen.
         const late = Date.now() - rest.endsAt
-        if (late < 5000) restSignal()
-        else if (late < MISSED_MAX_MS) {
+        if (late < 5000) {
+          restSignal()
+          // Sichtbares Signal dazu: Im Stumm-Modus ist der Ton auf dem iPhone nicht zu hören.
+          setMissed({ endsAt: rest.endsAt, shownAt: Date.now() })
+        } else if (late < MISSED_MAX_MS) {
           setMissed({ endsAt: rest.endsAt, shownAt: null })
           if (document.visibilityState === 'visible') revealMissed()
         }
@@ -120,7 +130,10 @@ export function RestWatcher() {
       },
       Math.max(0, rest.endsAt - Date.now()),
     )
-    return () => clearTimeout(id)
+    return () => {
+      clearTimeout(id)
+      document.removeEventListener('click', recoverAudio, true)
+    }
   }, [rest, stop])
   useEffect(() => {
     const onVisible = () => {

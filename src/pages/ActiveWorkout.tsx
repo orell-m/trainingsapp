@@ -117,7 +117,7 @@ export function ActiveWorkout() {
   }
 
   return (
-    <div className={`page full${rest ? ' with-rest-bar' : ''}`}>
+    <div className="page full with-rest-bar">
       <header className="topbar">
         <button className="icon-btn close" aria-label={t('Minimieren')} onClick={() => nav('/')}>
           ⌄

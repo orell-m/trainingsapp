@@ -145,12 +145,26 @@ export function trainingLoad(w: Pick<Workout, 'startedAt' | 'finishedAt' | 'revi
   return Math.round(rpe * minutes)
 }
 
-export function useNow(intervalMs: number | null) {
-  const [now, setNow] = useState(() => Date.now())
+/**
+ * Aktuelle Zeit, alle `intervalMs` aufgefrischt (null: steht). Ändert sich das Intervall oder `key`
+ * (z. B. eine neue Pause), stimmt die Zeit schon im ersten gezeichneten Bild.
+ */
+export function useNow(intervalMs: number | null, key?: unknown) {
+  const [state, setState] = useState(() => ({ now: Date.now(), intervalMs, key }))
+  // Während des Renderns nachführen; ein Effekt käme erst nach dem ersten Bild.
+  // oxlint-disable-next-line react/purity
+  if (state.intervalMs !== intervalMs || state.key !== key) setState({ now: Date.now(), intervalMs, key })
   useEffect(() => {
     if (intervalMs == null) return
-    const id = setInterval(() => setNow(Date.now()), intervalMs)
-    return () => clearInterval(id)
-  }, [intervalMs])
-  return now
+    const tick = () => setState((s) => ({ ...s, now: Date.now() }))
+    const id = setInterval(tick, intervalMs)
+    // Im Hintergrund stehen Intervalle still: beim Zurückkehren sofort auffrischen.
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', tick)
+    }
+    // Mit `key` beginnt auch das Intervall neu, damit Leiste und Trennlinie im selben Takt zählen.
+  }, [intervalMs, key])
+  return state.now
 }

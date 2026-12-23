@@ -6,7 +6,7 @@ import { clearApiKey, getApiKey, setApiKey } from '../coach/apiKey'
 import { coachErrorMessage } from '../coach/client'
 import { askCoach, type CoachRequest } from '../coach/send'
 import { useCoach } from '../coach/store'
-import { useCoachActivity } from '../coach/weekly'
+import { checkWeeklyReview, useCoachActivity } from '../coach/weekly'
 import { Sheet } from '../components/Sheet'
 import { ask } from '../dialogs'
 import { useStore } from '../store'
@@ -83,12 +83,13 @@ export function Coach() {
   const request = useRef<CoachRequest | null>(null)
   const unread = useCoach((s) => s.unread)
   const weekly = useCoachActivity((s) => s.weekly)
-  const weeklyError = useCoachActivity((s) => s.error)
+  const weeklyFail = useCoach((s) => s.weeklyFail)
+  const weeklyError = weeklyFail?.message
 
   // Auto-Scroll ans Ende bei neuen Nachrichten und während die Antwort eintrifft.
   useEffect(() => {
     window.scrollTo({ top: document.documentElement.scrollHeight })
-  }, [lines.length, live, busy, error, status])
+  }, [lines.length, live, busy, error, status, weekly, weeklyError])
 
   // Neuer Wochenrückblick: zum Bericht scrollen und als gelesen markieren (auch wenn er bei offener Seite eintrifft).
   // Steht nach dem Auto-Scroll, damit dieser Effekt zuletzt läuft.
@@ -209,7 +210,13 @@ export function Coach() {
               </div>
             )}
             {weeklyError && !weekly && (
-              <p className="weekly-note">{t('Wochenrückblick konnte nicht erstellt werden ({msg}). Neuer Versuch später.', { msg: weeklyError })}</p>
+              <div className="weekly-note">
+                <p>{t('Wochenrückblick konnte nicht erstellt werden: {msg}', { msg: weeklyError })}</p>
+                {weeklyFail.wait != null && <p>{t('Die App versucht es von selbst noch einmal.')}</p>}
+                <button type="button" className="text-btn" disabled={busy} onClick={() => void checkWeeklyReview({ manual: true })}>
+                  {t('Jetzt erneut versuchen')}
+                </button>
+              </div>
             )}
             {error && (
               <p className="chat-error" role="alert">
@@ -276,6 +283,7 @@ export function Coach() {
           onClose={() => setMenu(false)}
           actions={[
             { label: t('Neues Gespräch'), onClick: () => void newChat() },
+            { label: t('Wochenrückblick jetzt erstellen'), onClick: () => void checkWeeklyReview({ manual: true }) },
             { label: t('Welche Daten sieht der Coach?'), onClick: showData },
             { label: t('API-Schlüssel ändern'), onClick: () => setChangingKey(true) },
             { label: t('API-Schlüssel löschen'), danger: true, onClick: () => void removeKey() },

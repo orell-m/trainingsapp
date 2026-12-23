@@ -27,25 +27,32 @@ export async function savePhoto(file: File): Promise<string> {
   return id
 }
 
-export const deletePhoto = (id: string) => del(key(id))
+/** Schon geladene Fotos (Object-URLs): beim nächsten Einhängen sofort da, statt kurz den Platzhalter zu zeigen. */
+const urls = new Map<string, string>()
+
+export function deletePhoto(id: string) {
+  const url = urls.get(id)
+  if (url) URL.revokeObjectURL(url)
+  urls.delete(id)
+  return del(key(id))
+}
 
 /** Liefert eine Object-URL für ein gespeichertes Foto (oder null). */
 export function usePhoto(id: string | null | undefined) {
-  const [url, setUrl] = useState<string | null>(null)
+  const [loaded, setLoaded] = useState<{ id: string; url: string } | null>(null)
+  const cached = id ? urls.get(id) : undefined
   useEffect(() => {
-    if (!id) return
-    let objectUrl: string | null = null
+    if (!id || urls.has(id)) return
     let cancelled = false
     void get<Blob>(key(id)).then((blob) => {
       if (cancelled || !blob) return
-      objectUrl = URL.createObjectURL(blob)
-      setUrl(objectUrl)
+      const url = urls.get(id) ?? URL.createObjectURL(blob)
+      urls.set(id, url)
+      setLoaded({ id, url })
     })
     return () => {
       cancelled = true
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-      setUrl(null)
     }
   }, [id])
-  return id ? url : null
+  return cached ?? (loaded && loaded.id === id ? loaded.url : null)
 }

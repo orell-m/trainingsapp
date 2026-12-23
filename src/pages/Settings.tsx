@@ -295,7 +295,7 @@ export function SettingsPage() {
           {t('Probehören')}
         </button>
         <p className="muted small">
-          {t('Auf dem iPhone vibriert eine Web-App nicht, und im Hintergrund kommt meist kein Ton.')}
+          {t('iPhone: Im Stumm-Modus ist das Signal nicht zu hören, und die Musik wird nicht leiser. Eine Web-App vibriert dort nicht, und im Hintergrund kommt meist kein Ton. Am Pausenende erscheint unten «Pause vorbei».')}
         </p>
       </Section>
 

@@ -16,6 +16,19 @@ export interface ChatLine {
   note?: string
 }
 
+/** Letzter Versuch eines Wochenrückblicks, der noch nicht geklappt hat. */
+export interface WeeklyFail {
+  due: number
+  /** Automatische und manuelle Versuche für diesen Termin. */
+  attempts: number
+  /** Zeitpunkt des letzten Versuchs bzw. Fehlers. */
+  at: number
+  /** Frühestens nach so vielen Millisekunden automatisch erneut; null: nur noch von Hand. */
+  wait: number | null
+  /** Ursache für die Anzeige; leer, solange der Versuch läuft (oder die App dabei beendet wurde). */
+  message: string
+}
+
 interface CoachState {
   /** Verlauf, der unverändert an die API geschickt wird. */
   messages: CoachMessage[]
@@ -38,6 +51,10 @@ interface CoachState {
   addWeekly: (messages: CoachMessage[], lines: ChatLine[], context: string, due: number) => void
   setWeeklyDue: (due: number) => void
   markRead: () => void
+  weeklyFail: WeeklyFail | null
+  setWeeklyFail: (weeklyFail: WeeklyFail | null) => void
+  /** Ersetzt den Verlauf, z. B. ohne die thinking-Blöcke (siehe withoutThinking in send.ts). */
+  replaceMessages: (messages: CoachMessage[]) => void
 }
 
 // Eigener Store, nicht im Hauptstore «trainingsapp» und nicht im Daten-Export.
@@ -49,6 +66,7 @@ export const useCoach = create<CoachState>()(
       context: null,
       unread: false,
       weeklyDue: 0,
+      weeklyFail: null,
       setContext: (context) => set({ context }),
       addUser: (message, line) => set((s) => ({ messages: [...s.messages, message], lines: [...s.lines, line] })),
       addReply: (messages, line) => set((s) => ({ messages: [...s.messages, ...messages], lines: [...s.lines, line] })),
@@ -60,7 +78,9 @@ export const useCoach = create<CoachState>()(
         }),
       reset: () => set({ messages: [], lines: [], context: null, unread: false }),
       addWeekly: (messages, lines, context, due) =>
-        set((s) => ({ messages: [...s.messages, ...messages], lines: [...s.lines, ...lines], context, unread: true, weeklyDue: due })),
+        set((s) => ({ messages: [...s.messages, ...messages], lines: [...s.lines, ...lines], context, unread: true, weeklyDue: due, weeklyFail: null })),
+      setWeeklyFail: (weeklyFail) => set({ weeklyFail }),
+      replaceMessages: (messages) => set({ messages }),
       setWeeklyDue: (weeklyDue) => set({ weeklyDue }),
       markRead: () => set({ unread: false }),
     }),

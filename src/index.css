@@ -250,7 +250,7 @@ h3 {
 }
 
 .page.with-rest-bar {
-  /* Platz für die Pausen-Leiste (Höhe des Elements, keine Abstandsstufe) */
+  /* Platz für die Pausen-Leiste (Höhe des Elements, keine Abstandsstufe); immer da, damit die Seite unten nicht springt. */
   padding-bottom: calc(var(--safe-bottom) + 110px);
 }
 
@@ -660,14 +660,14 @@ main.with-tabbar {
 
 .rest-sep .t {
   position: relative;
+  font-variant-numeric: tabular-nums;
   color: var(--faint);
   font-weight: var(--fw-medium, 500);
   font-size: var(--fs-xs);
 }
 
 .rest-sep.running {
-  height: 30px;
-  margin: 2px 0;
+  /* Gleich hoch wie im Ruhezustand, sonst rückt bei jeder Pause alles darunter. */
   background: var(--accent-weak);
   border-radius: var(--r-sm);
 }
@@ -730,6 +730,17 @@ main.with-tabbar {
   color: var(--accent);
 }
 
+/* Pausenende: dreimal aufblinken, als sichtbares Signal neben dem Ton. */
+.rest-bar.missed {
+  animation: rest-over 0.6s ease-in-out 3;
+}
+
+@keyframes rest-over {
+  50% {
+    filter: brightness(1.7);
+  }
+}
+
 .rest-bar-time {
   min-width: 80px;
   text-align: center;
@@ -785,6 +796,7 @@ main.with-tabbar {
 
 .active-banner {
   display: flex;
+  font-variant-numeric: tabular-nums;
   justify-content: space-between;
   width: 100%;
   padding: var(--space-3) var(--space-4);
@@ -4179,4 +4191,8 @@ body.reorder-drag * {
   font-size: var(--fs-xs);
   color: var(--muted);
   text-align: center;
+}
+
+.weekly-note p {
+  margin: 0;
 }
